@@ -1,7 +1,6 @@
-// Workspace spaces as metro stations: each machine is a line, each space a stop on it,
-// worktrees under their checkout. After a space's name, the repo
-// its first terminal is in now, only where unusual: branch, ahead/behind. Agents live beneath their space. Click to
-// switch, right-click for its menu, drag to reorder.
+// Workspace spaces as metro stations: each machine is a line, each space a stop.
+// Worktrees are ordinary spaces. Agents live beneath their space.
+// Click to switch, right-click for its menu, drag to reorder.
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
@@ -32,7 +31,7 @@ function place(s, ps) {
   const tabs = new Set((s.tabs ?? []).map((c) => c.id));
   return ps.find((p) => tabs.has(p.tab) && p.cwd)?.cwd || s.folder;
 }
-// A space is one floor: a small pixel room, the name, the branch and who is aboard, and a status dot.
+// A space is one floor: a small pixel room, its folder name, and who is aboard.
 const RAIL_CELL = 32;
 const railCell = (el) => h_flex().flex_none().justify_center().child(el);
 const where = (s, ps) => JSON.stringify([s.machine ?? null, place(s, ps)]);
@@ -113,10 +112,6 @@ export default class Spaces extends View {
     this.ready = {}; // machine -> its layout was readable at the last look
     this.at = {}; // space -> its where() at the last look
     this.watching = new Set(); // local repos' git folders
-    // Spaces made while this runs wait (at most a moment) for their git, so a
-    // worktree appears under its repo instead of jumping there.
-    this.shown = new Set(spaces().map((s) => s.id));
-    this.born = {};
     this.pressed = null;
     this.over = null;
     this.machines = [];
@@ -139,10 +134,8 @@ export default class Spaces extends View {
   checkNew(cx) {
     const now = Date.now();
     const sp = spaces();
-    for (const s of sp) if (!this.shown.has(s.id)) this.born[s.id] ??= now;
     const due = this.due(now, sp, panes());
     if (due.size) this.refreshGit(due, cx);
-    if (sp.some((s) => !this.shown.has(s.id)) || this.orderingDue(now)) cx.notify();
   }
 
   // Places whose git could have changed: new ones (a new space, a cd), where a
@@ -312,49 +305,10 @@ export default class Spaces extends View {
     openOverlay({ mod: "menu", kind: "popup", width: 200, height: 260, props: { tab: "space", target: { id: w.id } } });
   }
 
-  orderingDue(now) {
-    return this.ordering && now - this.ordering.at >= 1000
-      && this.ordering.machines.every(name => machines().some(m => m.name === name && m.layout === "ready"));
-  }
-
-  // Spaces in order, each worktree space moved under its main checkout's.
+  // Every folder, including a worktree, follows Herdr's own space order.
   ordered() {
-    const sp = spaces(), ps = panes();
-    const ready = (w) => this.shown.has(w.id) || where(w, ps) in this.git || Date.now() - (this.born[w.id] ??= Date.now()) > 1500;
-    for (const w of sp) if (!this.shown.has(w.id) && ready(w)) this.shown.add(w.id);
-    const list = sp.map((w, i) => ({ w, i, g: this.git[where(w, ps)] ?? null }));
-    const mains = new Set(list.filter((r) => r.g && !r.g.linked).map((r) => r.g.repo));
-    const nested = (r) => r.g?.linked && mains.has(r.g.repo);
-    const out = [];
-    const placed = new Set(); // repos whose worktrees are listed (under the first of its spaces)
-    for (const r of list) {
-      if (nested(r)) continue;
-      out.push({ ...r, tree: null });
-      if (!r.g || r.g.linked || placed.has(r.g.repo)) continue;
-      placed.add(r.g.repo);
-      const kids = list.filter((k) => nested(k) && k.g.repo === r.g.repo);
-      kids.forEach((k, n) => out.push({ ...k, tree: n === kids.length - 1 ? "└─" : "├─" }));
-    }
-    // Simulate the batch so later indexes include earlier moves. An attempted
-    // write can lose a sync conflict: allow the echo to settle before retrying.
-    const order = sp.map(w => w.id);
-    const target = out.map(r => r.w.id);
-    const key = JSON.stringify([order, target, machines()]);
-    if (order.every((id, i) => id === target[i])) {
-      this.ordering = null;
-    } else if (this.ordering?.key !== key || this.orderingDue(Date.now())) {
-      const moved = new Set();
-      this.ordering = { key, at: Date.now(), machines: [] };
-      for (let i = 0; i < out.length; i++) {
-        const from = order.indexOf(out[i].w.id);
-        if (from === i) continue;
-        run("space.move", { id: out[i].w.id, index: i + 1 });
-        moved.add(out[i].w.machine ?? null);
-        order.splice(i, 0, order.splice(from, 1)[0]);
-      }
-      this.ordering.machines = [...moved];
-    }
-    return out.filter(r => this.shown.has(r.w.id));
+    const ps = panes();
+    return spaces().map((w, i) => ({ w, i, g: this.git[where(w, ps)] ?? null }));
   }
 
   // The rows, one metro line per machine, each ending in a stop that opens a new space.
@@ -363,8 +317,7 @@ export default class Spaces extends View {
     const remote = [...new Set([...rows.map(r => r.w.machine).filter(Boolean), ...this.machines.map(m => m.name), ...Object.keys(this.reconnecting)])].sort();
     const loading = m => {
       const layout = machines().find(k => k.name === m)?.layout;
-      return layout === "loading" || (!layout && this.machines.some(k => k.name === m && k.state === "connected"))
-        || spaces().some(s => (s.machine ?? null) === m && !this.shown.has(s.id));
+      return layout === "loading" || (!layout && this.machines.some(k => k.name === m && k.state === "connected"));
     };
     const loadingRow = m => h_flex().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).items_center().when(collapsed, el => el.justify_center()).text_size(12).text_color(t.dim).child(collapsed ? "…" : "Loading…");
     if (!remote.length && collapsed) {
@@ -526,28 +479,6 @@ export default class Spaces extends View {
     localStorage.setItem("machines.order", JSON.stringify(list));
   }
 
-  // Only what's unusual, after the name: "herdr \u00b7 spike \u21912 \u21931". The repo or
-  // branch goes when the name already says it (a worktree is named after its branch),
-  // and master/main go: nearly every space is on one.
-  gitTail(g, tree, name, t) {
-    const raw = g.branch ?? "detached";
-    const same = (a) => a.toLowerCase() === name.toLowerCase();
-    const branch = same(raw) || raw === "master" || raw === "main" ? "" : raw;
-    const repo = tree || same(g.name) ? "" : g.name;
-    const where = [repo, branch].filter(Boolean).join(" \u00b7 ");
-    return h_flex()
-      .flex_1()
-      .min_w(0)
-      .gap(5)
-      .justify_end()
-      .items_center()
-      .text_size(11.5)
-      .text_color(t.dim)
-      .when(Boolean(where), (el) => el.child(div().min_w(0).truncate().child(where)))
-      .when(g.ahead > 0, (el) => el.child(div().flex_none().text_color(t.ansi2).child(`\u2191${g.ahead}`)))
-      .when(g.behind > 0, (el) => el.child(div().flex_none().text_color(t.ansi1).child(`\u2193${g.behind}`)));
-  }
-
   // The floor card for a top-level space: a small pixel room (one floor), the name, one dim line, one status dot.
   card(w, i, g, fill, t) {
     const crew = this.crew?.get(w.id) ?? [];
@@ -576,7 +507,7 @@ export default class Spaces extends View {
       }));
     // The room sits in a notched frame in the space's own color.
     const frame = soften(fill);
-    const tile = div().relative().w(24.8).h(19.2).flex_none()
+    const tile = div().id(`space-room-${w.id}`).relative().w(24.8).h(19.2).flex_none()
       .children([div().absolute().left(1.6).top(0).w(21.6).h(19.2).bg(frame),
         div().absolute().left(0).top(1.6).w(24.8).h(16).bg(frame)])
       .child(div().absolute().left(1.6).top(1.6).child(room));
@@ -589,9 +520,10 @@ export default class Spaces extends View {
     const branchLabel = raw;
     return h_flex().w_full().gap(11).items_center().px(4)
       .child(tile)
-      .child(div().id(`night-owl-space-title-${w.id}`).flex_1().min_w(0).truncate()
-        .tooltip(`${w.name}${folder ? ` · ${folder}` : ""}${branchLabel ? ` · ${branchLabel}` : ""}${g?.ahead > 0 ? ` · ↑${g.ahead}` : ""}${g?.behind > 0 ? ` · ↓${g.behind}` : ""}`)
-        .font_medium().text_size(13).line_height("18px").text_color(t.foreground).child(folderName || w.name));
+      .child(h_flex().flex_1().min_w(0).gap(7).items_center()
+        .child(div().id(`night-owl-space-title-${w.id}`).flex_1().min_w(0).truncate()
+         .tooltip(`${w.name}${folder ? ` · ${folder}` : ""}${branchLabel ? ` · ${branchLabel}` : ""}${g?.ahead > 0 ? ` · ↑${g.ahead}` : ""}${g?.behind > 0 ? ` · ↓${g.behind}` : ""}`)
+         .font_medium().text_size(13).line_height("18px").text_color(t.foreground).child(folderName || w.name)));
   }
 
   station(row, t, line) {
@@ -604,7 +536,7 @@ export default class Spaces extends View {
         .child(div().relative().w(28).flex_none().self_stretch()
           .child(div().absolute().left(16).top(0).bottom(0).w(4).bg(line))
           .child(div().absolute().left(16).top(0).bottom(0).w(1).bg(t.foreground.slice(0, 7) + "40")))
-         .child(v_flex().flex_1().min_w(0).gap(1)
+          .child(v_flex().flex_1().min_w(0).gap(1)
            .children(this.sessionRows(row.w, t)))));
   }
 
@@ -642,7 +574,7 @@ export default class Spaces extends View {
     }));
   }
 
-  row({ w, i, g, tree }, t, line) {
+  row({ w, i, g }, t, line) {
     const on = w.active;
     const crew = this.crew?.get(w.id) ?? [];
     const agentTabs = new Set(crew.map(a => a.tab));
@@ -668,7 +600,7 @@ export default class Spaces extends View {
         this.rowHeights.set(w.id, next);
         cx.notify();
       })
-      .when(on, el => el.child(div().absolute().left(0).top(12).bottom(12).w(3).bg(line)))
+      .when(on, el => el.child(div().id(`space-active-marker-${w.id}`).absolute().left(0).top(5).bottom(5).w(3).bg(line)))
       .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
       .when(this.pressed === w.id && this.over !== w.id, (el) => el.opacity(0.5))
       .when(this.pressed !== null && this.over === w.id && this.pressed !== w.id, (el) => el.child(
@@ -705,15 +637,9 @@ export default class Spaces extends View {
       .child(h_flex().w_full().items_center()
         .child(div().relative().w(GUTTER).h(0).flex_none()
           .child(div().absolute().top(-height / 2)
-            .child(rail(t, line, height, { stop: tree ? null : "station", here: on, crew: tree ? [] : this.crew?.get(w.id) ?? [] }))))
-        .child(div().flex_1().min_w(0).flex().items_center().child(!tree ? this.card(w, i, g, fill, t) :
-        h_flex()
-          .gap(9)
-          .items_center()
-          .when(Boolean(tree), el => el.pl(4).child(div().relative().w(8).h(10).flex_none().children([[0, 0, 2, 2], [0, 8, 2, 2], [5, 2, 2, 2], [0, 2, 1, 6], [1, 4, 5, 1]].map(([x, y, w2, h2]) => div().absolute().left(x).top(y).w(w2).h(h2).bg(t.dim)))))
-          .when(!tree, el => el.child(h_flex().size(18).flex_none().relative().children(pix(fill, 18, 18)).items_center().justify_center().child(div().relative().text_size(10.5).font_bold().text_color(theme().foreground).child([...w.name][0]?.toUpperCase() ?? "?"))))
-          .child(div().flex_shrink(0).max_w(150).truncate().text_color(t.foreground).child(w.name))
-           .child(g ? this.gitTail(g, tree, w.name, t) : div().flex_1())))
+             .child(rail(t, line, height, { stop: "station", here: on, crew: this.crew?.get(w.id) ?? [] }))))
+        .child(div().flex_1().min_w(0).flex().items_center()
+          .child(this.card(w, i, g, fill, t)))
          .child(div().w(12).h(22).flex_none().flex().items_center().justify_center()
            .font_bold().text_color(t.blocked).when(blocked > 0, el => el.tooltip(`${blocked} need input`).child("!")))
          .child(div().id(`space-count-${w.id}`).w(24).h(22).flex_none().flex().items_center().justify_end()

@@ -15,6 +15,8 @@ function element() {
       if (key === "children") return children => { target.nodes.push(...children); return node; };
       if (key === "id") return id => { target.identifier = id; return node; };
       if (key === "bg") return color => { target.background = color; return node; };
+      if (key === "pl") return value => { target.leftPadding = value; return node; };
+      if (["top", "bottom", "w"].includes(key)) return value => { target[key === "w" ? "width" : key] = value; return node; };
       if (key === "on_click") return callback => { target.events.click = callback; return node; };
       return () => node;
     },
@@ -137,12 +139,17 @@ async function spacesSidebar(list = [], paneList = []) {
   host.spaces = () => [{ id: "space" }];
   host.agents = () => list;
   host.panes = () => paneList;
+  host.home = () => "/Users/test";
   host.shared = () => ({});
   host.theme = () => ({ foreground: "#d6deeb" });
   host.run = (...args) => commands.push(args);
   const sources = {
     "gpui-kit": { View: class {}, div: element, svg: element, image: element },
-    "gpui-base": { v_flex: element, h_flex: element, InputState: {}, Input: {} },
+    "gpui-base": {
+      v_flex: () => Object.assign(element(), { direction: "column" }),
+      h_flex: () => Object.assign(element(), { direction: "row" }),
+      InputState: {}, Input: {},
+    },
     "herdr": host, "./agents.js": { AgentList: class {} },
     "./avatars.js": { duckWidth: () => 40, DUCK_CENTER: 0.66 },
   };
@@ -150,7 +157,8 @@ async function spacesSidebar(list = [], paneList = []) {
   await module.link(name => {
     const exports = sources[name];
     return new vm.SyntheticModule(Object.keys(exports), function() {
-      for (const [key, value] of Object.entries(exports)) this.setExport(key, value);
+      for (const [key, value] of Object.entries(exports))
+        this.setExport(key, name === "herdr" ? (...args) => host[key](...args) : value);
     }, { context });
   });
   await module.evaluate();
@@ -158,9 +166,55 @@ async function spacesSidebar(list = [], paneList = []) {
   view.foldedSpaces = new Set();
   view.agentRows = new Map([["space", new Map([["agent-tab", [element().id("agent-example")]]])]]);
   view.pressed = null;
-  view.card = () => element().child("Space");
-  return { view, commands };
+  return { view, commands, host };
 }
+
+test("worktree stations use ordinary one-line room cards without indentation or sidebar Git labels", async () => {
+  const { view } = await spacesSidebar();
+  const theme = { foreground: "#d6deeb", dim: "#7e93a8" };
+  const w = { id: "space", name: "pixel-hq-living-art", tabs: [{ id: "agent-tab" }] };
+  const g = { linked: true, top: "/work/pixel-hq-living-art", branch: "living-art", ahead: 2, behind: 1 };
+  const row = view.station({ w, i: 0, g }, theme, "#8fa3f0");
+  const text = nodes => nodes.flatMap(node => typeof node === "string" ? [node] : text(node?.nodes ?? []));
+  const find = (node, id) => node.identifier === id ? node
+    : (node.nodes ?? []).filter(child => typeof child === "object").map(child => find(child, id)).find(Boolean);
+  assert.ok(find(row, "space-room-space"), "worktrees retain the standard pixel-room thumbnail");
+  assert.ok(!find(row, "space-worktree-space"));
+  assert.ok(!text([row]).includes("🌿"));
+  assert.ok(!text([row]).includes("living-art"), "the branch name belongs in the pane header, not the sidebar");
+  assert.deepEqual(text([find(row, "night-owl-space-title-space")]), ["pixel-hq-living-art"]);
+  const titleLine = node => (node.nodes ?? []).some(child => child?.identifier === "night-owl-space-title-space")
+    ? node : (node.nodes ?? []).filter(child => typeof child === "object").map(titleLine).find(Boolean);
+  assert.equal(titleLine(row).direction, "row", "the space name stays on one horizontal line");
+  const padded = node => node.leftPadding === 12 || (node.nodes ?? [])
+    .filter(child => typeof child === "object").some(padded);
+  assert.ok(!padded(row), "worktrees and their sessions have no extra indentation");
+  assert.ok(find(row, "agent-example"));
+
+  const parent = view.station({ w, i: 0, g: { ...g, linked: false } }, theme, "#8fa3f0");
+  assert.ok(find(parent, "space-room-space"));
+  assert.ok(!find(parent, "space-worktree-space"));
+  assert.ok(!padded(parent));
+});
+
+test("spaces keep Herdr order before and after worktree discovery, including newly created spaces", async () => {
+  const { view, commands, host } = await spacesSidebar();
+  const worktree = { id: "worktree", folder: "/work/project-feature" };
+  const unrelated = { id: "unrelated", folder: "/work/other" };
+  const main = { id: "main", folder: "/work/project" };
+  const list = [worktree, unrelated, main];
+  host.spaces = () => list;
+  view.git = {};
+  const ids = () => Array.from(view.ordered(), row => row.w.id);
+  assert.deepEqual(ids(), ["worktree", "unrelated", "main"], "new spaces appear without waiting for Git");
+
+  view.git[JSON.stringify([null, main.folder])] = { repo: "project", linked: false };
+  view.git[JSON.stringify([null, worktree.folder])] = { repo: "project", linked: true };
+  assert.deepEqual(ids(), ["worktree", "unrelated", "main"], "Git discovery does not regroup spaces");
+  list.splice(0, 3, main, unrelated, worktree);
+  assert.deepEqual(ids(), ["main", "unrelated", "worktree"], "manual ordering is respected");
+  assert.deepEqual(commands, [], "rendering must not issue space.move commands");
+});
 
 test("space disclosure folds only its agent rows, without selecting or moving a space", async () => {
   const { view, commands } = await spacesSidebar();
@@ -215,7 +269,15 @@ test("only the selected tab gets a filled highlight, not its active space headin
   const find = (node, id) => node.identifier === id ? node
     : (node.nodes ?? []).filter(child => typeof child === "object").map(child => find(child, id)).find(Boolean);
   assert.notEqual(find(station, "space-space").background, "#10293e");
+  const marker = find(station, "space-active-marker-space");
+  assert.equal(marker.width, 3);
+  assert.equal(marker.top, 5);
+  assert.equal(marker.bottom, 5);
+  assert.equal(marker.background, "#8fa3f0");
   assert.equal(find(station, "space-tab-shell-tab").background, "#10293e");
+  row.w.active = false;
+  assert.ok(!find(view.station(row, { foreground: "#d6deeb", dim: "#7e93a8" }, "#8fa3f0"),
+    "space-active-marker-space"));
 });
 
 test("session rows follow tab order with a shell between agents, retaining helpers beneath their parent", async () => {

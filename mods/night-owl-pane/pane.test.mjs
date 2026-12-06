@@ -13,7 +13,7 @@ function element(asset) {
     if (key === "child") return child => { target.kids.push(child); return node; };
     if (key === "children") return children => { target.kids.push(...children); return node; };
     if (key === "when") return (condition, apply) => { if (condition) apply(node); return node; };
-    if (["size", "line_height", "frames", "overflow_hidden", "spin", "left", "top", "text_color", "bg"].includes(key))
+    if (["size", "line_height", "frames", "overflow_hidden", "overflow_x_scroll", "truncate", "flex_none", "tooltip", "spin", "left", "top", "text_color", "bg"].includes(key))
       return (...args) => { target[`style_${key}`] = args; return node; };
     return () => node;
   } });
@@ -149,6 +149,27 @@ test("shell headers use the Terminal role without claiming an agent status", asy
   assert.ok(labels.includes("t42"));
   assert.ok(!labels.includes("ON BREAK"));
   assert.ok(!labels.includes("TYPING"));
+});
+
+test("pane headers show the full live branch in a horizontally scrollable location region", async () => {
+  const { view, pane, cx } = await header(opencode, "working");
+  pane.branch = "feat/dynamic-living-art-and-worktree-sidebar-polish";
+  let rendered = nodes(view.render(cx));
+  const location = rendered.find(node => node?.id === "pane-location-pane-target");
+  const branch = rendered.find(node => node?.id === "pane-branch-pane-target");
+  assert.deepEqual(location.style_overflow_x_scroll, []);
+  assert.deepEqual(text(branch), ["🌿", "feat/dynamic-living-art-and-worktree-sidebar-polish"]);
+  const label = branch.kids.find(node => node?.kids?.includes(pane.branch));
+  assert.deepEqual(label.style_flex_none, []);
+  assert.ok(!Object.hasOwn(label, "style_truncate"));
+  assert.deepEqual(branch.style_tooltip, ["Git branch · feat/dynamic-living-art-and-worktree-sidebar-polish"]);
+
+  pane.branch = "fix/new-checkout";
+  assert.ok(text(view.render(cx)).includes("fix/new-checkout"), "branch follows the pane's current data");
+  pane.branch = null;
+  rendered = nodes(view.render(cx));
+  assert.ok(!rendered.some(node => node?.id === "pane-branch-pane-target"));
+  assert.ok(text(view.render(cx)).includes("~/project"), "non-Git folders keep their path");
 });
 
 test("copy and hover controls target their own pane rather than keyboard focus", async () => {

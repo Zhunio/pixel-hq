@@ -52,7 +52,8 @@ padding; there are no outer sheet margins. The font must be installed separately
 `night-owl-pixel-tabs`, plus stock `sheet-pane`, Files and Changes.
 Mods read Herdr's live spaces, panes, agents, terminals, machines and theme.
 They use stock menus/overlays and shipped icon assets. Spaces uses
-`exec`/`hc` for Git and machine discovery and can reorder linked worktrees.
+`exec`/`hc` for Git and machine discovery. Worktree folders are ordinary Spaces:
+they keep Herdr's ordering and use the same rows without nesting or indentation.
 Native `.loop()`/`.frames()` animations draw the pixel artwork.
 
 ## Watch out
