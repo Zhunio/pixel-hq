@@ -400,8 +400,8 @@
   "font_size": 14,
   "title": "PIXEL HQ",
   "terminal_padding": [
-    0,
-    0
+    10,
+    2
   ],
   "titlebar": "none",
   "traffic_lights": [

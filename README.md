@@ -9,7 +9,7 @@ with Night Owl colors and Herdr's default workspace behavior.
 - Agent, shell and mod-tab sessions beneath each space, in tab-bar order.
 - Pixel avatars, enlarged status symbols and rounded shell badges.
 - Compact room thumbnails, continuous metro rails and aligned counts.
-- Night Owl terminal colors, 14px VictorMono Nerd Font and zero terminal padding.
+- Night Owl terminal colors, 14px VictorMono Nerd Font and 10px horizontal / 2px vertical terminal padding.
 
 Layout name: **`night-owl-pixel`**. No music player, Pixel HQ updater or
 separate duplicated agent list. This is a source snapshot/remix, not a clone
