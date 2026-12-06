@@ -1,0 +1,11 @@
+{
+  "name": "pixel-hq-opencode-helpers",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tui": "./tui.js"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

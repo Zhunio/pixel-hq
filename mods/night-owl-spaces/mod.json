@@ -1,0 +1,8 @@
+{
+  "place": "none",
+  "title": "Floors",
+  "cloned_from": {
+    "name": "company-spaces",
+    "version": "0.1.20"
+  }
+}

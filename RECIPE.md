@@ -1,0 +1,66 @@
+# Pixel HQ — Night Owl remix
+
+A compact Herdr layout with an animated engineering office above a unified
+space/session tree. Agents are pixel pets; ordinary terminals use outlined
+shell badges. The terminal workspace uses Night Owl colors.
+
+## What you see
+
+A 365px left sidebar: a 46px Pixel HQ brand header, a resizable 190px office
+block, the remaining space filled by the Spaces tree, and a 62px footer.
+The office retains the upstream pixel drawing, native animations, clock,
+plant, rack, windows, buildings and ticker.
+
+Each machine is a metro line. Each space is a room thumbnail (about
+25 by 19px), a directory name, a muted count and a folding chevron.
+Space headings size to content with 2px vertical padding and 4px of
+continuous rail above and below. Session rows are 30px tall, separated by
+1px only between rows, with no extra list padding.
+
+Agent bodies are 22px high, with enlarged side status symbols. Native helper
+rows use 20px avatars. Shell badges are 22px, rounded 5px, with a 1px
+`#5f7e97` border. Selected session rows use `#10293e` and 8px corners.
+The 46px tab bar uses outlined rounded tabs and a chunky pixel plus.
+Terminal text is 14px with `[0, 0]` padding; there are no outer sheet margins.
+
+## How it behaves
+
+- Space clicks select; right clicks open the space menu; drag reorders
+  within the machine. Chevrons fold only their sessions.
+- Sessions follow the space's tab order, interleaving agents and shell/mod
+  tabs without duplicates. Helpers stay beneath their parent.
+- Working avatars retain their laptop and green `#addb67` pixel loader.
+  Needs-input symbols are red `#ff5370`. Done uses green checks and
+  celebration sparkles. Idle has cup, sleep and clock artwork.
+- Agent rows retain focus, pin and helper behavior. Keyboard agent order
+  follows space/tab order. A pin does not move a session out of tab order.
+- Tabs retain stock selection, rename, reorder, close, panels and new-tab
+  behavior, with pixel status symbols. Shells have no invented agent status.
+- Clock/ticker data comes from agents and core labels. Buildings select
+  spaces. No music or Pixel HQ dashboard/updater launches.
+
+## Built from
+
+`layouts/night-owl-pixel.json` references `night-owl-brand`,
+`night-owl-agents` (office only), `night-owl-spaces` (unified sessions) and
+`night-owl-pixel-tabs`, plus stock `sheet-pane`, Files and Changes.
+Mods read Herdr's live spaces, panes, agents, terminals, machines and theme.
+They use stock menus/overlays and shipped icon assets. Spaces uses
+`exec`/`hc` for Git and machine discovery and can reorder linked worktrees.
+Native `.loop()`/`.frames()` animations draw the pixel artwork.
+
+## Watch out
+
+Install only project files. Never copy the original machine's shared state,
+settings, cached sessions or credentials. A recent Herdr installation must
+provide the stock modules/icons. Mod imports cannot cross sibling folders.
+The original layout is not required, but existing Claude hooks may still
+point into its `company-agents` folder. Optional reporters must be installed
+separately and must not overwrite unrelated agent configuration.
+
+## Done when
+
+Tests and all four Herdr mod checks pass. In the app, verify the office,
+continuous rail, same tab/session order including a shell between agents,
+fold/unfold, selected session only, helper display, and aligned space counts.
+No duplicate miniature agent list should appear.

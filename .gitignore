@@ -1,0 +1,25 @@
+.DS_Store
+node_modules/
+__pycache__/
+*.pyc
+*.error
+*.bak
+.env
+.env.*
+mods/**/gpui-kit.d.ts
+mods/**/herdr.d.ts
+mods/**/jsconfig.json
+# Never import the running app's state into this source repository.
+data/
+telemetry/
+frame/
+icons/
+layouts/.state/
+settings.json
+keys.json
+shared.json
+view.json
+window.json
+windows.json
+installed.json
+seen.json

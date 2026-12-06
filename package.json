@@ -1,0 +1,9 @@
+{
+  "name": "pixel-hq-night-owl",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-vm-modules --test mods/night-owl-spaces/agents.test.mjs mods/night-owl-agents/office-state.test.mjs integrations/opencode/pixel-hq-helpers/helpers.test.js",
+    "test:claude": "python3 integrations/claude/test_claude_activity.py"
+  }
+}
