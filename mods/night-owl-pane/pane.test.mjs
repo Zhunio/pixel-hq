@@ -13,7 +13,7 @@ function element(asset) {
     if (key === "child") return child => { target.kids.push(child); return node; };
     if (key === "children") return children => { target.kids.push(...children); return node; };
     if (key === "when") return (condition, apply) => { if (condition) apply(node); return node; };
-    if (["size", "line_height", "frames", "overflow_hidden", "overflow_x_scroll", "truncate", "flex_none", "tooltip", "spin", "left", "top", "text_color", "bg"].includes(key))
+    if (["size", "h", "rounded_l", "rounded_r", "text_size", "line_height", "frames", "overflow_hidden", "overflow_x_scroll", "truncate", "flex_none", "tooltip", "spin", "left", "top", "text_color", "bg"].includes(key))
       return (...args) => { target[`style_${key}`] = args; return node; };
     return () => node;
   } });
@@ -30,6 +30,7 @@ function text(node) {
 async function header(program, status, blockedColor = "#ff5370") {
   const pane = { pane: "pane-target", terminal: "t42", program, status, cwd: "/home/me/project" };
   const stored = new Map(), commands = [], copies = [], writes = [], tasks = [];
+  const fontSettings = { font_size: 12 };
   const context = vm.createContext({});
   const host = {
     panes: () => [pane], props: () => ({ pane: "pane-target" }),
@@ -39,6 +40,7 @@ async function header(program, status, blockedColor = "#ff5370") {
         .map(key => [key, "#10293e"]),
     ), blocked: blockedColor }),
     home: () => "/home/me", appHome: () => "/config/herdr",
+    settings: () => fontSettings,
     layout: () => ({ content: { tab: "active", pane: { header: { position: "top" } } } }),
     shared: key => stored.get(key), setShared: (key, value) => stored.set(key, value),
     readTextFile: async () => null,
@@ -77,7 +79,7 @@ async function header(program, status, blockedColor = "#ff5370") {
   const view = new module.namespace.default();
   view.init({}, cx);
   await Promise.all(tasks);
-  return { view, pane, cx, stored, commands, copies, writes, tasks };
+  return { view, pane, cx, stored, commands, copies, writes, tasks, fontSettings };
 }
 
 const opencode = { key: "opencode", name: "OpenCode", agent: true };
@@ -135,15 +137,19 @@ test("agent headers show the program, role, terminal, folder and current status"
   ]) {
     pane.status = status;
     const labels = text(view.render(cx));
-    for (const expected of ["OpenCode", "PLATFORM ENGINEER", "t42", "~/project", label]) {
+    for (const expected of ["OpenCode", "PLATFORM ENGINEER", "t42", "\uf07b project", label]) {
       assert.ok(labels.includes(expected), `missing ${expected} for ${status}`);
     }
   }
 });
 
-test("shell headers use the Terminal role without claiming an agent status", async () => {
-  const { view, cx } = await header({ key: "zsh", name: "zsh", shell: true }, null);
+test("shell headers style their location as Powerline while preserving the shell name and role", async () => {
+  const { view, pane, cx } = await header({ key: "zsh", name: "zsh", shell: true }, null);
+  pane.cwd = "/Users/zhunio/Development/pixel-hq";
+  pane.branch = "main";
   const labels = text(view.render(cx));
+  assert.ok(labels.includes("\uf07b pixel-hq"));
+  assert.ok(labels.includes("\uf09b \ue0a0 main"));
   assert.ok(labels.includes("zsh"));
   assert.ok(labels.includes("TERMINAL"));
   assert.ok(labels.includes("t42"));
@@ -151,25 +157,95 @@ test("shell headers use the Terminal role without claiming an agent status", asy
   assert.ok(!labels.includes("TYPING"));
 });
 
-test("pane headers show the full live branch in a horizontally scrollable location region", async () => {
+test("directory and branch segments match the existing role and terminal tag sizes", async () => {
+  const { view, pane, cx } = await header(opencode, "working");
+  pane.branch = "main";
+  const rendered = nodes(view.render(cx));
+  const role = rendered.find(node => node?.id === "pr-pane-target");
+  const terminal = rendered.find(node => node?.id === "pt-pane-target");
+  const context = rendered.find(node => node?.id === "pane-context-pane-target");
+  const directory = context.kids[0];
+  const branch = rendered.find(node => node?.id === "pane-branch-pane-target");
+  assert.deepEqual(role.style_h, [18]);
+  assert.deepEqual(terminal.style_h, [18]);
+  assert.deepEqual(directory.style_h, [18]);
+  assert.deepEqual(branch.style_h, [18]);
+  assert.deepEqual(context.style_text_size, [11]);
+  assert.deepEqual(role.style_text_size, [11]);
+  assert.deepEqual(terminal.style_text_size, [11]);
+});
+
+test("changing terminal font size rescales existing pane titles and all tags on the next render", async () => {
+  const { view, pane, cx, fontSettings } = await header(opencode, "working");
+  pane.branch = "main";
+  for (const [fontSize, titleSize, tagSize, tagHeight] of [
+    [12, 12, 11, 18], [18, 18, 16.5, 27], [8, 8, 22 / 3, 12], [12, 12, 11, 18],
+  ]) {
+    fontSettings.font_size = fontSize;
+    const rendered = nodes(view.render(cx));
+    const byId = id => rendered.find(node => node?.id === id);
+    assert.equal(byId("pn-pane-target").style_text_size[0], titleSize);
+    assert.equal(byId("pane-context-pane-target").style_text_size[0], tagSize);
+    for (const id of ["pr-pane-target", "pt-pane-target"]) {
+      assert.equal(byId(id).style_text_size[0], tagSize);
+      assert.equal(byId(id).style_h[0], tagHeight);
+    }
+    assert.equal(byId("pane-branch-pane-target").style_h[0], tagHeight);
+  }
+});
+
+test("the directory starts flat and the branch ends round, with the inner chevrons preserved", async () => {
+  const { view, pane, cx } = await header(opencode, "working");
+  pane.branch = "main";
+  const rendered = nodes(view.render(cx));
+  const context = rendered.find(node => node?.id === "pane-context-pane-target");
+  const directory = context.kids[0];
+  const branch = rendered.find(node => node?.id === "pane-branch-pane-target");
+  assert.ok(!nodes(directory).some(node => Object.hasOwn(node ?? {}, "style_rounded_l")));
+  assert.ok(nodes(directory).some(node => node?.asset === "mods/night-owl-pane/powerline-tip.svg"));
+  assert.ok(nodes(branch).some(node => node?.asset === "mods/night-owl-pane/powerline-notch.svg"));
+  assert.ok(nodes(branch).some(node => node?.style_rounded_r?.[0] === 9));
+  assert.ok(!nodes(branch).some(node => node?.asset === "mods/night-owl-pane/powerline-tip.svg"));
+});
+
+test("shell Powerline context follows directory and branch changes without clipping long branches", async () => {
+  const { view, pane, cx } = await header({ key: "zsh", name: "zsh", shell: true }, null);
+  pane.branch = "feat/long-branch-name-that-must-remain-readable";
+  let tree = view.render(cx);
+  assert.ok(text(tree).includes(`\uf09b \ue0a0 ${pane.branch}`));
+  const location = nodes(tree).find(node => node?.id === "pane-location-pane-target");
+  assert.deepEqual(location.style_overflow_x_scroll, []);
+  pane.cwd = "/home/me/Documents/";
+  pane.branch = null;
+  tree = view.render(cx);
+  assert.ok(text(tree).includes("\uf07b Documents"));
+  assert.ok(!nodes(tree).some(node => node?.style_bg?.[0] === "#ff5424"));
+});
+
+test("agent headers style only their directory and Git branch as scrollable Powerline segments", async () => {
   const { view, pane, cx } = await header(opencode, "working");
   pane.branch = "feat/dynamic-living-art-and-worktree-sidebar-polish";
   let rendered = nodes(view.render(cx));
   const location = rendered.find(node => node?.id === "pane-location-pane-target");
   const branch = rendered.find(node => node?.id === "pane-branch-pane-target");
   assert.deepEqual(location.style_overflow_x_scroll, []);
-  assert.deepEqual(text(branch), ["🌿", "feat/dynamic-living-art-and-worktree-sidebar-polish"]);
-  const label = branch.kids.find(node => node?.kids?.includes(pane.branch));
-  assert.deepEqual(label.style_flex_none, []);
-  assert.ok(!Object.hasOwn(label, "style_truncate"));
+  assert.deepEqual(text(branch), ["\uf09b \ue0a0 feat/dynamic-living-art-and-worktree-sidebar-polish"]);
+  assert.deepEqual(branch.style_flex_none, []);
+  assert.ok(!nodes(branch).some(node => Object.hasOwn(node ?? {}, "style_truncate")));
   assert.deepEqual(branch.style_tooltip, ["Git branch · feat/dynamic-living-art-and-worktree-sidebar-polish"]);
+  const labels = text(view.render(cx));
+  for (const label of ["OpenCode", "PLATFORM ENGINEER", "t42", "TYPING"]) {
+    assert.ok(labels.includes(label));
+  }
+  const directory = nodes(view.render(cx)).find(node => node?.style_tooltip?.[0] === "/home/me/project");
+  assert.deepEqual(text(directory), ["\uf07b project"]);
 
   pane.branch = "fix/new-checkout";
-  assert.ok(text(view.render(cx)).includes("fix/new-checkout"), "branch follows the pane's current data");
+  assert.ok(text(view.render(cx)).includes("\uf09b \ue0a0 fix/new-checkout"), "branch follows the pane's current data");
   pane.branch = null;
   rendered = nodes(view.render(cx));
   assert.ok(!rendered.some(node => node?.id === "pane-branch-pane-target"));
-  assert.ok(text(view.render(cx)).includes("~/project"), "non-Git folders keep their path");
+  assert.ok(text(view.render(cx)).includes("\uf07b project"), "non-Git folders keep their directory segment");
 });
 
 test("copy and hover controls target their own pane rather than keyboard focus", async () => {
@@ -180,6 +256,20 @@ test("copy and hover controls target their own pane rather than keyboard focus",
   assert.deepEqual(copies, ["t42"]);
   rendered.find(node => node?.id === "ph-r-pane-target").click({}, cx);
   rendered.find(node => node?.id === "ph-x-pane-target").click({}, cx);
+  assert.deepEqual(JSON.parse(JSON.stringify(commands)), [
+    { command: "pane.split", args: { direction: "right", pane: "pane-target" } },
+    { command: "pane.close", args: { pane: "pane-target" } },
+  ]);
+});
+
+test("Powerline shell headers preserve terminal ID copy and pane-targeted hover controls", async () => {
+  const { view, cx, commands, copies } = await header({ key: "zsh", name: "zsh", shell: true }, null);
+  view.hovered = true;
+  const rendered = nodes(view.render(cx));
+  rendered.find(node => node?.id === "pt-pane-target").click({ click_count: 2 }, cx);
+  rendered.find(node => node?.id === "ph-r-pane-target").click({}, cx);
+  rendered.find(node => node?.id === "ph-x-pane-target").click({}, cx);
+  assert.deepEqual(copies, ["t42"]);
   assert.deepEqual(JSON.parse(JSON.stringify(commands)), [
     { command: "pane.split", args: { direction: "right", pane: "pane-target" } },
     { command: "pane.close", args: { pane: "pane-target" } },

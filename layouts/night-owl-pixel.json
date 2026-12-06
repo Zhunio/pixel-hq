@@ -313,10 +313,11 @@
                     "pane": {
                       "header": {
                         "content": {
-                          "mod": "sheet-pane"
+                          "mod": "night-owl-pane"
                         },
-                        "height": 32,
-                        "program_background": true
+                        "height": 40,
+                        "position": "top",
+                        "reveal": "always"
                       },
                       "background": "background",
                       "border": {
@@ -397,7 +398,6 @@
   "theme": "night-owl",
   "font": "VictorMono Nerd Font",
   "font_weight": 500,
-  "font_size": 14,
   "title": "PIXEL HQ",
   "terminal_padding": [
     10,

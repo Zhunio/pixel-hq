@@ -49,6 +49,7 @@ async function sidebar(list, children = [], sort = "priority") {
     "gpui-kit": { div: element, image: element, svg: element },
     "gpui-base": { h_flex: element },
     "herdr": host,
+    "./typography.js": { textSize: value => value },
     "./avatars.js": { duckMood: element, mood: status => status, speciesOf: () => "bot" },
   };
   const source = await readFile(new URL("./agents.js", import.meta.url), "utf8");
@@ -150,7 +151,8 @@ async function spacesSidebar(list = [], paneList = []) {
       h_flex: () => Object.assign(element(), { direction: "row" }),
       InputState: {}, Input: {},
     },
-    "herdr": host, "./agents.js": { AgentList: class {} },
+    "herdr": host,
+    "./typography.js": { textSize: value => value }, "./agents.js": { AgentList: class {} },
     "./avatars.js": { duckWidth: () => 40, DUCK_CENTER: 0.66 },
   };
   const module = new vm.SourceTextModule(await readFile(new URL("./main.js", import.meta.url), "utf8"), { context });

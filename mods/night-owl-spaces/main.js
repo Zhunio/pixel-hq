@@ -1,6 +1,7 @@
 // Workspace spaces as metro stations: each machine is a line, each space a stop.
 // Worktrees are ordinary spaces. Agents live beneath their space.
 // Click to switch, right-click for its menu, drag to reorder.
+import { textSize } from "./typography.js";
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
@@ -319,7 +320,7 @@ export default class Spaces extends View {
       const layout = machines().find(k => k.name === m)?.layout;
       return layout === "loading" || (!layout && this.machines.some(k => k.name === m && k.state === "connected"));
     };
-    const loadingRow = m => h_flex().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).items_center().when(collapsed, el => el.justify_center()).text_size(12).text_color(t.dim).child(collapsed ? "…" : "Loading…");
+    const loadingRow = m => h_flex().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).items_center().when(collapsed, el => el.justify_center()).text_size(textSize(12)).text_color(t.dim).child(collapsed ? "…" : "Loading…");
     if (!remote.length && collapsed) {
       this.agentList.rows(t, false, rows.map(r => r.w.id));
       return loading(null) && !rows.length ? [loadingRow(null)] : rows.map(r => this.compact(r, t));
@@ -348,12 +349,12 @@ export default class Spaces extends View {
       const line = connected ? LINES[n % LINES.length] : t.dim;
       const draw = r => collapsed ? this.compact(r, t) : this.station(r, t, line);
       const bullet = div().relative().w(20).h(20).flex_none().children(pix(line, 20, 20))
-        .child(h_flex().absolute().left(0).top(0).size(20).items_center().justify_center().font_family(MONO).font_bold().text_size(10).text_color(theme().canvas)
+        .child(h_flex().absolute().left(0).top(0).size(20).items_center().justify_center().font_family(MONO).font_bold().text_size(textSize(10)).text_color(theme().canvas)
           .child([...(m ?? "this computer")][0].toUpperCase()))
         .when(!folded && !rebuilt && !login && (mine.length > 0 || !loading(m)), (el) => el.child(div().absolute().left(8).top(18).w(4).h(10).bg(line)));
       const icon = svg(`mods/night-owl-spaces/${m ? "server" : "monitor"}.svg`).size(13).flex_none();
       const badge = div().absolute().right(-3).bottom(-2).size(6).border_1().border_color(t.chrome).bg(connected ? t.ansi2 : t.dim);
-      const head = h_flex().relative().id(`machine-${m ?? "local"}`).h(collapsed ? 26 : 28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().text_size(11).text_color(t.dim)
+      const head = h_flex().relative().id(`machine-${m ?? "local"}`).h(collapsed ? 26 : 28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().text_size(textSize(11)).text_color(t.dim)
         .when(collapsed, el => el.mt(4).w(RAIL_CELL).justify_center().tooltip(login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"))
         .when(collapsed, el => el.cursor_pointer())
         .when(!collapsed, el => el.bg(t.surface ?? theme().surface).mb(2).h(30))
@@ -385,8 +386,8 @@ export default class Spaces extends View {
           .when(hovered, el => el.child(grip(t.dim))))
         .when(!collapsed, el => el.child(bullet))
         .when(collapsed, el => el.child(div().relative().flex_none().child(icon).when(Boolean(m), el => el.child(badge))))
-        .when(!collapsed, el => el.child(div().flex_1().truncate().font_family(MONO).font_bold().text_size(10).text_color(connected ? t.foreground : t.dim).when(!renaming, el => el.child(`${(m ?? "this computer").toUpperCase()} LINE`))
-          .when(renaming, el => el.child(Input.new(this.renaming.input).h(22).text_size(11).font_family(MONO).text_color(t.foreground))))
+        .when(!collapsed, el => el.child(div().flex_1().truncate().font_family(MONO).font_bold().text_size(textSize(10)).text_color(connected ? t.foreground : t.dim).when(!renaming, el => el.child(`${(m ?? "this computer").toUpperCase()} LINE`))
+          .when(renaming, el => el.child(Input.new(this.renaming.input).h(22).text_size(textSize(11)).font_family(MONO).text_color(t.foreground))))
           .when(!connected && !rebuilt && !login, el => el.child(div().flex_none().child((machine?.state ?? "asleep").replace(/_/g, " "))))
           .when(rebuilt, el => el.child(h_flex().flex_none().gap(3).items_center()
             .child(div().max_w(140).truncate().child(repair?.error || "rebuilt ·"))
@@ -401,21 +402,21 @@ export default class Spaces extends View {
           .child(div().flex_none().child(`${mine.length} ${mine.length === 1 ? "station" : "stations"}`))
           .child(svg(`mods/night-owl-spaces/chevron-${folded ? "right" : "down"}.svg`).size(11).flex_none()));
       const empty = h_flex().id(`machine-new-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center()
-        .text_size(12).text_color(t.dim)
+        .text_size(textSize(12)).text_color(t.dim)
         .when(collapsed || connected, el => el.hover(s => s.bg(t.hover).text_color(t.foreground)).on_click(() => run("space.new", { machine: m ?? "" })))
         .when(collapsed, el => el.w(RAIL_CELL).justify_center().tooltip(`New space on ${m ?? "this computer"}`)
           .child(h_flex().size(18).border_1().border_color(t.dim).items_center().justify_center()
             .child(svg("mods/night-owl-spaces/plus.svg").size(10))))
-        .when(!collapsed, el => el.h(26).gap(6).text_size(11.5).child(rail(t, line, 26, { stop: "end", last: true })).child("new station"));
+        .when(!collapsed, el => el.h(26).gap(6).text_size(textSize(11.5)).child(rail(t, line, 26, { stop: "end", last: true })).child("new station"));
       if (!collapsed && rebuilt) return [head];
       const cell = collapsed ? railCell : (el) => el;
-      const failed = !collapsed && this.renameError?.m === m ? [div().px(8).pl(36).pb(4).flex_none().text_size(11).text_color(t.blocked).child(this.renameError.message)] : [];
+      const failed = !collapsed && this.renameError?.m === m ? [div().px(8).pl(36).pb(4).flex_none().text_size(textSize(11)).text_color(t.blocked).child(this.renameError.message)] : [];
       const guidance = !collapsed && login ? [v_flex().px(8).pb(6).gap(3).flex_none()
-        .child(div().text_size(11).text_color(t.blocked).child("needs a login: run"))
+        .child(div().text_size(textSize(11)).text_color(t.blocked).child("needs a login: run"))
         .child(h_flex().gap(5).items_center()
-          .child(div().flex_1().min_w(0).truncate().tooltip(login).text_size(11).text_color(t.muted).child(login))
+          .child(div().flex_1().min_w(0).truncate().tooltip(login).text_size(textSize(11)).text_color(t.muted).child(login))
           .child(div().id(`machine-login-copy-${m}`).flex_none().px(5).py(2)
-            .text_size(11).text_color(t.foreground).bg(t.raised).cursor_pointer().hover(s => s.bg(t.hover))
+            .text_size(textSize(11)).text_color(t.foreground).bg(t.raised).cursor_pointer().hover(s => s.bg(t.hover))
             .on_click((_e, cx) => { cx.stop_propagation(); cx.write_to_clipboard(login); this.copiedLogin = login; cx.notify(); })
             .child(this.copiedLogin === login ? "Copied" : "Copy")))] : [];
       const tail = collapsed && mine.length ? [] : [!mine.length && loading(m) ? loadingRow(m) : cell(empty)];
@@ -523,7 +524,7 @@ export default class Spaces extends View {
       .child(h_flex().flex_1().min_w(0).gap(7).items_center()
         .child(div().id(`night-owl-space-title-${w.id}`).flex_1().min_w(0).truncate()
          .tooltip(`${w.name}${folder ? ` · ${folder}` : ""}${branchLabel ? ` · ${branchLabel}` : ""}${g?.ahead > 0 ? ` · ↑${g.ahead}` : ""}${g?.behind > 0 ? ` · ↓${g.behind}` : ""}`)
-         .font_medium().text_size(13).line_height("18px").text_color(t.foreground).child(folderName || w.name)));
+         .font_medium().text_size(textSize(13)).line_height(`${textSize(18)}px`).text_color(t.foreground).child(folderName || w.name)));
   }
 
   station(row, t, line) {
@@ -570,7 +571,7 @@ export default class Spaces extends View {
           .child(div().absolute().left(duckWidth(22) * DUCK_CENTER - 11).top(2)
             .size(22).rounded(5).border_1().border_color("#5f7e97")
             .flex().items_center().justify_center().child(icon)))
-        .child(div().flex_1().min_w(0).truncate().text_size(12.5).text_color(t.foreground).child(title))];
+        .child(div().flex_1().min_w(0).truncate().text_size(textSize(12.5)).text_color(t.foreground).child(title))];
     }));
   }
 
@@ -643,7 +644,7 @@ export default class Spaces extends View {
          .child(div().w(12).h(22).flex_none().flex().items_center().justify_center()
            .font_bold().text_color(t.blocked).when(blocked > 0, el => el.tooltip(`${blocked} need input`).child("!")))
          .child(div().id(`space-count-${w.id}`).w(24).h(22).flex_none().flex().items_center().justify_end()
-           .text_size(11).text_color(t.dim).tooltip(`${crew.length} agents · ${otherTabs} other tabs`)
+           .text_size(textSize(11)).text_color(t.dim).tooltip(`${crew.length} agents · ${otherTabs} other tabs`)
            .child(String(crew.length + otherTabs)))
          .child(div().id(`space-agents-toggle-${w.id}`).w(18).h(22).flex_none().flex().items_center().justify_end()
            .cursor_pointer().tooltip(this.foldedSpaces.has(w.id) ? "Show tabs and agents" : "Hide tabs and agents")
@@ -691,10 +692,10 @@ export default class Spaces extends View {
       changed = true;
     }
     if (changed) setShared("space.colors", kept);
-    return v_flex().id("night-owl-spaces-root").size_full().min_h(0).bg(t.background).text_size(13)
-      .child(h_flex().h(31).pl(16).pr(10).items_center().justify_between().text_size(11.5).text_color(t.dim)
+    return v_flex().id("night-owl-spaces-root").size_full().min_h(0).bg(t.background).text_size(textSize(13))
+      .child(h_flex().h(31).pl(16).pr(10).items_center().justify_between().text_size(textSize(11.5)).text_color(t.dim)
         .when(collapsed, el => el.pl(0).pr(0).justify_center())
-        .when(!collapsed, el => el.child(div().id("night-owl-spaces-heading").font_family(MONO).font_bold().text_size(10).text_color(t.dim).child("SPACES")))
+        .when(!collapsed, el => el.child(div().id("night-owl-spaces-heading").font_family(MONO).font_bold().text_size(textSize(10)).text_color(t.dim).child("SPACES")))
         .child(div().id("space-new").size(24).flex_none().flex().items_center().justify_center().cursor_pointer().hover(s => s.bg(t.hover)).on_click(() => run("space.new")).child(plus(t.muted))))
       .child(v_flex().flex_1().min_h(0).px(collapsed ? 0 : 8).pb(14).overflow_y_scrollbar().mode("always")
         .on_mouse_up("left", (_e, cx) => { this.pressed = null; this.dragLine = null; this.overLine = null; cx.notify(); })

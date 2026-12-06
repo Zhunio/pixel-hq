@@ -1,6 +1,7 @@
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { theme, run, props, window, shared, setShared, updates, layout } from "herdr";
+import { textSize } from "./typography.js";
 
 const MONO = "JetBrains Mono";
 
@@ -46,7 +47,7 @@ export default class WorkspaceChrome extends View {
     if (props()?.footer) {
       const row = (id, iconPath, label, action) => h_flex().id(id).relative().h(26).pl(8).pr(10).gap(7).items_center().cursor_pointer()
         .children(box(t.background, t.background, t.background))
-        .font_family(MONO).font_bold().text_size(10).text_color(t.muted)
+        .font_family(MONO).font_bold().text_size(textSize(10)).text_color(t.muted)
         .hover(s => s.text_color(t.foreground))
         .when(collapsed, el => el.w(30).px(0).justify_center().tooltip(label))
         .on_click(action)
@@ -60,13 +61,13 @@ export default class WorkspaceChrome extends View {
         .child(row("machine", "mods/night-owl-brand/plus.svg", "Add machine", () => run("mod.open", { name: "machine-add" })));
     }
     const logo = image("mods/night-owl-brand/logo.png").size(34).flex_none();
-    return h_flex().id("night-owl-brand-root").size_full().bg(t.background).pl(collapsed ? 6 : 14).pr(13).gap(1).items_center().text_size(13.5)
+    return h_flex().id("night-owl-brand-root").size_full().bg(t.background).pl(collapsed ? 6 : 14).pr(13).gap(1).items_center().text_size(textSize(13.5))
       .when(window()?.platform === "macos" && !window()?.fullscreen && !collapsed, el => el.pl(76))
       .when(!collapsed, el => el.child(h_flex().flex_1().min_w(0).overflow_hidden().gap(9).items_center().cursor_pointer()
         .tooltip("Night Owl Pixel · Herdr sidebar")
         .child(logo)
-        .child(v_flex().min_w(0).gap(0).child(div().id("night-owl-brand-title").truncate().font_family(MONO).font_bold().text_size(13).text_color(t.foreground).child("PIXEL HQ"))
-          .child(div().id("night-owl-brand-subtitle").truncate().font_family(MONO).font_bold().text_size(9.5).text_color(t.dim).child("ENGINEERING FLOOR")))))
+        .child(v_flex().min_w(0).gap(0).child(div().id("night-owl-brand-title").truncate().font_family(MONO).font_bold().text_size(textSize(13)).text_color(t.foreground).child("PIXEL HQ"))
+          .child(div().id("night-owl-brand-subtitle").truncate().font_family(MONO).font_bold().text_size(textSize(9.5)).text_color(t.dim).child("ENGINEERING FLOOR")))))
       .when(!collapsed, el => el.child(this.button("search", svg("mods/night-owl-brand/search.svg").size(15).text_color(t.muted), () => run("app.palette"))))
       .when(!(collapsed && window()?.platform === "macos"), el => el.child(this.button("sidebar-toggle", svg("mods/night-owl-brand/sidebar.svg").size(15).text_color(t.muted), toggleSidebar)));
   }

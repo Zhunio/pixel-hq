@@ -9,7 +9,7 @@ with Night Owl colors and Herdr's default workspace behavior.
 - Agent, shell and mod-tab sessions beneath each space, in tab-bar order.
 - Pixel avatars, enlarged status symbols and rounded shell badges.
 - Compact room thumbnails, continuous metro rails and aligned counts.
-- Night Owl terminal colors, 14px VictorMono Nerd Font and 10px horizontal / 2px vertical terminal padding.
+- Night Owl terminal colors, VictorMono Nerd Font with adjustable terminal text size and 10px horizontal / 2px vertical terminal padding.
 
 Layout name: **`night-owl-pixel`**. No music player, Pixel HQ updater or
 separate duplicated agent list. This is a source snapshot/remix, not a clone
@@ -34,7 +34,7 @@ layouts, settings, keybindings and app state.
 For local development, give the agent this repository's local path instead
 of the URL.
 
-The agent copies `layouts/`, the four custom folders in `mods/`, and `themes/`
+The agent copies `layouts/`, the five custom folders in `mods/`, and `themes/`
 into `~/.config/herdr-app/`, checks the modules, and switches layouts.
 It must not overwrite differing existing files without your approval.
 The optional `integrations/` are not part of layout installation.
@@ -67,7 +67,7 @@ agent; there is no symlink or automatic sync.
 
 ```text
 layouts/       Personal layout JSON
-mods/          Four custom modules, assets and tests
+mods/          Five custom modules, assets and tests
 themes/        Herdr-compatible Night Owl palette
 integrations/  Optional Claude/OpenCode helper reporters and tests
 licenses/      Third-party licenses and upstream notices
@@ -85,6 +85,13 @@ does not install agent hooks or change any agent configuration.
 
 ## Verify
 
+Pixel HQ text follows Settings → Look → Terminal font size. The saved baseline
+is a 12px terminal font, with 12px pane titles and 11px header tags. Sidebar and
+tab-bar text use an additional 11/12 scale, preserving their approved smaller
+appearance. App zoom remains independent; pixel-art loader stencils stay fixed.
+Only directory/Git fields use colored Powerline tags; other header controls stay.
+
+
 ```sh
 npm test
 ```
@@ -99,6 +106,7 @@ herdr-app check ~/.config/herdr-app/mods/night-owl-spaces
 herdr-app check ~/.config/herdr-app/mods/night-owl-agents
 herdr-app check ~/.config/herdr-app/mods/night-owl-pixel-tabs
 herdr-app check ~/.config/herdr-app/mods/night-owl-brand
+herdr-app check ~/.config/herdr-app/mods/night-owl-pane
 ```
 
 Checks do not verify every deferred interaction: also inspect the layout in

@@ -3,6 +3,7 @@ import { agents, terminals, spaces, run, shared, theme } from "herdr";
 import { scene, sceneLayout } from "./scene.js";
 import { activityAll } from "./activity.js";
 import { OfficeState } from "./office-state.js";
+import { textSize } from "./typography.js";
 
 export class Office {
   constructor() {
@@ -77,7 +78,7 @@ function wallBoard(B, o) {
   };
   const fuel = d.fuel[0], gaugeWidth = fuel ? 24 : 0;
   const textWidth = B.w - gaugeWidth - 8;
-  const fit = Math.max(8, Math.floor((textWidth - 2) / 4.55));
+  const fit = Math.max(1, Math.floor((textWidth - 2) / textSize(4.55)));
   const needs = o.needYou > 0;
   const panels = needs
     ? [`! ${[...new Set(d.blocked)].filter(Boolean).join(", ") || o.needYou} NEED${o.needYou > 1 ? "" : "S"} YOU`]
@@ -99,7 +100,7 @@ function wallBoard(B, o) {
   }
   const text = div().absolute().left(B.x + gaugeWidth + 5).top(B.y + 3).w(textWidth).h(B.h - 6)
     .overflow_hidden().flex().items_center().font_family("JetBrains Mono").font_bold()
-    .text_size(7.5).text_color(needs ? theme().blocked : "#ffeb95").frames(frames.slice(0, 600), 250);
+    .text_size(textSize(7.5)).text_color(needs ? theme().blocked : "#ffeb95").frames(frames.slice(0, 600), 250);
   const board = div().absolute().left(0).top(0).w(B.x + B.w + 4).h(B.y + B.h + 4)
     .tooltip(panels.join("\n"))
     .child(div().absolute().left(B.x - 2).top(B.y - 2).w(B.w + 4).h(B.h + 4).bg("#0a0c1a"))

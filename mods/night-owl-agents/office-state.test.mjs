@@ -37,10 +37,12 @@ test("day rollover limits work to today and does not modify the old layout's dat
   assert.equal(saved.shipped, 8);
 });
 
-test("the office illustration is preserved except for theme-owned blocked alert colors", async () => {
+test("the office illustration is preserved except for theme-owned colors and scalable label typography", async () => {
   const copied = await readFile(new URL("./scene.js", import.meta.url), "utf8");
   // Undo only the allowed palette seam before checking the original artwork snapshot.
   const originalArt = copied.replace('import { theme } from "herdr";\n', "")
+    .replace('import { textSize } from "./typography.js";\n', "")
+    .replace(/textSize\(([^()]*)\)/g, "$1")
     .replace("  const blockedColor = theme().blocked;\n", "")
     .replaceAll("blockedColor", '"#ef5350"');
   assert.equal(createHash("sha256").update(originalArt).digest("hex"),

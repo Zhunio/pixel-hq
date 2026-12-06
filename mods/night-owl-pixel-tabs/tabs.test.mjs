@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
+
+function element() {
+  const data = { kids: [], styles: {} };
+  let node;
+  node = new Proxy(data, { get(target, key) {
+    if (key in target) return target[key];
+    if (key === "child") return child => { target.kids.push(child); return node; };
+    if (key === "children") return children => { target.kids.push(...children); return node; };
+    if (key === "when") return (condition, apply) => { if (condition) apply(node); return node; };
+    return (...args) => { target.styles[key] = args; return node; };
+  } });
+  return node;
+}
+const nodes = node => [node, ...(node?.kids ?? []).flatMap(nodes)];
+
+test("PIXEL HQ leaves terminal font size to the user's Settings preference", async () => {
+  const layout = JSON.parse(await readFile(new URL("../../layouts/night-owl-pixel.json", import.meta.url), "utf8"));
+  assert.equal(Object.hasOwn(layout, "font_size"), false);
+  assert.equal(layout.font, "VictorMono Nerd Font");
+});
+
+async function renderTabs(width, { pane, named = true, fontSettings = { font_size: 12 } } = {}) {
+  const title = "Pixel HQ color consistency audit with a long descriptive title";
+  const context = vm.createContext({ localStorage: { getItem: () => null } });
+  const host = {
+    spaces: () => [{ id: "space", active: true, tabs: [
+      { id: "current", name: title, named, active: true },
+      { id: "other", name: title, named: true, active: false },
+    ] }],
+    panes: () => pane ? [pane] : [], checking: () => true, run() {}, openOverlay() {},
+    theme: () => ({}), window: () => ({ platform: "macos" }),
+    shared: () => null, setShared() {}, settings: () => ({ zoom: 1, ...fontSettings }),
+    layout: () => ({ children: [{ id: "sidebar", size: { px: 268 } }] }),
+    layoutOptions: () => ({}), nextCommand: () => new Promise(() => {}),
+  };
+  const cache = new Map();
+  async function load(url) {
+    if (cache.has(url.href)) return cache.get(url.href);
+    const module = new vm.SourceTextModule(await readFile(url, "utf8"), { context, identifier: url.href });
+    cache.set(url.href, module);
+    await module.link((name, parent) => {
+      if (name.startsWith(".")) return load(new URL(name, parent.identifier));
+      const values = name === "herdr" ? host : name === "gpui-kit"
+        ? { View: class {}, div: element, svg: element, image: element }
+        : { h_flex: element, Button: { new: element }, Scrollbar: { horizontal: element },
+          ScrollHandle: { new: () => ({ scroll_to_item() {} }) } };
+      return new vm.SyntheticModule(Object.keys(values), function() {
+        for (const [key, value] of Object.entries(values)) this.setExport(key, value);
+      }, { context });
+    });
+    return module;
+  }
+  const module = await load(new URL("./main.js", import.meta.url));
+  await module.evaluate();
+  const view = new module.namespace.default();
+  view.init({}, {});
+  view.rowWidth = width;
+  return { tree: view.render({}), title, render: () => view.render({}) };
+}
+
+
+
+test("tab labels retain the 11px appearance at 12px and follow font changes without changing app zoom", async () => {
+  const fontSettings = { font_size: 12 };
+  const { render } = await renderTabs(1600, { fontSettings });
+  for (const [size, expected] of [[12, 12.5], [18, 18.75], [8, 25 / 3], [12, 12.5]]) {
+    fontSettings.font_size = size;
+    const tab = nodes(render()).find(node => node?.styles?.id?.[0] === "tab-current");
+    assert.equal(tab.styles.text_size[0], expected * 11 / 12);
+  }
+});
+
+const shell = {
+  pane: "shell", tab: "current", cwd: "/Users/zhunio/Development/pixel-hq",
+  branch: "main", program: { name: "zsh", shell: true, agent: false },
+};
+
+test("an unnamed shell tab keeps its shell label rather than showing pane context", async () => {
+  const { tree } = await renderTabs(1600, { pane: shell, named: false });
+  const rendered = nodes(tree);
+  assert.ok(rendered.some(node => node?.kids?.includes("zsh")));
+  assert.equal(rendered.some(node => node?.styles?.id?.[0] === "shell-context-shell"), false);
+  const tab = rendered.find(node => node?.styles?.id?.[0] === "tab-current");
+  assert.equal(tab.styles.tooltip[0], "zsh");
+});
+
+test("custom shell names and agent titles keep their existing tab labels", async () => {
+  const custom = await renderTabs(1600, { pane: shell });
+  const agent = await renderTabs(1600, {
+    pane: { ...shell, title: "Review tab styling", program: { name: "OpenCode", agent: true } },
+    named: false,
+  });
+  assert.equal(nodes(custom.tree).some(node => node?.styles?.id?.[0] === "shell-context-shell"), false);
+  assert.ok(nodes(custom.tree).some(node => node?.kids?.includes(custom.title)));
+  assert.ok(nodes(agent.tree).some(node => node?.kids?.includes("Review tab styling")));
+  assert.equal(nodes(agent.tree).some(node => node?.styles?.id?.[0] === "shell-context-shell"), false);
+});

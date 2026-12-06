@@ -6,6 +6,17 @@ shell badges. The terminal workspace uses Night Owl colors.
 
 ## What you see
 
+The saved typography baseline is a 12px terminal font. Text scales live by
+`settings().font_size / 12`, with an additional 11/12 multiplier for the
+sidebar and tab bar. At baseline, pane titles are 12px and role, terminal ID,
+folder and Git tags are 11px. Tag heights and Powerline edges scale together.
+The directory starts flat, the Git branch ends round, and the inner chevron,
+amber/orange colors and Nerd Font icons remain. Other header fields keep
+their existing controls and behavior. Pixel-art loader stencils stay fixed.
+Herdr applies app zoom separately, once. Each mod carries a local typography
+helper because imports cannot cross sibling mod folders.
+
+
 A 365px left sidebar: a 46px Pixel HQ brand header, a resizable 190px office
 block, the remaining space filled by the Spaces tree, and a 62px footer.
 The office retains the upstream pixel drawing, native animations, clock,
@@ -21,7 +32,7 @@ Agent bodies are 22px high, with enlarged side status symbols. Native helper
 rows use 20px avatars. Shell badges are 22px, rounded 5px, with a 1px
 `#5f7e97` border. Selected session rows use `#10293e` and 8px corners.
 The 46px tab bar uses outlined rounded tabs and a chunky pixel plus.
-Terminal text uses VictorMono Nerd Font at 14px, weight 500, with `[10, 2]`
+Terminal text uses VictorMono Nerd Font at the user's Settings size, weight 500, with `[10, 2]`
 padding (horizontal, vertical); there are no outer sheet margins. The font must be installed separately.
 
 ## How it behaves
@@ -49,7 +60,7 @@ padding (horizontal, vertical); there are no outer sheet margins. The font must 
 
 `layouts/night-owl-pixel.json` references `night-owl-brand`,
 `night-owl-agents` (office only), `night-owl-spaces` (unified sessions) and
-`night-owl-pixel-tabs`, plus stock `sheet-pane`, Files and Changes.
+`night-owl-pixel-tabs` and `night-owl-pane`, plus stock Files and Changes.
 Mods read Herdr's live spaces, panes, agents, terminals, machines and theme.
 They use stock menus/overlays and shipped icon assets. Spaces uses
 `exec`/`hc` for Git and machine discovery. Worktree folders are ordinary Spaces:
@@ -67,7 +78,7 @@ separately and must not overwrite unrelated agent configuration.
 
 ## Done when
 
-Tests and all four Herdr mod checks pass. In the app, verify the office,
+Tests and all five Herdr mod checks pass. In the app, verify the office,
 continuous rail, same tab/session order including a shell between agents,
 fold/unfold, selected session only, helper display, and aligned space counts.
 No duplicate miniature agent list should appear.

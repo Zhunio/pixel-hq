@@ -2,6 +2,7 @@ import { div, image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, hc, run, shared, setAgentOrder, window, layoutOptions } from "herdr";
 import { duckMood, mood, speciesOf } from "./avatars.js";
+import { textSize } from "./typography.js";
 
 const rank = { blocked: 4, done: 3, working: 2, idle: 1 };
 const urgency = status => rank[status] ?? 0;
@@ -102,7 +103,7 @@ function appIcon(program, size, t) {
 
 function mark(t, status, compact = false) {
   if (status === "blocked") return h_flex().h(18).px(compact ? 4 : 6).flex_none().items_center().justify_center().rounded(5)
-    .bg(t.blocked + "26").text_color(t.blocked).text_size(10.5).font_semibold().child(compact ? "!" : "Needs you");
+    .bg(t.blocked + "26").text_color(t.blocked).text_size(textSize(10.5)).font_semibold().child(compact ? "!" : "Needs you");
   const slot = h_flex().w(14).flex_none().items_center().justify_center();
   if (status === "working") return slot.child(svg("mods/workspace-chrome/spinner.svg").size(12).text_color(t.working).spin(900));
   const dot = div().size(7).rounded_full();
@@ -255,14 +256,14 @@ export class AgentList {
       .on_click(() => run("pane.focus", { pane: a.pane }))
       .when(Boolean(pic), el => el.child(div().id(`agent-icon-${a.address}`).flex_none().child(pic)
         .when(members.length > 0 && !forced, icon => icon.on_click(toggle))))
-      .child(div().flex_1().min_w(0).truncate().font_semibold().text_size(12.5).text_color(t.foreground).child(title))
+      .child(div().flex_1().min_w(0).truncate().font_semibold().text_size(textSize(12.5)).text_color(t.foreground).child(title))
       .when(threads > 0, el => el.child(h_flex().gap(2).flex_none().items_center()
         .tooltip(`${threads} running subagent${threads === 1 ? "" : "s"}`)
         .children(Array.from({ length: Math.min(threads, 2) }, () => div().flex_none().child(duckMood("stab", 14, { species }))))
-        .child(div().text_size(10).text_color(t.muted).child(`×${threads}`))))
-      .when(Boolean(machine), el => el.child(div().text_size(10).text_color(t.dim).child(machine)))
+        .child(div().text_size(textSize(10)).text_color(t.muted).child(`×${threads}`))))
+      .when(Boolean(machine), el => el.child(div().text_size(textSize(10)).text_color(t.dim).child(machine)))
       .when(members.length > 0, el => el.child(h_flex().id(`helper-fold-${a.address}`).gap(2).flex_none().items_center()
-        .text_size(11.5).text_color(folded ? t[helperStatus] ?? t.dim : t.dim)
+        .text_size(textSize(11.5)).text_color(folded ? t[helperStatus] ?? t.dim : t.dim)
         .when(!forced, btn => btn.h(18).px(3).rounded(4).cursor_pointer()
           .hover(s => s.bg(t.hover).text_color(t.foreground))
           .on_click(toggle).tooltip(folded ? "Show helpers" : "Hide helpers"))
@@ -277,7 +278,7 @@ export class AgentList {
             this.togglePin(a, cx);
           })
           .child(svg(`mods/workspace-chrome/${a.pinned ? "pin-off" : "pin"}.svg`).size(13))))
-      .when(this.hovered !== a.address, el => el.child(div().flex_none().text_size(10.5).text_color(t.dim).child(duration)));
+      .when(this.hovered !== a.address, el => el.child(div().flex_none().text_size(textSize(10.5)).text_color(t.dim).child(duration)));
   }
 
   subRow(t, parent, { terminal: k, status, lines }, shown, listed, byPriority) {
@@ -384,12 +385,12 @@ export class AgentList {
       const idle = state === "idle";
       const open = idle ? this.idleOpen : !this.folded.has(id);
       const top = members.reduce((top, { agent }) => urgency(agent.status) > urgency(top) ? agent.status : top, null);
-      const header = h_flex().id(`agent-section-${id}`).mt(4).h(26).px(8).gap(7).flex_none().items_center().text_size(11.5)
+      const header = h_flex().id(`agent-section-${id}`).mt(4).h(26).px(8).gap(7).flex_none().items_center().text_size(textSize(11.5))
         .text_color(spaceGroup ? t.foreground : idle ? t.muted : state === "blocked" ? t.blocked : statusColors[state] ?? t.dim)
         .when(spaceGroup, el => el.child(spaceRoom(members[0].agent.space, list.filter(a => a.space === members[0].agent.space), t)))
         .child(div().min_w(0).font_medium()
            .when(spaceGroup, el => el.font_bold())
-           .when(state === "blocked" || state === "done" || state === "working" || state === "idle", el => el.font_bold().text_size(12.5))
+           .when(state === "blocked" || state === "done" || state === "working" || state === "idle", el => el.font_bold().text_size(textSize(12.5)))
           .truncate().tooltip(spaceGroup ? `${spaceTitle}${folder ? ` · ${folder}` : ""}` : label).child(spaceGroup ? spaceTitle : label))
         .when(byPriority || spaceGroup || !open, el => el.child(div().text_color(t.dim).child(String(members.length))))
         .rounded(7).hover(s => s.bg(t.hover)).cursor_pointer()
