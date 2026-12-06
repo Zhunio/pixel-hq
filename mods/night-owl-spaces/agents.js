@@ -6,7 +6,7 @@ import { duckMood, mood, speciesOf } from "./avatars.js";
 const rank = { blocked: 4, done: 3, working: 2, idle: 1 };
 const urgency = status => rank[status] ?? 0;
 const sections = { blocked: "Needs you", done: "Done", working: "Working", idle: "Idle" };
-const statusColors = { working: "#ecc48d", blocked: "#ff5370", done: "#addb67" };
+const statusColors = { working: "#ecc48d", done: "#addb67" };
 export const groupedBySpace = () => shared("agents.sort") === "grouped";
 
 // Same miniature office artwork as the Spaces list (mods cannot import siblings).
@@ -41,8 +41,8 @@ function spaceRoom(space, crew, t) {
     .children([0, 1, 2].flatMap(k => {
       const x = 3 + k * 17, a = crew[k];
       const pet = a ? (() => { const [c1, c2] = skin(a); return [R(x + 2, 24, 10, 8, "#3c4054"), R(x + 3, 23, 8, 4, c1), R(x + 3, 26, 8, 4, c2), R(x + 4, 25, 1, 2, "#14131f"), R(x + 8, 25, 1, 2, "#14131f")]; })() : [];
-      const glow = R(x + 3, 30, 8, 3, a ? a.status === "blocked" ? "#ef5350" : "#d8def0" : "#323650");
-      const mark = a?.status === "blocked" ? [R(x + 12, 20, 2, 5, "#ffeb95").loop("opacity", { from: 0.2, to: 1, period: 700, easing: "linear" }), R(x + 12, 26, 2, 2, "#ffeb95")] : a?.status === "done" ? [R(x + 11, 21, 2, 2, "#addb67"), R(x + 2, 20, 2, 2, "#ffeb95")] : [];
+      const glow = R(x + 3, 30, 8, 3, a ? a.status === "blocked" ? t.blocked : "#d8def0" : "#323650");
+      const mark = a?.status === "blocked" ? [R(x + 12, 20, 2, 5, t.blocked).loop("opacity", { from: 0.2, to: 1, period: 700, easing: "linear" }), R(x + 12, 26, 2, 2, t.blocked)] : a?.status === "done" ? [R(x + 11, 21, 2, 2, "#addb67"), R(x + 2, 20, 2, 2, "#ffeb95")] : [];
       return [...pet, R(x, 32, 14, 3, "#646a8c"), R(x, 32, 14, 1, "#8a91b6"), glow, ...mark];
     }));
   return div().id(`agent-space-room-${space}`).relative().w(18.6).h(14.4).flex_none()
@@ -385,7 +385,7 @@ export class AgentList {
       const open = idle ? this.idleOpen : !this.folded.has(id);
       const top = members.reduce((top, { agent }) => urgency(agent.status) > urgency(top) ? agent.status : top, null);
       const header = h_flex().id(`agent-section-${id}`).mt(4).h(26).px(8).gap(7).flex_none().items_center().text_size(11.5)
-        .text_color(spaceGroup ? t.foreground : idle ? t.muted : statusColors[state] ?? t.dim)
+        .text_color(spaceGroup ? t.foreground : idle ? t.muted : state === "blocked" ? t.blocked : statusColors[state] ?? t.dim)
         .when(spaceGroup, el => el.child(spaceRoom(members[0].agent.space, list.filter(a => a.space === members[0].agent.space), t)))
         .child(div().min_w(0).font_medium()
            .when(spaceGroup, el => el.font_bold())

@@ -81,7 +81,7 @@ function rail(t, line, h, { stop = null, here = false, last = false, crew = [] }
     .child(div().absolute().left(8).top(0).w(4).h(end).bg(line))
     .child(div().absolute().left(8).top(0).w(1).h(end).bg((theme().foreground.slice(0, 7) + "40")))
     .children(sleepers)
-    .when(stop === "station" && (here || blocked), (el) => el.child(div().absolute().left(0).top(c - 10).w(20).h(20).children(pix(blocked ? "#ef5350" : "#ffeb95", 20, 20)).opacity(0.28)
+    .when(stop === "station" && (here || blocked), (el) => el.child(div().absolute().left(0).top(c - 10).w(20).h(20).children(pix(blocked ? t.blocked : "#ffeb95", 20, 20)).opacity(0.28)
       .loop("opacity", { from: 0.1, to: 0.45, period: blocked ? 800 : 1800, easing: "ease-in-out" })))
     .when(stop === "station", (el) => el.child(node))
     .when(stop === "end", (el) => el.child(div().absolute().left(4).top(c - 6).w(12).h(12).border_2().border_dashed().border_color(line).bg(t.background)))
@@ -570,8 +570,8 @@ export default class Spaces extends View {
       .children([0, 1, 2].flatMap((k) => {
         const x = 3 + k * 17, a = crew[k];
         const pet = a ? (() => { const [c1, c2] = skin(a); return [R(x + 2, 24, 10, 8, "#3c4054"), R(x + 3, 23, 8, 4, c1), R(x + 3, 26, 8, 4, c2), R(x + 4, 25, 1, 2, "#14131f"), R(x + 8, 25, 1, 2, "#14131f")]; })() : [];
-        const glow = a ? R(x + 3, 30, 8, 3, a.status === "blocked" ? "#ef5350" : "#d8def0") : R(x + 3, 30, 8, 3, "#323650");
-        const mark = a && a.status === "blocked" ? [R(x + 12, 20, 2, 5, "#ffeb95").loop("opacity", { from: 0.2, to: 1, period: 700, easing: "linear" }), R(x + 12, 26, 2, 2, "#ffeb95")] : a && a.status === "done" ? [R(x + 11, 21, 2, 2, "#addb67"), R(x + 2, 20, 2, 2, "#ffeb95")] : [];
+        const glow = a ? R(x + 3, 30, 8, 3, a.status === "blocked" ? t.blocked : "#d8def0") : R(x + 3, 30, 8, 3, "#323650");
+        const mark = a && a.status === "blocked" ? [R(x + 12, 20, 2, 5, t.blocked).loop("opacity", { from: 0.2, to: 1, period: 700, easing: "linear" }), R(x + 12, 26, 2, 2, t.blocked)] : a && a.status === "done" ? [R(x + 11, 21, 2, 2, "#addb67"), R(x + 2, 20, 2, 2, "#ffeb95")] : [];
         return [...pet, R(x, 32, 14, 3, "#646a8c"), R(x, 32, 14, 1, "#8a91b6"), glow, ...mark];
       }));
     // The room sits in a notched frame in the space's own color.
@@ -715,7 +715,7 @@ export default class Spaces extends View {
           .child(div().flex_shrink(0).max_w(150).truncate().text_color(t.foreground).child(w.name))
            .child(g ? this.gitTail(g, tree, w.name, t) : div().flex_1())))
          .child(div().w(12).h(22).flex_none().flex().items_center().justify_center()
-           .font_bold().text_color("#ff5370").when(blocked > 0, el => el.tooltip(`${blocked} need input`).child("!")))
+           .font_bold().text_color(t.blocked).when(blocked > 0, el => el.tooltip(`${blocked} need input`).child("!")))
          .child(div().id(`space-count-${w.id}`).w(24).h(22).flex_none().flex().items_center().justify_end()
            .text_size(11).text_color(t.dim).tooltip(`${crew.length} agents · ${otherTabs} other tabs`)
            .child(String(crew.length + otherTabs)))

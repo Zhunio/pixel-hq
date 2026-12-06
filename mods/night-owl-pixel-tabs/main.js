@@ -225,7 +225,7 @@ export default class Tabs extends View {
         .child(div().min_w(0).max_w(170).truncate().child(name))
         .when(!squeeze && Boolean(c.zoomed), el => el.child(svg("mods/pane/unzoom.svg").size(12).flex_none().text_color(t.accent)))
         .when(!squeeze && c.status === "working", el => el.child(pixelLoading()))
-        .when(!squeeze && c.status === "blocked", el => el.child(pixelBang("#ff5370")))
+        .when(!squeeze && c.status === "blocked", el => el.child(pixelBang(t.blocked)))
         .when(!squeeze && c.status === "done", el => el.child(pixelTick("#addb67")))
         .when(c.active && !squeeze, el => el.child(div().id(`close-${c.id}`).flex_none().text_color(t.dim).hover(s => s.text_color(ink))
           .accessibility_label("Close tab").tooltip("Close tab")

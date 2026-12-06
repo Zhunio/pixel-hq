@@ -13,7 +13,7 @@
 // Everyone wears a company badge.
 
 import { div } from "gpui-kit";
-import { checking, shared, setShared } from "herdr";
+import { checking, shared, setShared, theme } from "herdr";
 
 // The tab's stepped ring, animated natively without rotating its geometry.
 function tabLoading(color, size = 14) {
@@ -310,7 +310,8 @@ export function duckMood(m, height, { still = false, species = "crab", pace = 1 
       .child(div().absolute().left(px(-124.5)).top(px(94.5)).tooltip("Working")
         .child(tabLoading("#addb67", px(105))));
   } else if (waving) {
-    const bar = (x) => [statusRect(x, 6, 16, 52, "#ff5370"), statusRect(x, 66, 16, 16, "#ff5370")];
+    const blockedColor = theme().blocked;
+    const bar = (x) => [statusRect(x, 6, 16, 52, blockedColor), statusRect(x, 66, 16, 16, blockedColor)];
     const mark = div().absolute().left(0).top(0).w(px(1)).h(px(1)).children(urgent ? [...bar(-84), ...bar(-58)] : bar(-70));
     props = motion(mark, "opacity", { from: 0.25, to: 1, period: urgent ? 280 : 560, easing: "linear" });
   } else if (cheer) {

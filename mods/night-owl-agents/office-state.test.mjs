@@ -37,9 +37,19 @@ test("day rollover limits work to today and does not modify the old layout's dat
   assert.equal(saved.shipped, 8);
 });
 
-test("the office illustration is preserved byte for byte", async () => {
+test("the office illustration is preserved except for theme-owned blocked alert colors", async () => {
   const copied = await readFile(new URL("./scene.js", import.meta.url), "utf8");
-  // Snapshot of the installed Pixel HQ artwork at extraction time.
-  assert.equal(createHash("sha256").update(copied).digest("hex"),
+  // Undo only the allowed palette seam before checking the original artwork snapshot.
+  const originalArt = copied.replace('import { theme } from "herdr";\n', "")
+    .replace("  const blockedColor = theme().blocked;\n", "")
+    .replaceAll("blockedColor", '"#ef5350"');
+  assert.equal(createHash("sha256").update(originalArt).digest("hex"),
     "3b5b6e81daa722ac937f719d3fff5c7be0198e3f0bdc64385fd0473b9f9af879");
+});
+
+test("Night Owl owns the needs-you color without recoloring the terminal ANSI palette", async () => {
+  const palette = JSON.parse(await readFile(new URL("../../themes/night-owl.json", import.meta.url), "utf8"));
+  assert.equal(palette.colors.blocked, "#ff5370");
+  assert.equal(palette.ansi[1], "#ef5350");
+  assert.equal(palette.ansi[11], "#ffeb95");
 });

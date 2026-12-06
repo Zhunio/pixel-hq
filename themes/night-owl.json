@@ -22,6 +22,7 @@
     "#ffffff"
   ],
   "colors": {
+    "blocked": "#ff5370",
     "chrome": "#011627",
     "border": "#122d42"
   }

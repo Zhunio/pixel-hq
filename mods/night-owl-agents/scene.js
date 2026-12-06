@@ -1,6 +1,7 @@
 // A pixel-art office at night, seen from the front: a slate wall with two city windows and a server rack in the corner, a filing cabinet and a water cooler,
 // a tiled floor lit by the windows. Everything snaps to a 4px grid and is built from rectangles; lights twinkle with native .loop().
 import { div } from "gpui-kit";
+import { theme } from "herdr";
 
 const U = 4;
 const snap = (v) => Math.round(v / U) * U;
@@ -178,6 +179,7 @@ export function sceneLayout(W, H) {
 // A boolean is the old signature (music playing).
 export function scene(W, H, opts = {}) {
   if (typeof opts === "boolean") opts = { music: opts };
+  const blockedColor = theme().blocked;
   const Lo = sceneLayout(W, H);
   // Fill the exact viewport width and height; only artwork positions use the pixel grid.
   const { yH, base, wins, buildings, cx, cy, rr } = Lo;
@@ -219,7 +221,7 @@ export function scene(W, H, opts = {}) {
       if (!on) continue;
       L.push(r(lx, ly, U, U, "#e0b94a").loop("opacity", { from: st === "working" ? 0.35 : 0.5, to: 1, period: st === "working" ? 700 + ((q * 137 + b.i * 61) % 600) : 2000 + q * 700, easing: "ease-in-out" }));
     }
-    if (st === "blocked") L.push(r(b.x + Math.floor(b.w / 2) - 2, b.y - 4, 4, 4, "#ef5350").loop("opacity", { from: 0.15, to: 1, period: 480, easing: "linear" }));
+    if (st === "blocked") L.push(r(b.x + Math.floor(b.w / 2) - 2, b.y - 4, 4, 4, blockedColor).loop("opacity", { from: 0.15, to: 1, period: 480, easing: "linear" }));
     else if (st === "done") L.push(r(b.x + Math.floor(b.w / 2) - 2, b.y - 4, 4, 4, "#addb67"));
   }
   for (const wn of wins) {
@@ -241,8 +243,8 @@ export function scene(W, H, opts = {}) {
   if (Lo.sign && (opts.needYou ?? 0) > 0) {
     const { x, y, w, h } = Lo.sign, n = opts.needYou;
     {
-      L.push(r(x - 2, y - 2, w + 4, h + 4, "#ef5350").loop("opacity", { from: 0.35, to: 1, period: 900, easing: "ease-in-out" }), r(x, y, w, h, "#3b1d2b"),
-        div().absolute().left(x).top(y).w(w).h(h - 6).flex().items_center().justify_center().font_family("JetBrains Mono").font_bold().text_size(n > 9 ? 13 : 16).text_color("#ef5350").child(n > 99 ? "99+" : String(n)),
+      L.push(r(x - 2, y - 2, w + 4, h + 4, blockedColor).loop("opacity", { from: 0.35, to: 1, period: 900, easing: "ease-in-out" }), r(x, y, w, h, "#3b1d2b"),
+        div().absolute().left(x).top(y).w(w).h(h - 6).flex().items_center().justify_center().font_family("JetBrains Mono").font_bold().text_size(n > 9 ? 13 : 16).text_color(blockedColor).child(n > 99 ? "99+" : String(n)),
         div().absolute().left(x).top(y + h - 11).w(w).h(9).flex().items_center().justify_center().font_family("JetBrains Mono").font_bold().text_size(6.5).text_color("#ecc48d").child("NEED YOU"));
     }
   }
@@ -250,7 +252,7 @@ export function scene(W, H, opts = {}) {
   // No room for the sign (a narrow office): the count rides on the clock as a small red badge instead.
   if (!Lo.sign && (opts.needYou ?? 0) > 0) {
     const n = opts.needYou, bx = cx + rr - 6, by = cy + rr - 8;
-    L.push(r(bx, by, 12, 10, "#ef5350").loop("opacity", { from: 0.4, to: 1, period: 900, easing: "ease-in-out" }),
+    L.push(r(bx, by, 12, 10, blockedColor).loop("opacity", { from: 0.4, to: 1, period: 900, easing: "ease-in-out" }),
       div().absolute().left(bx).top(by).w(12).h(10).flex().items_center().justify_center().font_family("JetBrains Mono").font_bold().text_size(7.5).text_color("#2a0f16").child(n > 9 ? "9+" : String(n)));
   }
 

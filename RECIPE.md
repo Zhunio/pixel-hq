@@ -31,7 +31,12 @@ padding; there are no outer sheet margins. The font must be installed separately
 - Sessions follow the space's tab order, interleaving agents and shell/mod
   tabs without duplicates. Helpers stay beneath their parent.
 - Working avatars retain their laptop and green `#addb67` pixel loader.
-  Needs-input symbols are red `#ff5370`. Done uses green checks and
+  Needs-input symbols use `theme().blocked`, owned by `colors.blocked` in
+  `themes/night-owl.json` (`#ff5370`), including pane avatars, thumbnails,
+  tabs and office alerts. Theme/color overrides apply to these alerts;
+  other themes fall back to Herdr's supplied `blocked` token, not a mod-local
+  palette. Decorative yellow lights, sparkles and the Working group heading
+  stay unchanged. Done uses green checks and
   celebration sparkles. Idle has cup, sleep and clock artwork.
 - Agent rows retain focus, pin and helper behavior. Keyboard agent order
   follows space/tab order. A pin does not move a session out of tab order.
