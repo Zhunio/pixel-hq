@@ -1,4 +1,4 @@
-# Pixel HQ — Night Owl remix
+# PIXEL HQ
 
 A compact Herdr layout with an animated engineering office above a unified
 space/session tree. Agents are pixel pets; ordinary terminals use outlined
@@ -21,7 +21,8 @@ Agent bodies are 22px high, with enlarged side status symbols. Native helper
 rows use 20px avatars. Shell badges are 22px, rounded 5px, with a 1px
 `#5f7e97` border. Selected session rows use `#10293e` and 8px corners.
 The 46px tab bar uses outlined rounded tabs and a chunky pixel plus.
-Terminal text is 14px with `[0, 0]` padding; there are no outer sheet margins.
+Terminal text uses VictorMono Nerd Font at 14px, weight 500, with `[0, 0]`
+padding; there are no outer sheet margins. The font must be installed separately.
 
 ## How it behaves
 

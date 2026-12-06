@@ -1,4 +1,4 @@
-# Pixel HQ — Night Owl remix
+# PIXEL HQ
 
 Personal remix of [bnhan2710/pixel-hq](https://github.com/bnhan2710/pixel-hq),
 with Night Owl colors and Herdr's default workspace behavior.
@@ -9,7 +9,7 @@ with Night Owl colors and Herdr's default workspace behavior.
 - Agent, shell and mod-tab sessions beneath each space, in tab-bar order.
 - Pixel avatars, enlarged status symbols and rounded shell badges.
 - Compact room thumbnails, continuous metro rails and aligned counts.
-- Night Owl terminal colors, 14px terminal text and zero terminal padding.
+- Night Owl terminal colors, 14px VictorMono Nerd Font and zero terminal padding.
 
 Layout name: **`night-owl-pixel`**. No music player, Pixel HQ updater or
 separate duplicated agent list. This is a source snapshot/remix, not a clone
@@ -20,6 +20,8 @@ of upstream's Git history or an automatically updating GitHub fork.
 Requires a recent Herdr desktop app (built and tested against 0.1.20).
 Herdr supplies its stock modules/assets. There is no custom installer,
 Python requirement or npm dependency for the layout itself.
+Install **VictorMono Nerd Font** separately for the intended terminal typography;
+Herdr falls back to JetBrains Mono if it is unavailable.
 
 Ask your agent in Herdr:
 
@@ -50,7 +52,7 @@ Preserve my other layouts, settings, keybindings and app state.
 Herdr installs plain file copies; it does not automatically Git-pull the repo.
 No settings, keys, session state or original `company-*` modules are bundled.
 
-In Herdr's palette, switch to **Night Owl Pixel**. Or:
+In Herdr's palette, switch to **PIXEL HQ**. Or:
 
 ```sh
 herdr-app do layout.switch '{"name":"night-owl-pixel"}'

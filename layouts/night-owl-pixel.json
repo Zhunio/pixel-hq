@@ -395,8 +395,10 @@
     "color": "border"
   },
   "theme": "night-owl",
+  "font": "VictorMono Nerd Font",
+  "font_weight": 500,
   "font_size": 14,
-  "title": "Night Owl Pixel",
+  "title": "PIXEL HQ",
   "terminal_padding": [
     0,
     0
