@@ -13,7 +13,7 @@ function element(asset) {
     if (key === "child") return child => { target.kids.push(child); return node; };
     if (key === "children") return children => { target.kids.push(...children); return node; };
     if (key === "when") return (condition, apply) => { if (condition) apply(node); return node; };
-    if (["size", "h", "rounded_l", "rounded_r", "text_size", "line_height", "frames", "overflow_hidden", "overflow_x_scroll", "truncate", "flex_none", "tooltip", "spin", "left", "top", "text_color", "bg"].includes(key))
+    if (["size", "h", "gap", "rounded", "border_color", "rounded_l", "rounded_r", "text_size", "line_height", "frames", "overflow_hidden", "overflow_x_scroll", "truncate", "flex_none", "tooltip", "spin", "left", "top", "text_color", "bg"].includes(key))
       return (...args) => { target[`style_${key}`] = args; return node; };
     return () => node;
   } });
@@ -84,6 +84,51 @@ async function header(program, status, blockedColor = "#ff5370") {
 
 const opencode = { key: "opencode", name: "OpenCode", agent: true };
 
+test("all role badges use slate and white text without terminal IDs", async () => {
+  for (const program of [
+    { key: "zsh", name: "zsh", shell: true },
+    opencode,
+    { key: "claude", agent: true },
+    { key: "codex", agent: true },
+    { key: "hermes", agent: true },
+    { key: "antigravity", agent: true },
+    { key: "omp", agent: true },
+    { key: "other-agent", agent: true },
+  ]) {
+    const { view, cx } = await header(program, "idle");
+    const rendered = nodes(view.render(cx));
+    const role = rendered.find(node => node?.id === "pr-pane-target");
+    const roleColor = "#546E7A";
+    assert.deepEqual(role.style_text_color, ["#ffffff"]);
+    assert.ok(nodes(role).some(node => node?.style_bg?.[0] === roleColor));
+    const tip = nodes(role).find(node => node?.asset === "mods/night-owl-pane/powerline-tip.svg");
+    assert.ok(tip, "role badge has the same Powerline tip as the folder segment");
+    assert.deepEqual(tip.style_text_color, [roleColor]);
+    assert.deepEqual(tip.style_h, [18]);
+    assert.ok(nodes(role).some(node => node?.style_rounded_l?.[0] === 9),
+      "role badge starts with a rounded cap");
+    assert.ok(!rendered.some(node => node?.id === "pt-pane-target"));
+    assert.ok(!text(view.render(cx)).includes("t42"));
+  }
+});
+
+test("shell pane badges match the session badge and use the program icon or terminal fallback", async () => {
+  for (const program of [
+    { key: "zsh", name: "zsh", shell: true },
+    { key: "zsh", name: "zsh", shell: true, icon: "icons/zsh.svg", tint: true },
+    { key: "zsh", name: "zsh", shell: true, icon: "icons/zsh.png" },
+  ]) {
+    const { view, cx } = await header(program, null);
+    const badge = view.render(cx).kids[0];
+    assert.deepEqual(badge.style_size, [22]);
+    assert.deepEqual(badge.style_rounded, [5]);
+    assert.deepEqual(badge.style_border_color, ["#5f7e97"]);
+    assert.equal(badge.kids[0].asset, program.icon ?? "mods/workspace-chrome/terminal.svg");
+    assert.deepEqual(badge.kids[0].style_size, [15]);
+    assert.ok(!text(badge).includes(">_"));
+  }
+});
+
 test("status badges match avatar working, needs-input, done and idle colors", async () => {
   const { view, pane, cx } = await header(opencode, "working");
   for (const [status, label, color] of [
@@ -130,20 +175,20 @@ test("pane avatar exclamations and badge share the theme's blocked color", async
   }
 });
 
-test("agent headers show the program, role, terminal, folder and current status", async () => {
+test("agent headers show the program, role, folder and current status", async () => {
   const { view, pane, cx } = await header(opencode, "working");
   for (const [status, label] of [
     ["working", "TYPING"], ["blocked", "NEEDS YOU"], ["done", "SHIPPED"], ["idle", "ON BREAK"],
   ]) {
     pane.status = status;
     const labels = text(view.render(cx));
-    for (const expected of ["OpenCode", "PLATFORM ENGINEER", "t42", "\uf07b project", label]) {
+    for (const expected of ["OpenCode", "PLATFORM ENGINEER", "\uf07b project", label]) {
       assert.ok(labels.includes(expected), `missing ${expected} for ${status}`);
     }
   }
 });
 
-test("shell headers style their location as Powerline while preserving the shell name and role", async () => {
+test("shell headers keep folder and Git badges alongside the shell name and role", async () => {
   const { view, pane, cx } = await header({ key: "zsh", name: "zsh", shell: true }, null);
   pane.cwd = "/Users/zhunio/Development/pixel-hq";
   pane.branch = "main";
@@ -151,28 +196,26 @@ test("shell headers style their location as Powerline while preserving the shell
   assert.ok(labels.includes("\uf07b pixel-hq"));
   assert.ok(labels.includes("\uf09b \ue0a0 main"));
   assert.ok(labels.includes("zsh"));
-  assert.ok(labels.includes("TERMINAL"));
-  assert.ok(labels.includes("t42"));
+  assert.ok(labels.includes("\u{f0035}"));
+  assert.ok(!labels.includes("TERMINAL"));
+  assert.ok(!labels.includes("t42"));
   assert.ok(!labels.includes("ON BREAK"));
   assert.ok(!labels.includes("TYPING"));
 });
 
-test("directory and branch segments match the existing role and terminal tag sizes", async () => {
+test("directory and branch segments match the existing role tag size", async () => {
   const { view, pane, cx } = await header(opencode, "working");
   pane.branch = "main";
   const rendered = nodes(view.render(cx));
   const role = rendered.find(node => node?.id === "pr-pane-target");
-  const terminal = rendered.find(node => node?.id === "pt-pane-target");
   const context = rendered.find(node => node?.id === "pane-context-pane-target");
   const directory = context.kids[0];
   const branch = rendered.find(node => node?.id === "pane-branch-pane-target");
   assert.deepEqual(role.style_h, [18]);
-  assert.deepEqual(terminal.style_h, [18]);
   assert.deepEqual(directory.style_h, [18]);
   assert.deepEqual(branch.style_h, [18]);
   assert.deepEqual(context.style_text_size, [11]);
   assert.deepEqual(role.style_text_size, [11]);
-  assert.deepEqual(terminal.style_text_size, [11]);
 });
 
 test("changing terminal font size rescales existing pane titles and all tags on the next render", async () => {
@@ -186,7 +229,7 @@ test("changing terminal font size rescales existing pane titles and all tags on 
     const byId = id => rendered.find(node => node?.id === id);
     assert.equal(byId("pn-pane-target").style_text_size[0], titleSize);
     assert.equal(byId("pane-context-pane-target").style_text_size[0], tagSize);
-    for (const id of ["pr-pane-target", "pt-pane-target"]) {
+    for (const id of ["pr-pane-target"]) {
       assert.equal(byId(id).style_text_size[0], tagSize);
       assert.equal(byId(id).style_h[0], tagHeight);
     }
@@ -194,13 +237,20 @@ test("changing terminal font size rescales existing pane titles and all tags on 
   }
 });
 
-test("the directory starts flat and the branch ends round, with the inner chevrons preserved", async () => {
+test("outer Powerline ends are rounded while inner chevrons stay intact", async () => {
   const { view, pane, cx } = await header(opencode, "working");
   pane.branch = "main";
   const rendered = nodes(view.render(cx));
   const context = rendered.find(node => node?.id === "pane-context-pane-target");
   const directory = context.kids[0];
   const branch = rendered.find(node => node?.id === "pane-branch-pane-target");
+  const role = rendered.find(node => node?.id === "pr-pane-target");
+  assert.ok(nodes(role).some(node => node?.asset === "mods/night-owl-pane/powerline-tip.svg"));
+  const location = rendered.find(node => node?.id === "pane-location-pane-target");
+  assert.deepEqual(location.style_gap, [1], "role and directory use the same tight spacing as directory and branch");
+  assert.equal(location.kids[0], role);
+  assert.equal(location.kids[1], context);
+  assert.equal(directory.kids[0].asset, "mods/night-owl-pane/powerline-notch.svg");
   assert.ok(!nodes(directory).some(node => Object.hasOwn(node ?? {}, "style_rounded_l")));
   assert.ok(nodes(directory).some(node => node?.asset === "mods/night-owl-pane/powerline-tip.svg"));
   assert.ok(nodes(branch).some(node => node?.asset === "mods/night-owl-pane/powerline-notch.svg"));
@@ -208,10 +258,14 @@ test("the directory starts flat and the branch ends round, with the inner chevro
   assert.ok(!nodes(branch).some(node => node?.asset === "mods/night-owl-pane/powerline-tip.svg"));
 });
 
-test("shell Powerline context follows directory and branch changes without clipping long branches", async () => {
-  const { view, pane, cx } = await header({ key: "zsh", name: "zsh", shell: true }, null);
+test("folder and Git badges remain visible when switching between shell and agent", async () => {
+  const shell = { key: "zsh", name: "zsh", shell: true };
+  const { view, pane, cx } = await header(shell, null);
   pane.branch = "feat/long-branch-name-that-must-remain-readable";
   let tree = view.render(cx);
+  assert.ok(nodes(tree).some(node => node?.id === "pane-context-pane-target"));
+  pane.program = opencode;
+  tree = view.render(cx);
   assert.ok(text(tree).includes(`\uf09b \ue0a0 ${pane.branch}`));
   const location = nodes(tree).find(node => node?.id === "pane-location-pane-target");
   assert.deepEqual(location.style_overflow_x_scroll, []);
@@ -220,6 +274,8 @@ test("shell Powerline context follows directory and branch changes without clipp
   tree = view.render(cx);
   assert.ok(text(tree).includes("\uf07b Documents"));
   assert.ok(!nodes(tree).some(node => node?.style_bg?.[0] === "#ff5424"));
+  pane.program = shell;
+  assert.ok(nodes(view.render(cx)).some(node => node?.id === "pane-context-pane-target"));
 });
 
 test("agent headers style only their directory and Git branch as scrollable Powerline segments", async () => {
@@ -234,7 +290,7 @@ test("agent headers style only their directory and Git branch as scrollable Powe
   assert.ok(!nodes(branch).some(node => Object.hasOwn(node ?? {}, "style_truncate")));
   assert.deepEqual(branch.style_tooltip, ["Git branch · feat/dynamic-living-art-and-worktree-sidebar-polish"]);
   const labels = text(view.render(cx));
-  for (const label of ["OpenCode", "PLATFORM ENGINEER", "t42", "TYPING"]) {
+  for (const label of ["OpenCode", "PLATFORM ENGINEER", "TYPING"]) {
     assert.ok(labels.includes(label));
   }
   const directory = nodes(view.render(cx)).find(node => node?.style_tooltip?.[0] === "/home/me/project");
@@ -248,12 +304,10 @@ test("agent headers style only their directory and Git branch as scrollable Powe
   assert.ok(text(view.render(cx)).includes("\uf07b project"), "non-Git folders keep their directory segment");
 });
 
-test("copy and hover controls target their own pane rather than keyboard focus", async () => {
+test("hover controls target their own pane rather than keyboard focus", async () => {
   const { view, cx, commands, copies } = await header(opencode, "idle");
   view.hovered = true;
   const rendered = nodes(view.render(cx));
-  rendered.find(node => node?.id === "pt-pane-target").click({ click_count: 2 }, cx);
-  assert.deepEqual(copies, ["t42"]);
   rendered.find(node => node?.id === "ph-r-pane-target").click({}, cx);
   rendered.find(node => node?.id === "ph-x-pane-target").click({}, cx);
   assert.deepEqual(JSON.parse(JSON.stringify(commands)), [
@@ -262,14 +316,12 @@ test("copy and hover controls target their own pane rather than keyboard focus",
   ]);
 });
 
-test("Powerline shell headers preserve terminal ID copy and pane-targeted hover controls", async () => {
+test("Powerline shell headers preserve pane-targeted hover controls", async () => {
   const { view, cx, commands, copies } = await header({ key: "zsh", name: "zsh", shell: true }, null);
   view.hovered = true;
   const rendered = nodes(view.render(cx));
-  rendered.find(node => node?.id === "pt-pane-target").click({ click_count: 2 }, cx);
   rendered.find(node => node?.id === "ph-r-pane-target").click({}, cx);
   rendered.find(node => node?.id === "ph-x-pane-target").click({}, cx);
-  assert.deepEqual(copies, ["t42"]);
   assert.deepEqual(JSON.parse(JSON.stringify(commands)), [
     { command: "pane.split", args: { direction: "right", pane: "pane-target" } },
     { command: "pane.close", args: { pane: "pane-target" } },
