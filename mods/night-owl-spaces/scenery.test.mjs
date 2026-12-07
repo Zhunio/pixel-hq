@@ -55,7 +55,12 @@ test("office foreground, geometry and live options stay at the simplified outdoo
 test("office, header, footer and workspace share one wall texture despite Herdr's per-mod import sandbox", async () => {
   const spaces = await scenery(), brand = await scenery("../night-owl-brand/architecture.js");
   const office = await scenery("../night-owl-agents/architecture.js");
+  const palette = JSON.parse(await readFile(new URL("../../themes/night-owl.json", import.meta.url), "utf8"));
   for (const height of [46, 62, 188, 530]) {
+    for (const module of [spaces, brand, office]) {
+      assert.equal(opaqueColorAt(module.workspaceArchitecture(365, height), 0, 0), palette.background,
+        "shared wall base matches the terminal theme behind the office, scene, header and footer");
+    }
     assert.deepEqual(JSON.parse(JSON.stringify(spaces.workspaceArchitecture(365, height))),
       JSON.parse(JSON.stringify(brand.workspaceArchitecture(365, height))));
     assert.deepEqual(JSON.parse(JSON.stringify(office.workspaceArchitecture(365, height))),
@@ -181,7 +186,7 @@ test("a taller ceiling adds wall above the scene without stretching the person o
     assert.deepEqual([after.left, after.w, after.h], [before.left, before.w, before.h], id);
     assert.equal(after.top - before.top, 36, `${id}: extra height is wall above, not stretched pixels`);
   }
-  assert.equal(opaqueColorAt(tallTree, 180, 20), "#071b31", "new ceiling area is masonry, not stretched furniture");
+  assert.equal(opaqueColorAt(tallTree, 180, 20), "#011627", "new ceiling area shares the terminal background");
 });
 
 test("the workstation itself is taller while its width, ceiling and floor stay fixed", async () => {

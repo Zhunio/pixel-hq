@@ -2,7 +2,7 @@
 
 `sidebar.png` shows the real, full sidebar. `desk-nook.png` shows the new
 bottom artwork and original footer. `comparison.png` places the previous
-previous squat workstation beside the taller foreground. Captures are review artifacts,
+previous wall color beside the terminal-matched backdrop. Captures are review artifacts,
 not images used by the renderer.
 
 ## Reference adaptation
@@ -32,7 +32,8 @@ The neon outline stays steady. Only laptop glow and mug steam animate.
 ## Preserved
 
 - The upper panoramic office, moving clouds, blinking windows and live state.
-- Full-width masonry and the main application background `#011627`.
+- Full-width masonry now uses the terminal's `#011627` base behind the office,
+  scene, header and footer; brick joints, neon and lamp light remain visible.
 - Navigation labels, row geometry, folding, selection, callbacks and scrolling.
 - Original Settings and Add Machine controls, outside the artwork.
 - Retained native artwork views, independent of navigation refreshes.
@@ -50,6 +51,8 @@ and outside navigation scrolling, and hides when collapsed. The installed
 layout was restored byte-for-byte after these checks. Callback behavior is
 covered by tests; no desktop pointer automation was performed. The taller ceiling
 was additionally checked in the live 365px view.
+The terminal-matched ceiling pixel was verified as RGB `(1, 22, 39)`, exactly
+`#011627`. The background update passed native checks for all three affected mods.
 
 At 365px the nook uses 467 native elements and two opacity loops, compared
 with the previous station's 895 elements and four loops. Counts range from

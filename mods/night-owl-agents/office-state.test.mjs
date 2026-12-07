@@ -130,8 +130,8 @@ test("wall shading and a deep floor add dimension without changing workstation g
       const geometry = sceneLayout(width, height / 0.3);
       const tree = scene(width, height / 0.3, { now: new Date(2026, 11, 6, 23) });
       const rendered = nodes(tree);
-      assert.equal(opaqueColorAt(tree, 0, 40), "#071b31", "wall reaches the left edge without a dark gutter");
-      assert.equal(opaqueColorAt(tree, width - 1, 40), "#071b31", "wall reaches the right edge without a dark gutter");
+      assert.equal(opaqueColorAt(tree, 0, 40), "#011627", "wall matches the terminal at the left edge");
+      assert.equal(opaqueColorAt(tree, width - 1, 40), "#011627", "wall matches the terminal at the right edge");
       const architecture = rendered.find(node => node.style.id === "workspace-architecture");
       assert.ok(architecture, "continuous sidebar masonry also appears behind the office");
       assert.equal(architecture.style.w, width);
@@ -204,7 +204,7 @@ test("all four phases show their sky through the finished frames instead of blac
     const now = new Date(2026, 11, 6, hour);
     const tree = scene(365, 190 / 0.3, { now });
     assert.equal(phaseOf(now).name, phase);
-    assert.equal(opaqueColorAt(tree, 12, 10), "#071b31", "wall shading stays navy at every hour");
+    assert.equal(opaqueColorAt(tree, 12, 10), "#011627", "wall matches the terminal at every hour");
     for (const window of sceneLayout(365, 190 / 0.3).wins) {
       assert.equal(opaqueColorAt(tree, window.x + 8, window.y + 5), sky, `${phase}: sky remains visible after frames`);
     }

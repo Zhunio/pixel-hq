@@ -6,7 +6,7 @@ const P = { recess: "#06101f", edge: "#274a84" };
 const r = (x, y, w, h, color) => div().absolute().left(x).top(y).w(w).h(h).bg(color);
 
 export function workspaceArchitecture(width, height, opening = null) {
-  const out = [r(0, 0, width, height, "#071b31")];
+  const out = [r(0, 0, width, height, "#011627")];
   // Full-width mortar runs and staggered joints make one wall, not side panels.
   for (let row = 0, y = 9; y + 15 < height; row++, y += 16) {
     out.push(r(0, y, width, 1, "#22436b40"));
