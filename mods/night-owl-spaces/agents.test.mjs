@@ -20,6 +20,7 @@ function element() {
       if (key === "text_size") return value => { target.textSize = value; return node; };
       if (["top", "bottom", "w"].includes(key)) return value => { target[key === "w" ? "width" : key] = value; return node; };
       if (key === "on_click") return callback => { target.events.click = callback; return node; };
+      if (key === "on_size_change") return callback => { target.events.size = callback; return node; };
       return () => node;
     },
   });
@@ -197,6 +198,14 @@ async function spacesSidebar(list = [], paneList = [], fontSettings = { font_siz
   const module = new vm.SourceTextModule(await readFile(new URL("./main.js", import.meta.url), "utf8"), { context });
   await module.link(async name => {
     if (name === "./typography.js") return typographyModule(context, host);
+    if (name === "./scenery.js") {
+      const scenery = new vm.SourceTextModule(await readFile(new URL("./scenery.js", import.meta.url), "utf8"), { context });
+      await scenery.link(() => new vm.SyntheticModule(["div", "View"], function() {
+        this.setExport("div", element);
+        this.setExport("View", class {});
+      }, { context }));
+      return scenery;
+    }
     const exports = sources[name];
     return new vm.SyntheticModule(Object.keys(exports), function() {
       for (const [key, value] of Object.entries(exports))
@@ -223,6 +232,42 @@ test("space directory headings follow the same terminal font scale as session ti
     const title = flatten(tree).find(node => node?.identifier === "night-owl-space-title-space");
     assert.equal(title.textSize, expected * 11 / 12);
   }
+});
+
+test("sidebar scenery stays behind unchanged navigation and the station stays outside its scroll area", async () => {
+  const { view, host, commands } = await spacesSidebar();
+  host.layout = () => ({ id: "sidebar", size: { px: 365 } });
+  host.spaces = () => [];
+  host.agents = () => [];
+  host.theme = () => ({ background: "#011627", foreground: "#d6deeb", dim: "#7e93a8" });
+  const existingRow = element().id("existing-navigation-row").on_click(() => host.run("space.select", { id: "space" }));
+  view.grouped = () => [existingRow];
+  view.scenerySize = { width: 365, height: 700 };
+  const rendered = view.render();
+  assert.equal(rendered.nodes[0].identifier, "workspace-architecture", "scenery paints before navigation");
+  const scroll = rendered.nodes.find(node => node.identifier === "night-owl-workspace-scroll");
+  const station = rendered.nodes.find(node => node.identifier === "pixel-hq-subway");
+  assert.ok(scroll.nodes.includes(existingRow), "original navigation element is reused intact");
+  assert.ok(station && !scroll.nodes.includes(station), "station is a fixed sibling, not part of scrolling content");
+  existingRow.events.click();
+  assert.deepEqual(commands.at(-1), ["space.select", { id: "space" }]);
+  const add = rendered.nodes.flatMap(node => node.nodes ?? []).find(node => node.identifier === "space-new");
+  add.events.click();
+  assert.deepEqual(commands.at(-1), ["space.new"]);
+  const artworkUpdates = [];
+  view.architecture = { set_props: size => artworkUpdates.push(["wall", size]) };
+  view.stationArtwork = { set_props: size => artworkUpdates.push(["station", size]) };
+  const retained = view.render();
+  assert.ok(retained.nodes.includes(view.architecture) && retained.nodes.includes(view.stationArtwork),
+    "navigation mounts retained art instead of rebuilding its rectangles");
+  retained.events.size({ width: 300, height: 700 }, { notify() {} });
+  assert.equal(artworkUpdates.length, 2);
+  assert.ok(artworkUpdates.every(([, size]) => size.width === 300));
+  assert.equal(artworkUpdates[1][1].height, 147);
+  host.layout = () => ({ id: "sidebar", size: { px: 44 } });
+  const collapsed = identifiers([view.render()]);
+  assert.ok(!collapsed.includes("pixel-hq-subway") && !collapsed.includes("workspace-architecture"),
+    "collapsed rail prioritizes its existing navigation");
 });
 
 test("worktree stations use ordinary one-line room cards without indentation or sidebar Git labels", async () => {

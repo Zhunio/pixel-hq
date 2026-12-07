@@ -108,11 +108,11 @@ test("wall shading and a deep floor add dimension without changing workstation g
       const geometry = sceneLayout(width, height / 0.3);
       const tree = scene(width, height / 0.3, { now: new Date(2026, 11, 6, 23) });
       const rendered = nodes(tree);
-      assert.equal(opaqueColorAt(tree, 0, 40), "#071e36", "wall reaches the left edge without a dark gutter");
-      assert.equal(opaqueColorAt(tree, width - 1, 40), "#071e36", "wall reaches the right edge without a dark gutter");
-      const shades = rendered.filter(node => String(node.style.id).startsWith("office-wall-shade-"));
-      assert.equal(shades.length, 4);
-      assert.deepEqual(shades.map(node => node.style.bg), ["#082039", "#09223d", "#0a2440", "#0b2643"]);
+      assert.equal(opaqueColorAt(tree, 0, 40), "#071b31", "wall reaches the left edge without a dark gutter");
+      assert.equal(opaqueColorAt(tree, width - 1, 40), "#071b31", "wall reaches the right edge without a dark gutter");
+      const architecture = rendered.find(node => node.style.id === "workspace-architecture");
+      assert.ok(architecture, "continuous sidebar masonry also appears behind the office");
+      assert.equal(architecture.style.w, width);
       const floor = rendered.find(node => node.style.id === "office-floor");
       assert.equal(floor.style.w, width, "floor fills the exact viewport width");
       assert.equal(floor.kids[0].style.top, geometry.base - 4, "floor extends behind the feet without moving them");
@@ -182,7 +182,7 @@ test("all four phases show their sky through the finished frames instead of blac
     const now = new Date(2026, 11, 6, hour);
     const tree = scene(365, 190 / 0.3, { now });
     assert.equal(phaseOf(now).name, phase);
-    assert.equal(opaqueColorAt(tree, 12, 10), "#082039", "wall shading stays navy at every hour");
+    assert.equal(opaqueColorAt(tree, 12, 10), "#071b31", "wall shading stays navy at every hour");
     for (const window of sceneLayout(365, 190 / 0.3).wins) {
       assert.equal(opaqueColorAt(tree, window.x + 8, window.y + 5), sky, `${phase}: sky remains visible after frames`);
     }

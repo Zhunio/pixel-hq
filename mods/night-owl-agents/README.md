@@ -21,6 +21,23 @@ The approved panorama keeps its sky, frame and local-time celestial path.
 Layered navy wall shading, a shallow reflected-light floor and warm timber
 desk finishes add depth without moving the protected workstation components.
 
+## Connected sidebar environment
+
+`night-owl-spaces/scenery.js` owns the static workspace architecture and native
+subway illustration. The architecture paints behind the existing navigation;
+the station is a non-shrinking sibling below the scroll viewport, above the
+unchanged Settings/Add Machine footer. Neither artwork has interaction handlers.
+Full-width masonry also continues behind the office, branding and footer.
+Herdr isolates imports per mod, so the local `architecture.js` files mirror the
+wall helper; tests compare their geometry and colors against the Spaces version.
+Only four station accents animate natively. The train remains parked because
+the current native loop API has no timed hold/enter/depart sequence.
+Workspace scenery and the station are retained native child views, so ordinary
+navigation refreshes do not rebuild the artwork.
+Collapsed rails and very short workspace panels prioritize navigation and hide
+the station. Office foreground artwork, geometry, live options and local-time
+transitions are unchanged; only its wall background joins the new environment.
+
 The layout uses `night-owl-pane` pixel headers, with default Herdr menus and notifications.
 `night-owl-pixel-tabs` preserves default Herdr tab behavior with bordered,
 rounded tabs and a blue active-tab fill.

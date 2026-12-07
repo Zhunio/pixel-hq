@@ -2,6 +2,7 @@
 // panel and a workstation. Native rectangles and loops, never image layers.
 import { div } from "gpui-kit";
 import { theme } from "herdr";
+import { workspaceArchitecture } from "./architecture.js";
 
 const U = 4;
 // Extra viewport space below the original wall/workstation coordinate system.
@@ -437,34 +438,13 @@ function cloudPixels(out, x, y, scale, colors, shape = "wall", rim) {
 }
 
 function pixelOfficeWall(out, W, yH, A, wins) {
-  // Interior architecture never changes palette with the time of day.
-  out.push(r(0, 0, W, yH, "#071e36"));
-  // Broad nested bands read as soft reflected light, without a per-pixel gradient.
-  for (const [inset, color] of [[12, "#082039"], [24, "#09223d"], [40, "#0a2440"], [60, "#0b2643"]]) {
-    const width = W - inset * 2;
-    if (width > 0) {
-      out.push(r(inset, 7, width, Math.max(1, yH - 20), color)
-        .id(`office-wall-shade-${inset}`));
-    }
-  }
+  // The same wall continues behind the office, independently of outdoor time.
+  out.push(workspaceArchitecture(W, yH, wins[0]));
   out.push(
     r(0, 0, W, 3, "#18294e"), r(8, 3, W - 16, 1, "#243761"),
     r(7, 5, W - 14, 1, "#162d4d"), r(7, 6, W - 14, 2, "#04172d"),
     r(0, yH - 7, W, 7, "#0b1630"), r(0, yH - 7, W, 1, "#344571"),
     r(0, yH - 5, W, 1, "#1d2d56"));
-
-  // Sparse masonry patches, not a high-contrast grid across the entire wall.
-  for (const [left, top, columns] of [[8, yH * 0.56, 2], [W - 68, yH * 0.65, 3]]) {
-    for (let row = 0; row < 4; row++) {
-      const y = Math.floor(top) + row * 9;
-      const x = left + (row % 2 ? 7 : 0);
-      for (let column = 0; column < columns - row % 2; column++) {
-        out.push(r(x + column * 17, y, 16, 1, "#192a4c"),
-          r(x + column * 17, y, 1, 8, "#152644"),
-          r(x + column * 17, y + 8, 16, 1, "#0c1935"));
-      }
-    }
-  }
 
   // The sole outdoor-shaped wall ornament in the approved reference.
   const last = wins[wins.length - 1];

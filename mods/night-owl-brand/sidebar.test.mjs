@@ -4,14 +4,14 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 function element() {
-  const data = { children: [] };
+  const data = { kids: [] };
   let node;
   node = new Proxy(data, { get(target, key) {
     if (key in target) return target[key];
     if (key === "id") return id => { target.id = id; return node; };
     if (key === "on_click") return click => { target.click = click; return node; };
-    if (key === "child") return child => { target.children.push(child); return node; };
-    if (key === "children") return children => { target.children.push(...children); return node; };
+    if (key === "child") return child => { target.kids.push(child); return node; };
+    if (key === "children") return children => { target.kids.push(...children); return node; };
       if (key === "when") return (condition, apply) => { if (condition) apply(node); return node; };
       if (key === "text_size") return size => { target.textSize = size; return node; };
     return () => node;
@@ -26,8 +26,9 @@ async function sidebarButton(mode, width = 310, margin = true) {
   const stored = new Map(), commands = [];
   const fontSettings = { font_size: 12 };
   let toggle;
+  let footer = false;
   const host = {
-    theme: () => ({}), props: () => ({}), window: () => ({ platform: "macos" }),
+    theme: () => ({}), props: () => ({ footer }), window: () => ({ platform: "macos" }),
     updates: () => ({ app: {} }), layout: () => root,
     settings: () => fontSettings,
     layoutOptions: () => ({ sidebar_button: mode }),
@@ -67,21 +68,36 @@ async function sidebarButton(mode, width = 310, margin = true) {
   const view = new module.namespace.default();
   function find(node) {
     if (node?.id === "sidebar-toggle") return node;
-    return node?.children?.map(find).find(Boolean);
+    return node?.kids?.map(find).find(Boolean);
   }
   const button = find(view.render());
-  return { click: () => button.click(), sidebar, commands, fontSettings, render: () => view.render() };
+  return { click: () => button.click(), sidebar, commands, fontSettings, render: () => view.render(),
+    setFooter: value => { footer = value; } };
 }
 
 test("brand title and subtitle scale with the terminal font without changing their proportions", async () => {
   const { render, fontSettings } = await sidebarButton("hide");
-  const find = (node, id) => node?.id === id ? node : node?.children?.map(child => find(child, id)).find(Boolean);
+  const find = (node, id) => node?.id === id ? node : node?.kids?.map(child => find(child, id)).find(Boolean);
   for (const [fontSize, title, subtitle] of [[12, 13, 9.5], [18, 19.5, 14.25], [12, 13, 9.5]]) {
     fontSettings.font_size = fontSize;
     const tree = render();
     assert.equal(find(tree, "night-owl-brand-title").textSize, title * 11 / 12);
     assert.equal(find(tree, "night-owl-brand-subtitle").textSize, subtitle * 11 / 12);
   }
+});
+
+test("header and footer share the architectural backdrop without changing their actions", async () => {
+  const { render, setFooter, commands } = await sidebarButton("rail");
+  const find = (node, id) => node?.id === id ? node : node?.kids?.map(child => find(child, id)).find(Boolean);
+  assert.ok(find(render(), "workspace-architecture"), "header gets the same wall texture");
+  setFooter(true);
+  const footer = render();
+  assert.ok(find(footer, "workspace-architecture"), "texture continues behind the footer");
+  find(footer, "settings").click();
+  assert.deepEqual(commands.at(-1), ["app.settings", undefined]);
+  find(footer, "machine").click();
+  assert.equal(commands.at(-1)[0], "mod.open");
+  assert.equal(commands.at(-1)[1].name, "machine-add");
 });
 
 test("the sidebar button hides the sidebar when Hide is selected", async () => {

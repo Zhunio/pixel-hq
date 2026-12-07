@@ -8,6 +8,7 @@ import { spaces, machines, panes, agents, run, openOverlay, exec, hc, home, them
 import { AgentList } from "./agents.js";
 import { duckWidth, DUCK_CENTER } from "./avatars.js";
 import { textSize } from "./typography.js";
+import { sceneryLayout, workspaceArchitecture, subwayStation, WorkspaceArchitecture, SubwayStation } from "./scenery.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -103,6 +104,10 @@ export function tone(t, status) {
 
 export default class Spaces extends View {
   init(_props, cx) {
+    const width = find(layout(), "sidebar")?.size?.px ?? 365;
+    const scenery = sceneryLayout(width, 600, narrow());
+    this.architecture = cx.new(WorkspaceArchitecture, { width, height: scenery.workspaceHeight });
+    this.stationArtwork = cx.new(SubwayStation, { width, height: Math.max(1, scenery.stationHeight) });
     this.agentList = new AgentList(cx, !checking());
     if (!checking()) cx.spawn(async cx => {
       for (;;) {
@@ -367,7 +372,7 @@ export default class Spaces extends View {
       const head = h_flex().relative().id(`machine-${m ?? "local"}`).h(collapsed ? 26 : 28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().text_size(textSize(11)).text_color(t.dim)
         .when(collapsed, el => el.mt(4).w(RAIL_CELL).justify_center().tooltip(login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"))
         .when(collapsed, el => el.cursor_pointer())
-        .when(!collapsed, el => el.bg(t.surface ?? theme().surface).mb(2).h(30))
+        .when(!collapsed, el => el.mb(2).h(30))
         .hover(s => s.bg(t.hover))
         .on_click((_e, cx) => {
           if (renaming) return;
@@ -712,6 +717,8 @@ export default class Spaces extends View {
   render() {
     const t = theme();
     const collapsed = narrow();
+    const size = this.scenerySize ?? { width: find(layout(), "sidebar")?.size?.px ?? 365, height: 600 };
+    const scenery = sceneryLayout(size.width, size.height, collapsed);
     const palette = ["ansi6", "ansi3", "ansi4", "ansi5", "ansi2", "ansi1"];
     const sp = spaces();
     this.crew = new Map();
@@ -726,13 +733,26 @@ export default class Spaces extends View {
       changed = true;
     }
     if (changed) setShared("space.colors", kept);
-    return v_flex().id("night-owl-spaces-root").size_full().min_h(0).bg(t.background).text_size(textSize(13))
+    return v_flex().id("night-owl-spaces-root").relative().size_full().min_h(0).bg(t.background).text_size(textSize(13))
+      .on_size_change((value, cx) => {
+        const zoom = Number(settings()?.zoom) || 1;
+        const next = { width: value.width / zoom, height: value.height / zoom };
+        if (Math.abs(next.width - size.width) > 1 || Math.abs(next.height - size.height) > 1) {
+          this.scenerySize = next;
+          const nextScenery = sceneryLayout(next.width, next.height, collapsed);
+          if (!collapsed) this.architecture?.set_props({ width: next.width, height: nextScenery.workspaceHeight });
+          if (nextScenery.stationHeight > 0) this.stationArtwork?.set_props({ width: next.width, height: nextScenery.stationHeight });
+          cx.notify();
+        }
+      })
+      .when(!collapsed, el => el.child(this.architecture ?? workspaceArchitecture(size.width, scenery.workspaceHeight)))
       .child(h_flex().h(31).pl(16).pr(10).items_center().justify_between().text_size(textSize(11.5)).text_color(t.dim)
         .when(collapsed, el => el.pl(0).pr(0).justify_center())
         .when(!collapsed, el => el.child(div().id("night-owl-spaces-heading").font_family(MONO).font_bold().text_size(textSize(10)).text_color(t.dim).child("SPACES")))
         .child(div().id("space-new").size(24).flex_none().flex().items_center().justify_center().cursor_pointer().hover(s => s.bg(t.hover)).on_click(() => run("space.new")).child(plus(t.muted))))
-      .child(v_flex().flex_1().min_h(0).px(collapsed ? 0 : 8).pb(14).overflow_y_scrollbar().mode("always")
+      .child(v_flex().id("night-owl-workspace-scroll").relative().flex_1().min_h(0).px(collapsed ? 0 : 8).pb(14).overflow_y_scrollbar().mode("always")
         .on_mouse_up("left", (_e, cx) => { this.pressed = null; this.dragLine = null; this.overLine = null; cx.notify(); })
-        .children(this.grouped(t, collapsed)));
+        .children(this.grouped(t, collapsed)))
+      .when(scenery.stationHeight > 0, el => el.child(this.stationArtwork ?? subwayStation(size.width, scenery.stationHeight)));
   }
 }

@@ -1,0 +1,143 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import vm from "node:vm";
+
+function element() {
+  const data = { style: {}, kids: [], motion: [] };
+  const node = new Proxy(data, { get(target, key) {
+    if (key in target) return target[key];
+    if (key === "child") return child => { target.kids.push(child); return node; };
+    if (key === "children") return children => { target.kids.push(...children); return node; };
+    if (key === "loop") return (property, options) => { target.motion.push({ property, ...options }); return node; };
+    return value => { target.style[key] = value ?? true; return node; };
+  } });
+  return node;
+}
+
+async function scenery(file = "./scenery.js") {
+  const context = vm.createContext({});
+  const module = new vm.SourceTextModule(await readFile(new URL(file, import.meta.url), "utf8"), { context });
+  await module.link(() => new vm.SyntheticModule(["div", "View"], function() {
+    this.setExport("div", element);
+    this.setExport("View", class {});
+  }, { context }));
+  await module.evaluate();
+  return module.namespace;
+}
+
+function nodes(node) {
+  return [node, ...node.kids.flatMap(nodes)];
+}
+
+test("office foreground, geometry and live options stay unchanged apart from the requested wall integration", async () => {
+  const source = await Promise.all(["scene.js", "main.js", "office.js"].map(name =>
+    readFile(new URL(`../night-owl-agents/${name}`, import.meta.url), "utf8")));
+  source[0] = source[0]
+    .replace(/^import \{ workspaceArchitecture \} from "\.\/architecture.js";\n/m, "")
+    .replace(/function pixelOfficeWall[\s\S]*?(?=  \/\/ The sole outdoor-shaped)/, "");
+  assert.equal(createHash("sha256").update(source.join("")).digest("hex"),
+    "824510fc47e04bbca67bd7d7bddc404a7af1edef47ab2974e48dbbfcafcf615e");
+});
+
+test("office, header, footer and workspace share one wall texture despite Herdr's per-mod import sandbox", async () => {
+  const spaces = await scenery(), brand = await scenery("../night-owl-brand/architecture.js");
+  const office = await scenery("../night-owl-agents/architecture.js");
+  for (const height of [46, 62, 188, 530]) {
+    assert.deepEqual(JSON.parse(JSON.stringify(spaces.workspaceArchitecture(365, height))),
+      JSON.parse(JSON.stringify(brand.workspaceArchitecture(365, height))));
+    assert.deepEqual(JSON.parse(JSON.stringify(spaces.workspaceArchitecture(365, height))),
+      JSON.parse(JSON.stringify(office.workspaceArchitecture(365, height))));
+  }
+  const opening = { x: 24, y: 20, w: 220, h: 116 };
+  const optimized = office.workspaceArchitecture(365, 188, opening);
+  assert.ok(nodes(optimized).length < nodes(office.workspaceArchitecture(365, 188)).length,
+    "hidden mortar joints behind the opaque panoramic opening are not allocated");
+  assert.deepEqual(JSON.parse(JSON.stringify(optimized)),
+    JSON.parse(JSON.stringify(spaces.workspaceArchitecture(365, 188, opening))));
+  assert.deepEqual(JSON.parse(JSON.stringify(optimized)),
+    JSON.parse(JSON.stringify(brand.workspaceArchitecture(365, 188, opening))));
+});
+
+test("subway space is proportional, bottom anchored and leaves most height for navigation", async () => {
+  const { sceneryLayout } = await scenery();
+  for (const width of [220, 300, 365, 480]) {
+    for (const height of [240, 360, 700, 1100]) {
+      const layout = sceneryLayout(width, height);
+      assert.ok(layout.stationHeight <= height * 0.30 + 1);
+      assert.equal(layout.workspaceHeight + layout.stationHeight, height);
+      assert.ok(layout.workspaceHeight >= 168, "navigation keeps a useful independent scroll viewport");
+    }
+  }
+  assert.equal(sceneryLayout(44, 700, true).stationHeight, 0);
+  assert.equal(sceneryLayout(365, 200).stationHeight, 0, "very short layouts prioritize navigation");
+});
+
+test("retained artwork updates its own dimensions without adding redraw timers", async () => {
+  const { WorkspaceArchitecture, SubwayStation } = await scenery();
+  for (const Class of [WorkspaceArchitecture, SubwayStation]) {
+    const view = new Class();
+    view.init({ width: 365, height: 179 });
+    assert.equal(view.render().style.w, 365);
+    view.update({ width: 300, height: 147 });
+    const tree = view.render();
+    assert.equal(tree.style.w, 300);
+    assert.equal(tree.style.h, 147);
+  }
+});
+
+test("the continuous architectural wall covers the full width without intercepting navigation", async () => {
+  const { workspaceArchitecture } = await scenery();
+  for (const width of [220, 365, 480]) {
+    const tree = workspaceArchitecture(width, 530), rendered = nodes(tree);
+    assert.equal(tree.style.absolute, true, "background takes no flex space");
+    assert.equal(tree.style.w, width);
+    assert.ok(rendered.length < 530, "full-width masonry uses merged mortar courses");
+    const pipes = rendered.filter(node => String(node.style.id).startsWith("workspace-pipe-"));
+    assert.equal(pipes.length, 2);
+    assert.ok(pipes.every(node => node.style.w === 8), "service pipes have thicker eight-point bodies");
+    for (const node of rendered) {
+      assert.equal(node.motion.length, 0);
+      assert.ok(!Object.keys(node.style).some(key => key.startsWith("on_")), "decoration never intercepts navigation");
+    }
+    const centralDetail = tree.kids.filter(node => node.style.w === 1 &&
+      node.style.left > width * 0.32 && node.style.left < width * 0.68);
+    assert.ok(centralDetail.length > 20, "the middle has the same staggered brick joints as both sides");
+    assert.ok(centralDetail.every(node => node.style.bg === "#1d3b6240"));
+    for (const y of [20, 150, 280, 400]) {
+      assert.ok(tree.kids.some(node => node.style.h === 1 && node.style.left === 0 && node.style.w === width &&
+        node.style.top >= y && node.style.top < y + 26), "edge courses continue through the entire wall");
+    }
+  }
+});
+
+test("the native station has its sign, engineer, bench and blue train with only four subtle loops", async t => {
+  const { subwayStation } = await scenery();
+  for (const [width, height] of [[220, 108], [365, 179], [480, 190]]) {
+    const tree = subwayStation(width, height), rendered = nodes(tree);
+    assert.equal(tree.style.overflow_hidden, true);
+    assert.equal(tree.style.flex_none, true, "station cannot shrink or scroll away with rows");
+    for (const id of ["subway-station-sign", "subway-engineer", "subway-bench", "subway-train",
+      "subway-engineer-face", "subway-engineer-headphones", "subway-train-cab-vent"]) {
+      assert.ok(rendered.some(node => node.style.id === id), id);
+    }
+    assert.ok(!rendered.some(node => ["#255b3a", "#287642", "#58a04e"].includes(node.style.bg)),
+      "station ivy is removed without touching the office plant");
+    const animated = rendered.filter(node => node.motion.length);
+    assert.equal(animated.length, 4);
+    assert.ok(animated.every(node => node.motion.every(motion => motion.property === "opacity" && motion.period >= 6000)));
+    assert.ok(rendered.length < 900, "bounded native scene complexity");
+    for (const node of rendered) {
+      assert.ok(!Object.keys(node.style).some(key => key.startsWith("on_")));
+      for (const field of ["w", "h"]) {
+        if (typeof node.style[field] === "number") assert.ok(node.style[field] > 0);
+      }
+    }
+    assert.deepEqual(JSON.parse(JSON.stringify(tree)), JSON.parse(JSON.stringify(subwayStation(width, height))),
+      "geometry and colors are deterministic across renders");
+    t.diagnostic(`${width}px station: ${rendered.length} native elements, ${animated.length} animated`);
+  }
+  const source = await readFile(new URL("./scenery.js", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /setInterval|setTimeout|timer\.|requestAnimationFrame|canvas|\.png|\.gif/i);
+});
