@@ -87,6 +87,32 @@ test("retained artwork updates its own dimensions without adding redraw timers",
   }
 });
 
+test("train bays and tunnel lights recede together without changing the approved engineer", async () => {
+  const { subwayStation } = await scenery();
+  for (const [width, height] of [[300, 147], [365, 179], [480, 190]]) {
+    const rendered = nodes(subwayStation(width, height));
+    const glass = rendered.filter(node => String(node.style.id).startsWith("subway-train-side-glass-"));
+    assert.equal(glass.length, 10);
+    for (let index = 1; index < glass.length; index++) {
+      assert.ok(glass[index].style.left > glass[index - 1].style.left);
+      assert.ok(glass[index].style.h >= glass[index - 1].style.h);
+    }
+    assert.ok(glass[0].style.w < glass.at(-1).style.w && glass[0].style.h < glass.at(-1).style.h,
+      "far windows shrink toward the vanishing point");
+    const lights = rendered.filter(node => String(node.style.id).startsWith("subway-tunnel-light-"));
+    assert.equal(lights.length, 6);
+    assert.ok(lights.every(node => node.motion.length === 0), "tunnel lighting is steady");
+    for (let index = 1; index < lights.length; index++) {
+      assert.ok(lights[index].style.left > lights[index - 1].style.left &&
+        lights[index].style.top < lights[index - 1].style.top, "ceiling lights converge into the tunnel");
+    }
+  }
+  const source = await readFile(new URL("./scenery.js", import.meta.url), "utf8");
+  const engineer = source.match(/function stationEngineer[\s\S]*?(?=\nfunction station(?:Tunnel|Train))/)[0];
+  assert.equal(createHash("sha256").update(engineer).digest("hex"),
+    "566f6adabe483a5c3e756e8233531cc71eb71a9b953e345573af3dce03835173");
+});
+
 test("the continuous architectural wall covers the full width without intercepting navigation", async () => {
   const { workspaceArchitecture } = await scenery();
   for (const width of [220, 365, 480]) {

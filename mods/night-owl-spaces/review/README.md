@@ -28,7 +28,7 @@ captures, not images used by the renderer.
 
 ## Validation
 
-94 JavaScript tests and two reporter tests pass. Actual Herdr views were inspected
+95 JavaScript tests and two reporter tests pass. Actual Herdr views were inspected
 at 300px, 365px and 480px sidebar widths, with a collapsed rail and a constrained
 scroll viewport. The sidebar is restored to 365px with its original footer size.
 Interaction callbacks and layout ownership are covered by tests; no pointer
@@ -39,3 +39,7 @@ Static scenery is mounted through retained native child views. This separates
 its render work from live navigation refreshes after intermittent Herdr
 `interrupted` render errors were observed in the combined view. Final captures
 are clean; long-running render stability has not been benchmarked.
+
+The train/tunnel refinement adds authored perspective bays, converging ceiling
+ribs and rails, and six steady purple distance lights. The engineer remains
+byte-for-byte unchanged from the approved connected-sidebar checkpoint.

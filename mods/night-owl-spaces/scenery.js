@@ -128,33 +128,63 @@ function stationEngineer(draw, out) {
       .loop("opacity", { from: 0, to: 0.65, period: 11000, easing: "ease-in-out" }));
 }
 
+function stationTunnel(draw, out) {
+  // Clip each run against the stepped opening, never over the approved arch.
+  const span = (x, y, w, color) => {
+    const left = y < 39 ? 285 : y < 46 ? 268 : y < 55 ? 255 : y < 65 ? 246 : y < 74 ? 240 : 237;
+    const right = y < 39 ? 310 : y < 46 ? 327 : y < 55 ? 340 : y < 65 ? 349 : y < 74 ? 355 : 358;
+    const start = Math.max(left, Math.round(x)), end = Math.min(right, Math.round(x + w));
+    if (end > start) out.push(draw(start, y, end - start, 1, color));
+  };
+  for (const y of [43, 55, 68, 82, 97, 113, 130]) {
+    span(237, y, 121, "#14365b");
+    span(237, y + 1, 121, "#07182d");
+  }
+  // Two ceiling ribs converge on the same distant point as the carriage side.
+  for (let y = 43; y < 122; y += 4) {
+    for (const roofX of [291, 355]) {
+      const x = 239 + (roofX - 239) * (122 - y) / 79;
+      span(x, y, 4, "#24456888");
+    }
+  }
+  for (const [index, [x, y]] of [[240, 117], [246, 109], [254, 99],
+    [267, 86], [286, 72], [311, 56]].entries()) {
+    out.push(draw(x - 1, y - 1, 3, 3, "#7b32962b"),
+      draw(x, y, 1, 1, "#bf5ce0").id(`subway-tunnel-light-${index}`));
+  }
+}
+
 function stationTrain(draw, out) {
-  // Receding carriages lead to the larger, stationary three-quarter cab.
-  for (let car = 0; car < 7; car++) {
-    const x = 246 + car * 7, y = 99 - car * 3, h = 21 + car * 5;
-    out.push(draw(x, y, 8, h, car % 2 ? "#125b8d" : "#0b4875"),
-      draw(x, y, 8, 2, "#3eafd3"), draw(x + 1, y + 5, 5, h * 0.40, "#031e36"),
-      draw(x + 2, y + 6, 3, h * 0.35, "#65bfdb"),
-      draw(x + 2, y + 7, 1, h * 0.28, "#a3e0e7"),
-       draw(x, y + h - 5, 8, 2, "#ddc250"), draw(x, y + h - 2, 8, 3, "#061426"));
-    out.push(draw(x, y + 3, 8, 1, "#1b719a"), draw(x + 7, y + 4, 1, h - 7, "#06233b"),
-      draw(x + 1, y + h - 8, 6, 1, "#3382a3"));
-    if (car > 3) {
-      out.push(draw(x + 2, y + h - 1, 3, 4, "#040f1e"),
-        draw(x + 3, y + h, 1, 2, "#263f52"));
+  // Authored perspective bays shrink toward the vanishing point rather than
+  // repeating equal-sized rectangular carriages.
+  const bays = [[239, 2, 112, 14], [242, 2, 109, 18], [245, 3, 106, 22],
+    [249, 3, 102, 27], [253, 4, 98, 32], [258, 5, 94, 37],
+    [264, 6, 89, 44], [271, 7, 85, 50], [279, 8, 80, 57], [288, 10, 75, 64]];
+  for (const [index, [x, w, y, h]] of bays.entries()) {
+    const glassW = Math.max(1, w - 3), glassH = Math.round(h * 0.39);
+    out.push(draw(x, y, w, h, index < 3 ? "#0c2d50" : "#115b86"),
+      draw(x, y, w, 1, index < 3 ? "#424876" : "#65bdd6"),
+      draw(x + 1, y + 4, glassW, glassH + 2, "#031b30"),
+      draw(x + 1, y + 5, glassW, glassH, index < 3 ? "#8265a9" : "#56b1cf")
+        .id(`subway-train-side-glass-${index}`),
+      draw(x + w - 1, y + 2, 1, h - 5, "#08263e"),
+      draw(x, y + h - 6, w, 1, "#a3b8a0"), draw(x, y + h - 3, w, 3, "#061426"));
+    if (w >= 5) {
+      out.push(draw(x + 2, y + 6, 1, glassH - 3, "#a4e4e9"),
+        draw(x + 2, y + h - 1, 3, 4, "#040f1e"));
     }
   }
   // A broad, stepped cab nose, with side shading and three front panes.
   out.push(draw(298, 78, 54, 63, "#062943").id("subway-train"),
     draw(306, 72, 37, 2, "#7bc9db"), draw(302, 74, 45, 3, "#3895bb"),
-    draw(299, 77, 51, 3, "#65bdd3"), draw(301, 80, 49, 57, "#176996"),
+    draw(299, 77, 51, 3, "#65bdd3"), draw(301, 80, 49, 57, "#17517b"),
     draw(299, 82, 3, 54, "#0e4166"), draw(349, 82, 3, 54, "#052c4d"),
     draw(303, 80, 44, 1, "#8bd4df"), draw(314, 81, 23, 7, "#081d30"),
     draw(316, 82, 19, 4, "#edb42b"), draw(318, 83, 15, 2, "#ffe595"),
     draw(318, 89, 15, 49, "#104468"), draw(319, 90, 1, 47, "#5595b2"),
     draw(331, 90, 1, 47, "#082b47"), draw(328, 119, 1, 4, "#a0c3cc"));
   for (const [x, w] of [[303, 12], [321, 9], [335, 12]]) {
-    out.push(draw(x, 91, w, 25, "#03182c"), draw(x + 1, 92, w - 2, 22, "#277eaa"),
+    out.push(draw(x, 91, w, 25, "#03182c"), draw(x + 1, 92, w - 2, 22, "#174a70"),
       draw(x + 2, 93, 1, 19, "#92d9e4"), draw(x + 3, 96, 2, 3, "#b4e9ed55"),
       draw(x + 5, 99, 2, 4, "#b4e9ed44"), draw(x + 2, 113, w - 4, 1, "#15394f"));
   }
@@ -205,6 +235,7 @@ export function subwayStation(width, height) {
       if (w > inset * 2) out.push(draw(x + inset, y, w - inset * 2, h, x > 200 ? "#020d20" : "#0b1932"));
     }
   }
+  stationTunnel(draw, out);
   // Brickwork within the left vault, shaded by the sign and warm hanging lamps.
   out.push(draw(43, 76, 166, 58, "#0e1931"), draw(69, 87, 130, 45, "#46244e12"),
     draw(85, 103, 103, 30, "#65305f12"), draw(68, 45, 124, 39, "#2374ac0a"));
@@ -233,9 +264,14 @@ export function subwayStation(width, height) {
       draw(x - 4, 171, 32, 1, "#d39a4060"));
   }
   out.push(draw(243, 137, 122, 43, "#020d1c"));
+  for (let y = 141; y < 180; y += 5) {
+    const x = 243 + Math.round((y - 137) * 1.85);
+    out.push(draw(x + 9, y, Math.max(1, 365 - x - 9), 2, "#1b2737"));
+  }
   for (let y = 137; y < 180; y += 2) {
     const x = 243 + Math.round((y - 137) * 1.85);
     out.push(draw(x, y, 7, 2, "#e9bd35"), draw(x + 10, y, 2, 2, "#58778d"));
+    if (x + 33 < 365) out.push(draw(x + 32, y, 2, 2, "#42617b"));
   }
   stationTrain(draw, out);
   // Repeating wooden bench slats share one horizontal run per course.
