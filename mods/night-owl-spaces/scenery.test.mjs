@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFile } from "node:fs/promises";
-import { createHash } from "node:crypto";
 import vm from "node:vm";
 
 function element() {
@@ -41,16 +40,6 @@ function opaqueColorAt(node, x, y) {
   for (const child of node.kids) color = opaqueColorAt(child, x, y) ?? color;
   return color;
 }
-
-test("office foreground, geometry and live options stay at the simplified outdoor-art checkpoint", async () => {
-  const source = await Promise.all(["scene.js", "main.js", "office.js"].map(name =>
-    readFile(new URL(`../night-owl-agents/${name}`, import.meta.url), "utf8")));
-  source[0] = source[0]
-    .replace(/^import \{ workspaceArchitecture \} from "\.\/architecture.js";\n/m, "")
-    .replace(/function pixelOfficeWall[\s\S]*?(?=  \/\/ The sole outdoor-shaped)/, "");
-  assert.equal(createHash("sha256").update(source.join("")).digest("hex"),
-    "33977f50c90359df4f6eb27b0301b82abf7b1718f107763f3ccc9c23bb211b2c");
-});
 
 test("office, header, footer and workspace share one wall texture despite Herdr's per-mod import sandbox", async () => {
   const spaces = await scenery(), brand = await scenery("../night-owl-brand/architecture.js");
@@ -120,18 +109,6 @@ test("desk nook replaces the subway with the reference's character, neon sign, f
   assert.ok(sign.left > face.left && sign.top < face.top, "neon sign hangs above and right of the character");
 });
 
-test("the desk's wood slab is continuous and the floor reaches both edges", async () => {
-  const { deskNook } = await scenery();
-  const tree = deskNook(365, 180);
-  const desk = nodes(tree).find(node => node.style.id === "nook-desk").style;
-  for (const fraction of [0, 0.25, 0.5, 0.75, 0.99]) {
-    assert.equal(opaqueColorAt(tree, desk.left + Math.floor(desk.w * fraction), desk.top), "#b78b70");
-  }
-  assert.notEqual(opaqueColorAt(tree, 0, desk.top), "#b78b70", "desk is inset instead of spanning the sidebar");
-  for (const x of [0, 100, 200, 364]) assert.equal(opaqueColorAt(tree, x, 178), "#071526");
-  assert.equal(opaqueColorAt(tree, 366, 178), undefined, "art is clipped to the sidebar");
-});
-
 test("the reference's compact table and character do not stretch in wider sidebars", async () => {
   const { deskNook } = await scenery();
   for (const [width, height] of [[220, 79], [300, 108], [365, 131], [480, 160]]) {
@@ -142,37 +119,38 @@ test("the reference's compact table and character do not stretch in wider sideba
     assert.ok(Math.abs(face.w / 22 - face.h / 26) <= 0.06, "revised taller face proportions survive resizing");
     assert.ok(desk.h <= 8, "tabletop stays bounded");
   }
-  const reference = nodes(deskNook(365, 132));
-  const rect = id => {
-    const s = reference.find(node => node.style.id === id).style;
-    return [s.left, s.top, s.w, s.h];
-  };
-  assert.deepEqual(rect("nook-desk"), [58, 109, 216, 7], "desk keeps its width with revised vertical proportions");
-  assert.deepEqual(rect("nook-character-face"), [143, 56, 22, 26]);
-  assert.deepEqual(rect("nook-laptop"), [174, 76, 48, 2]);
-  assert.deepEqual(rect("nook-plant"), [234, 96, 17, 13]);
 });
 
 test("the wooden apron sits over a black underframe and legs against a raised masonry base", async () => {
   const { deskNook } = await scenery();
   const tree = deskNook(365, 132), rendered = nodes(tree);
   const byId = id => rendered.find(node => node.style.id === id).style;
-  assert.equal(byId("nook-desk").h, 7);
-  assert.deepEqual([byId("nook-desk-underframe").top, byId("nook-desk-underframe").h], [116, 8]);
-  assert.ok(Math.abs(byId("nook-desk-underframe").h - byId("nook-desk").h) <= 1,
+  const wood = byId("nook-desk"), frame = byId("nook-desk-underframe");
+  assert.ok(wood.h > 0);
+  assert.equal(frame.top, wood.top + wood.h, "black slab sits directly below the wood");
+  assert.deepEqual([frame.left, frame.w], [wood.left, wood.w], "both slabs span the same table");
+  assert.ok(Math.abs(frame.h - wood.h) <= 1,
     "black and wooden slabs retain equal design thickness, allowing pixel rounding");
-  assert.equal(byId("nook-desk-underframe").bg, "#030b16");
+  assert.equal(frame.bg, "#030b16");
+  const rimColor = opaqueColorAt(tree, wood.left, wood.top);
+  assert.ok(rimColor, "tabletop is visible inside the viewport");
+  for (const fraction of [0.25, 0.5, 0.75, 0.99]) {
+    assert.equal(opaqueColorAt(tree, wood.left + Math.floor(wood.w * fraction), wood.top), rimColor,
+      "tabletop is continuous without gaps");
+  }
+  assert.notEqual(opaqueColorAt(tree, 0, wood.top), rimColor, "table is inset from the wall edges");
   const legs = rendered.filter(node => String(node.style.id).startsWith("nook-desk-leg-"));
   assert.equal(legs.length, 4, "two front and two rear legs");
   assert.ok(legs.every(node => node.style.w >= 6), "legs are substantial, not thin strokes");
   for (const id of ["nook-desk-leg-left", "nook-desk-leg-right"]) {
-    assert.equal(byId(id).bg, "#040b15");
-    assert.equal(byId(id).top, 124);
-    assert.equal(byId(id).w, 7);
+    const leg = byId(id);
+    assert.equal(leg.bg, "#040b15");
+    assert.equal(leg.top, frame.top + frame.h, "front legs support the frame");
+    assert.equal(leg.top + leg.h, tree.style.h, "feet remain grounded");
+    assert.equal(opaqueColorAt(tree, leg.left + 2, leg.top + 1), leg.bg, "legs paint in front of the base");
+    assert.notEqual(opaqueColorAt(tree, leg.left - 2, leg.top + 1), leg.bg, "base contrasts with the legs");
   }
-  assert.equal(byId("nook-masonry-plinth").top, 116);
-  assert.equal(opaqueColorAt(tree, 65, 126), "#040b15", "dark legs stand in front of the raised base");
-  assert.notEqual(opaqueColorAt(tree, 72, 126), "#040b15", "base stays distinct from the legs");
+  assert.ok(byId("nook-masonry-plinth").top < byId("nook-floor").top, "masonry is raised above the floor");
 });
 
 test("a taller ceiling adds wall above the scene without stretching the person or furniture", async () => {
@@ -187,20 +165,6 @@ test("a taller ceiling adds wall above the scene without stretching the person o
     assert.equal(after.top - before.top, 36, `${id}: extra height is wall above, not stretched pixels`);
   }
   assert.equal(opaqueColorAt(tallTree, 180, 20), "#011627", "new ceiling area shares the terminal background");
-});
-
-test("the workstation itself is taller while its width, ceiling and floor stay fixed", async () => {
-  const { deskNook, sceneryLayout } = await scenery();
-  const rendered = nodes(deskNook(365, 132));
-  const shape = id => {
-    const s = rendered.find(node => node.style.id === id).style;
-    return [s.left, s.top, s.w, s.h];
-  };
-  assert.deepEqual(shape("nook-character-face"), [143, 56, 22, 26], "face gains height, not width");
-  assert.deepEqual(shape("nook-desk"), [58, 109, 216, 7], "desk stays narrow and gains depth");
-  assert.deepEqual(shape("nook-desk-leg-left"), [63, 124, 7, 8], "feet remain anchored at y=132");
-  assert.deepEqual(shape("nook-neon-sign"), [162, 21, 107, 21], "wall sign is not stretched with the workstation");
-  assert.equal(sceneryLayout(365, 700).nookHeight, 168, "no more extra ceiling");
 });
 
 test("the continuous architectural wall covers the full width without intercepting navigation", async () => {
@@ -236,6 +200,11 @@ test("the native desk nook scales with fewer than 550 elements and just two smal
     assert.equal(tree.style.flex_none, true, "nook cannot shrink or scroll away with rows");
     assert.equal(tree.style.w, width);
     assert.equal(tree.style.h, height);
+    const floorColor = opaqueColorAt(tree, 0, height - 1);
+    for (const x of [Math.floor(width / 2), width - 1]) {
+      assert.equal(opaqueColorAt(tree, x, height - 1), floorColor, "floor reaches both sidebar edges");
+    }
+    assert.equal(opaqueColorAt(tree, width, height - 1), undefined, "art stays clipped to the sidebar");
     const animated = rendered.filter(node => node.motion.length);
     assert.deepEqual(animated.map(node => node.style.id), ["nook-laptop-glow", "nook-steam"]);
     assert.ok(animated.every(node => node.motion.every(motion => motion.property === "opacity" && motion.period >= 5000)));

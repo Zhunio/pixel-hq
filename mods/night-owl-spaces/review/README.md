@@ -16,7 +16,8 @@ The desk is 216px wide on a 365px reference canvas. Its wooden apron,
 equally thick authored black underframe and four substantial black legs are distinct layers.
 The front pair is seven points wide and the rear pair six points wide. A raised masonry
 plinth behind the table hides the seated lower body and contrasts with its legs.
-These positions and colors are protected by behavioral geometry tests.
+Depth relationships, contrast and proportions are protected by behavioral
+geometry tests, not source hashes or exhaustive coordinate snapshots.
 Viewport resizing uses one scale for both axes. The workstation's authored
 vertical proportions are now 20% taller at the same width, anchored at its feet:
 this changes the person, laptop, desk, lamp, mug and plant rather than adding
@@ -40,10 +41,14 @@ The neon outline stays steady. Only laptop glow and mug steam animate.
 
 ## Validation
 
-101 JavaScript tests pass. The replacement tests remove obsolete
+97 JavaScript tests pass. The replacement tests remove obsolete
 train, tunnel, arch and platform checks in favor of desk composition, floor,
 responsive geometry, fixed viewport aspect ratio, table-depth, foreground proportions,
 added-ceiling and element-budget checks.
+Test-only consolidation removes duplicate artwork assertions and source-code
+hash locks. Server load, music notes, cooler motion and time-of-day output are
+checked through rendered behavior. Six isolated regression probes were caught;
+a harmless source-formatting change passed. Runtime artwork is unchanged.
 
 Herdr's Spaces mod check passes. Actual captures were inspected at 300px,
 365px and 480px, plus the collapsed 44px rail. The nook stays above the footer

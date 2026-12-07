@@ -108,6 +108,10 @@ Herdr's built-in dialogs and menus still use Herdr's own typography.
 npm test
 ```
 
+Tests protect navigation, live state, responsive geometry and native-animation
+budgets. Artwork checks focus on visible behavior rather than source hashes or
+frozen pixel arrangements. Review visual changes with actual Herdr captures.
+
 Node.js is needed only for these development tests. Optional Claude reporter
 tests require Python 3: `npm run test:claude`.
 
