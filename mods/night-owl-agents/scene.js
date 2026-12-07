@@ -161,8 +161,11 @@ export function sceneLayout(W, H) {
   const wins = [{ x: x0, w: snap(wA), seed: 1, moon: true }, ...(two ? [{ x: x0 + wA + gap, w: snap(wB), seed: 4, moon: false }] : [])].map((o) => ({ ...o, y: winY, h: winH }));
   const buildings = wins.flatMap((wn) => {
     const bw = snap(wn.w / 6);
+    // Fixed tall/short/tall silhouettes from the approved two-window city.
+    // Geometry is shared by drawing and click targets, never by phase or status.
+    const heights = wn.seed === 1 ? [0.45, 0.41, 0.26, 0.18, 0.49, 0.34] : [0.28, 0.43, 0.46, 0.31, 0.51, 0.41];
     return Array.from({ length: 6 }, (_, i) => {
-      const bh = snap(14 + rnd(i + wn.seed * 7) * wn.h * 0.5);
+      const bh = Math.max(12, snap(wn.h * heights[i]));
       return { x: wn.x + i * bw, y: wn.y + wn.h - bh, w: bw - 2, h: bh, i, seed: wn.seed };
     });
   });
@@ -177,129 +180,289 @@ export function sceneLayout(W, H) {
 }
 
 
-// Sidebar Rework: shared architectural geometry, four phase-specific palettes.
-// Decorative city shapes do not enter sceneLayout(). All space hotspots stay put.
+// The approved navy office: architecture is shared; only outdoor light changes.
+// All sky/city elements are children of a clipped window opening, never the wall.
 const OFFICE_ART = {
-  night: { wall:"#101e3b", mid:"#14284c", brick:"#1c3157", edge:"#304b7c",
-    sky:["#0b1936","#142b53","#214274","#35547e"], far:"#304a72", near:"#172847",
-    cloud:["#182d58","#294982","#4268a9"], glow:"#d8e4ff", glass:"#82aaff" },
-  dawn: { wall:"#101e3b", mid:"#14284c", brick:"#1c3157", edge:"#304b7c",
-    sky:["#3b315f","#654783","#b3638b","#eea176"], far:"#8b6386", near:"#39365d",
-    cloud:["#493d75","#79538e","#b576a5"], glow:"#ffd5a4", glass:"#e9a2c7" },
-  day: { wall:"#101e3b", mid:"#14284c", brick:"#1c3157", edge:"#304b7c",
-    sky:["#2468ae","#378ed0","#69b3e9","#a2d9f1"], far:"#72a5d4", near:"#345f95",
-    cloud:["#5c9ddc","#a6d6f4","#dff4ff"], glow:"#fff0b4", glass:"#aedcff" },
-  dusk: { wall:"#101e3b", mid:"#14284c", brick:"#1c3157", edge:"#304b7c",
-    sky:["#3c2d60","#754777","#b65a7e","#ed9775"], far:"#8c587e", near:"#342f58",
-    cloud:["#473768","#73517f","#b579a0"], glow:"#ffbe8e", glass:"#ef9bb8" },
+  dawn: {
+    sky: ["#292751", "#302a57", "#362e5d", "#3c3263", "#433569", "#4c396e", "#553c73", "#5e4078",
+      "#67447d", "#764a82", "#865087", "#95578c", "#a45d91", "#b06593", "#bc6d95", "#c97597",
+      "#d57d99", "#dd8996", "#e59593", "#eda190", "#f5ad8d", "#f8b68d", "#fabf8d", "#fcc88d", "#ffd18d"],
+    far: "#79577f", middle: "#4c4574", face: "#35345e", side: "#242849", edge: "#65517c",
+    window: "#f3bd78", unlit: "#58537f", roof: "#91708e",
+    cloud: ["#242455", "#35316a", "#4e3a7b", "#765491", "#a96b9e", "#ed9b9e"],
+    glass: "#e1bbff",
+  },
+  day: {
+    sky: ["#205d9e", "#2365a5", "#266dac", "#2a75b4", "#2d7dbb", "#3284c1", "#388ac7", "#3e91cd",
+      "#4398d3", "#4b9ed7", "#52a4db", "#5aaadf", "#62b0e3", "#6bb6e5", "#74bce8", "#7dc2ea",
+      "#86c8ec", "#8ccced", "#93d0ee", "#9ad4ef", "#a0d8f0", "#a6daf0", "#abdcf1", "#b0ddf2", "#b6dff2"],
+    far: "#6e9ecb", middle: "#4879ad", face: "#2d5584", side: "#203c65", edge: "#5683b5",
+    window: "#91c8ea", unlit: "#3b71a2", roof: "#72a4cf",
+    cloud: ["#355993", "#4576b0", "#679acf", "#8dbde3", "#c1e3f6", "#e4f7ff"],
+    glass: "#c5eaff",
+  },
+  dusk: {
+    sky: ["#252344", "#2b264a", "#312850", "#372a56", "#3d2d5c", "#46305f", "#4f3362", "#583666",
+      "#613969", "#6e3c6b", "#7a406e", "#864470", "#934772", "#9e4e76", "#a8557a", "#b25c7e",
+      "#bd6382", "#c76c83", "#d27684", "#dc7f86", "#e68887", "#ea9186", "#ee9a84", "#f1a483", "#f5ad82"],
+    far: "#70496c", middle: "#45365d", face: "#302b50", side: "#20223f", edge: "#59416c",
+    window: "#ffd184", unlit: "#51426a", roof: "#85607d",
+    cloud: ["#20204b", "#302659", "#483469", "#69477e", "#9b608b", "#da909a"],
+    glass: "#c9a3ee",
+  },
+  night: {
+    sky: ["#09122c", "#0a1430", "#0b1634", "#0c1938", "#0d1b3c", "#0f1e40", "#102044", "#122248",
+      "#14254c", "#162850", "#182b54", "#192e58", "#1b315c", "#1e3561", "#203966", "#223d6a",
+      "#25416f", "#274372", "#2a4674", "#2c4876", "#2e4a79", "#304d7b", "#31507d", "#32537f", "#345681"],
+    far: "#2c416d", middle: "#21345d", face: "#1b294e", side: "#111d3b", edge: "#334875",
+    window: "#f0d57e", unlit: "#2b3e68", roof: "#4a5c89",
+    cloud: ["#15234c", "#203361", "#2d477b", "#3d5b94", "#5879af", "#7d9bc6"],
+    glass: "#98b7ed",
+  },
 };
 
-// Fixed pixel mask. 0=transparent; 1=shadow; 2=body; 3=highlight.
-// The same silhouette is used by outdoor clouds and the decorative wall cloud.
+// Contours and six quantized light levels traced from the approved wall cloud.
+// "." is transparent. The same fixed sculpture receives each phase's palette.
 const CLOUD_PIXELS = [
-  "000000000111100000000000",
-  "000000011222211000000000",
-  "000000122222222110000000",
-  "000001222233222221110000",
-  "000112223333222222221100",
-  "001222233333332222222210",
-  "112222222333322222222221",
-  "122222222222222222222221",
-  "011222222222222222222210",
-  "000111222222222222211000",
+  ".....................................................",
+  "...............................544320................",
+  ".............................354333221...............",
+  "............................35432222211..............",
+  "...........................2543222221110.............",
+  "..........................054422221111110............",
+  "..........................354322211111100............",
+  "..........................443222111110000..121.......",
+  "..........................433222111100000022111......",
+  "..........................43222111100000012110100....",
+  "...................0100...24442221000000021100010....",
+  "..................355321.2555532211111112210000000...",
+  ".................154332244332222111112221100000000...",
+  ".................5433313532222211112322100000000000..",
+  "................453322253221111111232110000000000000.",
+  "...........2210.443322432211111111211100000000000000.",
+  ".........0544342333323332211111112110000000000000000.",
+  ".........532332443322222211111002100000000000000000..",
+  "......224333221234222211111110000000000000000000000..",
+  "...00154322221111222111100110000000000000000000000...",
+  ".024442222211100111110000000000000000000000000000....",
+  "...000000000000000000000000000000000000000...........",
+  "............0.0000.......00000000000.................",
 ];
 
+// Compile the trace once. Coalesce vertically adjacent, identical runs as well
+// as horizontal pixels, keeping the native rectangle count and render work low.
+const CLOUD_RECTS = (() => {
+  const rects = [];
+  let previous = new Map();
+  for (const [row, pixels] of CLOUD_PIXELS.entries()) {
+    const current = new Map();
+    for (let start = 0; start < pixels.length;) {
+      let end = start + 1;
+      while (end < pixels.length && pixels[end] === pixels[start]) end++;
+      if (pixels[start] !== ".") {
+        const key = `${start}:${end}:${pixels[start]}`;
+        let rect = previous.get(key);
+        if (rect) {
+          rect[3]++;
+        } else {
+          rect = [start, row, end - start, 1, Number(pixels[start])];
+          rects.push(rect);
+        }
+        current.set(key, rect);
+      }
+      start = end;
+    }
+    previous = current;
+  }
+  return rects;
+})();
+
 function cloudPixels(out, x, y, scale, colors) {
-  for (let row=0; row<CLOUD_PIXELS.length; row++) {
-    const line=CLOUD_PIXELS[row];
-    let at=0;
-    while(at<line.length) {
-      const digit=line[at]; let end=at+1;
-      while(end<line.length && line[end]===digit) end++;
-      if(digit!=="0") out.push(r(x+at*scale,y+row*scale,(end-at)*scale,scale,colors[+digit-1]));
-      at=end;
-    }
+  for (const [left, top, width, height, color] of CLOUD_RECTS) {
+    out.push(r(x + left * scale, y + top * scale, width * scale, height * scale, colors[color]));
   }
 }
+
 function pixelOfficeWall(out, W, yH, A, wins) {
-  // The backdrop is an interior wall. Only the window panes may carry sky colors.
-  out.push(r(0,0,W,yH,"#081730"),r(0,0,W,4,"#12274b"),
-    r(0,yH-7,W,7,"#101f3d"),r(0,yH-7,W,1,"#29466f"));
-  // Gentle room illumination behind the windows; never draw a sky gradient here.
-  if(wins.length) {
-    const left=Math.max(8,wins[0].x-14);
-    const right=Math.min(W-8,wins[wins.length-1].x+wins[wins.length-1].w+14);
-    if(right>left) out.push(r(left,4,right-left,Math.max(0,yH-11),"#0a1b37"));
+  // Interior architecture never changes palette with the time of day.
+  out.push(r(0, 0, W, yH, "#0c1936"), r(7, 5, W - 14, yH - 12, "#101f41"),
+    r(0, 0, W, 3, "#18294e"), r(8, 3, W - 16, 1, "#243761"),
+    r(0, yH - 7, W, 7, "#0b1630"), r(0, yH - 7, W, 1, "#344571"),
+    r(0, yH - 5, W, 1, "#1d2d56"));
+
+  // Sparse masonry patches, not a high-contrast grid across the entire wall.
+  for (const [left, top, columns] of [[8, yH * 0.56, 2], [W - 68, yH * 0.65, 3]]) {
+    for (let row = 0; row < 4; row++) {
+      const y = Math.floor(top) + row * 9;
+      const x = left + (row % 2 ? 7 : 0);
+      for (let column = 0; column < columns - row % 2; column++) {
+        out.push(r(x + column * 17, y, 16, 1, "#192a4c"),
+          r(x + column * 17, y, 1, 8, "#152644"),
+          r(x + column * 17, y + 8, 16, 1, "#0c1935"));
+      }
+    }
   }
-  // Subtle masonry belongs to the room wall, not to the outdoor skyline.
-  for(let yy=24; yy<yH-12; yy+=28) {
-    out.push(r(8,yy,Math.max(0,W-16),1,"#122543"));
-    for(let xx=8+((Math.floor(yy/28)%2)*28);xx<W-8;xx+=56)
-      out.push(r(xx,yy-11,1,11,"#112442"));
-  }
-  out.push(r(0,0,7,yH,"#07132a"),r(Math.max(0,W-7),0,7,yH,"#07132a"));
-  // Decorative sculpted cloud on the *wall*, to the right of the windows.
-  const last=wins[wins.length-1];
-  if(last) {
-    const cloudX=last.x+last.w+17;
-    const room=W-cloudX-9;
-    if(room>=50 && yH>=70) {
-      const scale=Math.max(1,Math.min(3,Math.floor(room/24)));
-      cloudPixels(out,cloudX,Math.max(10,Math.round(yH*.14)),scale,
-        ["#19315a","#2c4c80","#5776ad"]);
+  out.push(r(0, 0, 7, yH, "#08132d"), r(Math.max(0, W - 7), 0, 7, yH, "#08132d"));
+
+  // The sole outdoor-shaped wall ornament in the approved reference.
+  const last = wins[wins.length - 1];
+  if (last) {
+    const cloudX = last.x + last.w + 17, room = W - cloudX - 10;
+    if (room >= 53 && yH >= 70) {
+      const scale = Math.max(1, Math.floor(room / 53));
+      cloudPixels(out, cloudX, Math.max(10, Math.round(yH * 0.10)), scale, A.cloud);
     }
   }
 }
+
 function pixelOfficeSky(out, wn, A, phase, index) {
-  const {x,y,w,h}=wn;
-  // 4 stacked bands: no gradient, preserving the reference pixel-art shading.
-  for(let i=0;i<4;i++) {
-    const y0=y+Math.floor(h*i/4), y1=y+Math.floor(h*(i+1)/4);
-    out.push(r(x,y0,w,y1-y0,A.sky[i]));
+  const { w, h } = wn;
+  // Pre-coordinated pixel shading: no color parsing/mixing during native render.
+  out.push(r(0, 0, w, Math.min(6, h), A.sky[0]));
+  for (let band = 0; band < A.sky.length; band++) {
+    const y = 6 + Math.floor((h - 6) * band / A.sky.length);
+    const end = 6 + Math.floor((h - 6) * (band + 1) / A.sky.length);
+    out.push(r(0, y, w, Math.max(0, end - y), A.sky[band]));
   }
-  const cloudScale=Math.max(1,Math.floor(Math.min(w/53,h/35)));
-  // Two irregular cloud banks, safely clipped by the inset glass viewport.
-  const ww=w-4, hh=h-4;
-  const clouds=div().absolute().left(x+2).top(y+2).w(ww).h(hh).overflow_hidden();
-  const cloudY=Math.max(1,Math.floor(h*.20));
-  const cloud1=div().absolute().left(0).top(0).w(24*cloudScale).h(10*cloudScale)
-    .children(CLOUD_PIXELS.flatMap((line,row)=>{
-      const v=[];let at=0;
-      while(at<line.length){const c=line[at];let end=at+1;
-        while(end<line.length&&line[end]===c)end++;
-        if(c!=="0")v.push(r(at*cloudScale,row*cloudScale,(end-at)*cloudScale,cloudScale,A.cloud[+c-1]));
-        at=end;
-      }return v;
-    })).loop("left",{from:-24*cloudScale,to:ww,period:58000+index*9000,easing:"linear"});
-  // Native animation on a child only; window geometry never moves.
-  out.push(clouds.child(div().absolute().left(0).top(cloudY).w(ww).h(10*cloudScale).overflow_hidden().child(cloud1)));
-  // Faint second cloud silhouette is fixed and kept behind the foreground city.
-  if(w>=50 && h>=44) {
-    const sc=Math.max(1,Math.floor(Math.min(w/75,h/48)));
-    cloudPixels(out,x+Math.floor(w*.45),y+Math.floor(h*.35),sc,
-      [A.cloud[0]+"66",A.cloud[1]+"66",A.cloud[2]+"55"]);
+
+  // Sculpted cloud banks remain visible while drifting only a few pixels.
+  // Animate a normally positioned child: native motion values are not zoom-scaled.
+  for (const [bank, left, top] of [[0, -19, h * 0.22], [1, w * 0.52, h * 0.30]]) {
+    const pixels = [], scale = Math.max(1, Math.floor(w / 90));
+    cloudPixels(pixels, 0, 0, scale, A.cloud);
+    out.push(div().id(`office-cloud-${index}-${bank}`).absolute().left(Math.floor(left)).top(Math.floor(top)).w(53 * scale + 7).h(23 * scale)
+      .child(div().id(`office-cloud-motion-${index}-${bank}`).absolute().left(0).top(0).w(53 * scale).h(23 * scale).children(pixels)
+        .loop("left", { from: 0, to: 6, period: 39000 + index * 11000 + bank * 17000, easing: "ease-in-out" })));
   }
-  // Distant blue silhouettes stay decorative, independent of clickable buildings.
-  for(let i=0;i<10;i++) {
-    const bw=Math.ceil(w/10), bx=x+i*bw;
-    const bh=Math.max(6,Math.floor(h*(.15+.17*rnd(i+wn.seed*51))));
-    out.push(r(bx,y+h-bh,Math.min(bw+1,x+w-bx),bh,A.far));
-    if(i%3===0&&bh>12)out.push(r(bx+2,y+h-bh-3,Math.max(1,bw-4),3,A.far));
+
+  // Fine warm cirrus edges across the upper panes at dawn and dusk.
+  if (phase.name === "dawn" || phase.name === "dusk") {
+    for (let step = 0; step < 14; step++) {
+      const x = Math.floor(w * 0.10 + step * w * 0.055);
+      const y = Math.floor(h * 0.36 + Math.sin(step * 0.30 + index) * h * 0.07);
+      out.push(r(x, y, 3, 1, A.cloud[5] + "99"), r(x, y + 1, 4, 2, A.cloud[3] + "66"));
+    }
+  }
+
+  // Two stable depth layers behind the six interactive foreground buildings.
+  for (let layer = 0; layer < 2; layer++) {
+    for (let tower = 0; tower < 11; tower++) {
+      const width = Math.max(3, Math.ceil(w / 10));
+      const x = Math.floor(tower * w / 11) - (layer ? 2 : 0);
+      const height = Math.floor(h * (0.13 + rnd(tower + wn.seed * 31 + layer * 17) * (layer ? 0.27 : 0.20)));
+      const y = h - height;
+      out.push(r(x, y, width, height, layer ? A.middle : A.far));
+      if (tower % 3 === 0) {
+        out.push(r(x + Math.floor(width / 2), y - 5, 1, 5, layer ? A.middle : A.far));
+      }
+      if (layer) {
+        for (let floor = y + 4; floor < h; floor += 5) {
+          out.push(r(x + 2, floor, 1, 2, A.edge + "88"));
+        }
+      }
+    }
   }
 }
+
+function pixelOfficeCelestial(out, wn, wins, phase) {
+  const span = wins.reduce((total, window) => total + Math.max(1, window.w - 20), 0);
+  let along = (0.25 + phase.progress * 0.75) * span;
+  const target = wins.find(window => {
+    if (along <= Math.max(1, window.w - 20)) return true;
+    along -= Math.max(1, window.w - 20);
+    return false;
+  }) ?? wins[wins.length - 1];
+  if (target.seed !== wn.seed) return;
+
+  const cx = Math.floor(10 + Math.min(along, Math.max(1, wn.w - 20)));
+  const twilight = phase.name === "dawn" || phase.name === "dusk";
+  const cy = Math.floor(wn.h * (twilight
+    ? 0.67 - Math.sin(Math.PI * phase.progress) * 0.10
+    : 0.19 + (1 - Math.sin(Math.PI * phase.progress)) * 0.20));
+  const night = phase.name === "night", radius = Math.min(9, Math.max(4, Math.floor(wn.w * 0.10)));
+  if (twilight) {
+    out.push(...ellipse(cx, cy, radius * 3, radius * 2, "#ffd18d18"),
+      ...ellipse(cx, cy, radius * 2, radius * 1.5, "#ffd18d22"));
+  }
+  // A crescent is a cut-out pixel mask, not a sky-colored disc over the clouds.
+  for (let y = -radius; y <= radius; y++) {
+    for (let x = -radius; x <= radius; x++) {
+      if (x * x + y * y > radius * radius) continue;
+      if (night && (x - radius * 0.60) ** 2 + (y + radius * 0.30) ** 2 < radius * radius * 0.83) continue;
+      out.push(r(cx + x, cy + y, 1, 1, night ? "#f7e9a0" : y > radius * 0.5 ? "#ffc76b" : "#ffe68e"));
+    }
+  }
+}
+
+function pixelOfficeBuilding(out, building, A, phase, space, blockedColor, index) {
+  const { x, y, w, h, i } = building;
+  const status = space?.status;
+  const pixels = [r(0, 0, w, h, A.face), r(0, 0, 1, h, A.edge),
+    r(Math.max(1, w - 3), 0, Math.min(3, w), h, A.side),
+    r(0, 0, w, 1, A.roof), r(2, 2, Math.max(1, w - 5), 1, A.edge)];
+
+  // Roof caps, setbacks, antennas and narrow facade ribs: fixed at every hour.
+  if (i % 3 === 0) pixels.push(r(2, -2, Math.max(1, w - 4), 2, A.side));
+  if (i % 3 === 1) pixels.push(r(Math.floor(w / 2), -5, 1, 5, A.edge));
+  if (building.seed === 4 && i === 0) {
+    pixels.push(r(2, -2, Math.max(1, w - 4), 2, A.face),
+      r(Math.floor(w / 2), -4, 1, 2, A.roof));
+  }
+  for (let column = 3; column < w - 2; column += 4) {
+    pixels.push(r(column, 3, 1, Math.max(1, h - 3), A.edge + "44"));
+  }
+
+  for (let floor = 4; floor < h - 2; floor += 5) {
+    for (let column = 2; column < w - 2; column += 4) {
+      const seed = rnd(floor * 7 + column * 13 + i * 29 + building.seed);
+      const lit = seed > (phase.name === "day" ? 0.65 : status === "working" ? 0.22 : 0.43);
+      const light = r(column, floor, 1, 2, lit ? A.window : A.unlit);
+      pixels.push(lit && seed > 0.86
+        ? light.loop("opacity", { from: 0.60, to: 1, period: 3900 + (i * 251 + floor * 137) % 3200, easing: "ease-in-out" })
+        : light);
+      if (lit && phase.name !== "day" && seed > 0.8) {
+        pixels.push(r(column + 1, floor, 1, 2, A.window + "33"));
+      }
+    }
+  }
+  if (space?.active) pixels.push(r(0, 0, w, 1, "#82aaff"));
+  if (status === "blocked") {
+    pixels.push(r(Math.floor(w / 2), -4, 2, 2, blockedColor)
+      .loop("opacity", { from: 0.25, to: 1, period: 1100, easing: "ease-in-out" }));
+  } else if (status === "done") {
+    pixels.push(r(Math.floor(w / 2), -4, 2, 2, "#addb67"));
+  }
+  out.push(div().id(`office-building-${index}`).absolute().left(x).top(y).w(w).h(h).children(pixels));
+}
+
+function pixelOfficeReflections(out, wn, A) {
+  const pixels = [];
+  for (const origin of [wn.w * 0.31, wn.w * 0.86]) {
+    for (let step = 0; step < Math.floor(wn.h * 0.35); step += 2) {
+      const x = Math.floor(origin - step * 0.85);
+      pixels.push(r(x, 4 + step, 3, 2, A.glass + "1a"),
+        r(x + 5, 4 + step, 1, 2, A.glass + "0d"));
+    }
+  }
+  out.push(div().id(`office-glass-${wn.seed}`).absolute().left(0).top(0).w(wn.w).h(wn.h).children(pixels)
+    .loop("opacity", { from: 0.45, to: 0.85, period: 11000 + wn.seed * 700, easing: "ease-in-out" }));
+}
+
 function pixelOfficeFinish(out, wn, A) {
   const {x,y,w,h}=wn, mx=x+Math.floor(w/2),my=y+Math.floor(h/2);
+  // Paint only the surround. A filled rectangle here would cover the scene
+  // because these frame elements are painted after the outdoor artwork.
+  for (const [inset, color] of [[7, "#040b18"], [6, "#121d3c"], [5, "#292e53"], [3, "#080d23"], [2, "#11152e"]]) {
+    out.push(r(x-inset,y-inset,w+inset*2,inset,color),
+      r(x-inset,y+h,w+inset*2,inset,color),
+      r(x-inset,y,inset,h,color),r(x+w,y,inset,h,color));
+  }
   // Deep, dark recesses make the sky read as *outside* a solid office wall.
   out.push(
-    r(x-7,y-7,w+14,h+14,"#040b18"),
-    r(x-6,y-6,w+12,h+12,"#122343"),
-    r(x-5,y-5,w+10,h+10,"#243a61"),
-    r(x-3,y-3,w+6,h+6,"#071023"),
-    r(x-2,y-2,w+4,h+4,"#0c1730"),
-    r(x-2,y-2,w+4,1,"#4c6794"),
-    r(x-2,y-2,1,h+4,"#3c5683"),
-    r(x,y,w,1,"#5977a7"),
-    r(x,y,1,h,"#375581"),
+    r(x-2,y-2,w+4,1,"#525581"),
+    r(x-2,y-2,1,h+4,"#353e66"),
+    r(x,y,w,1,"#4d5584"),
+    r(x,y,1,h,"#3b426c"),
     r(mx-2,y,4,h,"#091122"),
     r(x,my-2,w,4,"#091122"),
     r(mx-2,y,1,h,"#405b83"),
@@ -309,9 +472,6 @@ function pixelOfficeFinish(out, wn, A) {
     r(x-6,y+h+7,w+12,1,"#293e64"),
     r(x+3,y+3,Math.max(2,Math.floor(w*.13)),1,A.glass+"34")
   );
-  if(w>=36 && h>=36)
-    out.push(r(x+4,y+5,1,Math.floor(h*.2),A.glass+"20"),
-      r(mx+4,y+5,1,Math.floor(h*.16),A.glass+"1c"));
 }
 
 // opts: { music, now (Date), spaces: [{ id, name, status, active }], needYou, load, shipped, droop }.
@@ -329,43 +489,30 @@ export function scene(W, H, opts = {}) {
   const A = OFFICE_ART[ph.name];
   pixelOfficeWall(L,W,yH,A,wins);
 
-  // Living atmosphere — the skyline and window frames remain in place.
-  for (const wn of wins) {
-    if(wn.w>0 && wn.h>0) pixelOfficeSky(L,wn,A,ph,wins.indexOf(wn));
-    if(P.stars) for(let i=0;i<5;i++) {
-      const sx=wn.x+4+Math.floor(rnd(i*7+wn.seed)*Math.max(1,wn.w-9));
-      const sy=wn.y+4+Math.floor(rnd(i*5+wn.seed)*Math.max(1,wn.h*.25));
-      L.push(r(sx,sy,2,2,"#e5ecff").loop("opacity",{from:.2,to:.9,period:2400+i*750,easing:"ease-in-out"}));
-    }
-  }
-  {
-    const span = wins.reduce((n, wn) => n + wn.w - 20, 0);
-    let along = ph.progress * span;
-    const wn = wins.find((w) => { if (along <= w.w - 20) return true; along -= w.w - 20; return false; }) ?? wins[wins.length - 1];
-    const bx = snap(wn.x + 10 + Math.min(along, wn.w - 20)), by = snap(wn.y + 12 + (1 - Math.sin(Math.PI * ph.progress)) * wn.h * 0.3);
-    L.push(...ellipse(bx, by, 8, 8, P.body));
-    if (ph.name === "day") L.push(...ellipse(bx, by, 12, 12, "#ffeb9522"));
-  }
-
-  // The city: one building per space (in the order of the spaces list, as many as there are buildings). A space with an agent at
-  // work is lit up, one that needs you blinks a red beacon on its roof, one that shipped shows a green one; the floor you are on
-  // has a blue roof line. The other buildings keep a few lights at night.
+  // Each opening owns its complete outdoor layer, clipped natively before
+  // the frame pass. No cloud, skyline, reflection or celestial body can leak.
   const spaceList = opts.spaces ?? [];
-  for (const b of buildings) {
-    const k = buildings.indexOf(b), sp = spaceList[k] ?? null, st = sp?.status ?? null;
-    L.push(r(b.x, b.y, b.w, b.h, P.city));
-    if (sp?.active) L.push(r(b.x, b.y, b.w, 2, "#82aaff"));
-    const rows = Math.max(1, Math.min(4, Math.floor((b.h - 6) / 10)));
-    for (let q = 0; q < rows * 2; q++) {
-      const lx = b.x + 4 + (q % 2) * 8, ly = b.y + 6 + Math.floor(q / 2) * 10;
-      if (lx + U > b.x + b.w - 1) continue;
-      const seed = rnd(q + b.i * 13 + b.seed * 5);
-      const on = st === "working" ? seed > 0.2 : st === "blocked" ? seed > 0.5 : st ? q === 0 : P.stars ? seed > 0.65 : false;
-      if (!on) continue;
-      L.push(r(lx, ly, U, U, "#e0b94a").loop("opacity", { from: st === "working" ? 0.35 : 0.5, to: 1, period: st === "working" ? 700 + ((q * 137 + b.i * 61) % 600) : 2000 + q * 700, easing: "ease-in-out" }));
+  for (const wn of wins) {
+    if (wn.w <= 0 || wn.h <= 0) continue;
+    const outdoor = [];
+    pixelOfficeSky(outdoor,wn,A,ph,wins.indexOf(wn));
+    if (P.stars) {
+      for (let star = 0; star < 9; star++) {
+        const x = 3 + Math.floor(rnd(star * 7 + wn.seed) * Math.max(1, wn.w - 6));
+        const y = 3 + Math.floor(rnd(star * 5 + wn.seed) * wn.h * 0.38);
+        outdoor.push(r(x, y, 1, 1, "#dce6ff")
+          .loop("opacity", { from: 0.18, to: 0.85, period: 2700 + star * 530, easing: "ease-in-out" }));
+      }
     }
-    if (st === "blocked") L.push(r(b.x + Math.floor(b.w / 2) - 2, b.y - 4, 4, 4, blockedColor).loop("opacity", { from: 0.15, to: 1, period: 480, easing: "linear" }));
-    else if (st === "done") L.push(r(b.x + Math.floor(b.w / 2) - 2, b.y - 4, 4, 4, "#addb67"));
+    pixelOfficeCelestial(outdoor, wn, wins, ph);
+    for (const [index, building] of buildings.entries()) {
+      if (building.seed !== wn.seed) continue;
+      pixelOfficeBuilding(outdoor, { ...building, x: building.x - wn.x, y: building.y - wn.y },
+        A, ph, spaceList[index], blockedColor, index);
+    }
+    pixelOfficeReflections(outdoor, wn, A);
+    L.push(div().id(`office-window-${wn.seed}`).absolute().left(wn.x).top(wn.y).w(wn.w).h(wn.h)
+      .overflow_hidden().children(outdoor));
   }
   for (const wn of wins) pixelOfficeFinish(L,wn,A);
 
