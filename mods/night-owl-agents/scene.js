@@ -261,8 +261,7 @@ function pixelOfficeSky(out, wn, A, phase, index) {
       }return v;
     })).loop("left",{from:-24*cloudScale,to:ww,period:58000+index*9000,easing:"linear"});
   // Native animation on a child only; window geometry never moves.
-  clouds.child(div().absolute().left(0).top(cloudY).w(ww).h(10*cloudScale).overflow_hidden().child(cloud1));
-  out.push(clouds);
+  out.push(clouds.child(div().absolute().left(0).top(cloudY).w(ww).h(10*cloudScale).overflow_hidden().child(cloud1)));
   // Faint second cloud silhouette is fixed and kept behind the foreground city.
   if(w>=50 && h>=44) {
     const sc=Math.max(1,Math.floor(Math.min(w/75,h/48)));
