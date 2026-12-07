@@ -102,6 +102,25 @@ export function tone(t, status) {
   return t[status] ?? t.unknown;
 }
 
+function sessionNumberCloud(index) {
+  return div().relative().w(14).h(11).children([
+    // Stepped blue silhouette, icy face and a two-pixel shadow.
+    ...[
+      [5, 0, 8, 2, "#a7c7e7"], [3, 2, 12, 3, "#a7c7e7"],
+      [1, 5, 16, 3, "#a7c7e7"], [0, 8, 18, 3, "#83acd5"],
+      [2, 11, 14, 2, "#83acd5"], [4, 13, 10, 1, "#507aa5"],
+      [6, 1, 6, 2, "#f1f7fb"], [4, 3, 10, 3, "#e6f1fa"],
+      [2, 6, 14, 3, "#e6f1fa"], [1, 8, 16, 2, "#dcebf7"],
+      [4, 10, 10, 1, "#b9d5ed"],
+    ].map(([x, y, width, height, color]) => div().absolute()
+      .left(Math.round(x * 14 / 18)).top(Math.round(y * 11 / 14))
+      .w(Math.round((x + width) * 14 / 18) - Math.round(x * 14 / 18))
+      .h(Math.round((y + height) * 11 / 14) - Math.round(y * 11 / 14)).bg(color)),
+    div().absolute().left(0).top(0).w(14).h(10).flex().items_center().justify_center()
+      .font_family(MONO).font_bold().text_size(textSize(10)).text_color("#143347").child(String(index)),
+  ]);
+}
+
 export default class Spaces extends View {
   init(_props, cx) {
     const width = find(layout(), "sidebar")?.size?.px ?? 365;
@@ -112,8 +131,12 @@ export default class Spaces extends View {
     if (!checking()) cx.spawn(async cx => {
       for (;;) {
         const command = await nextCommand();
-        if (command !== "session-next" && command !== "session-prev") continue;
-        try { await this.navigateSession(command === "session-next" ? 1 : -1); }
+        const shortcut = /^session-select-([1-9])$/.exec(command);
+        if (!shortcut && command !== "session-next" && command !== "session-prev") continue;
+        try {
+          if (shortcut) await this.selectSession(Number(shortcut[1]));
+          else await this.navigateSession(command === "session-next" ? 1 : -1);
+        }
         catch { notify({ title: "Session navigation", body: "Could not open that session. Check OpenCode/core availability.", level: "error" }); }
         cx.notify();
       }
@@ -337,13 +360,15 @@ export default class Spaces extends View {
     };
     const loadingRow = m => h_flex().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).items_center().when(collapsed, el => el.justify_center()).text_size(textSize(12)).text_color(t.dim).child(collapsed ? "…" : "Loading…");
     if (!remote.length && collapsed) {
-      this.agentList.rows(t, false, rows.map(r => r.w.id));
+      this.agentRows = this.agentList.rows(t, false, rows.map(r => r.w.id));
+      this.prepareSessions(t, rows.map(r => r.w));
       return loading(null) && !rows.length ? [loadingRow(null)] : rows.map(r => this.compact(r, t));
     }
     const rank = (m) => (this.order.includes(m) ? this.order.indexOf(m) : Infinity);
     const byDefault = [null, ...remote];
     const machineNames = [...byDefault].sort((a, b) => rank(a) - rank(b) || byDefault.indexOf(a) - byDefault.indexOf(b));
     this.agentRows = this.agentList.rows(t, false, machineNames.flatMap(m => rows.filter(r => (r.w.machine ?? null) === m).map(r => r.w.id)));
+    this.prepareSessions(t, machineNames.flatMap(m => rows.filter(r => (r.w.machine ?? null) === m).map(r => r.w)));
     this.lineNames = machineNames;
     return machineNames.flatMap((m) => {
       const n = byDefault.indexOf(m);
@@ -539,21 +564,19 @@ export default class Spaces extends View {
       .child(h_flex().flex_1().min_w(0).gap(7).items_center()
         .child(div().id(`night-owl-space-title-${w.id}`).flex_1().min_w(0).truncate()
          .tooltip(`${w.name}${folder ? ` · ${folder}` : ""}${branchLabel ? ` · ${branchLabel}` : ""}${g?.ahead > 0 ? ` · ↑${g.ahead}` : ""}${g?.behind > 0 ? ` · ↓${g.behind}` : ""}`)
-         .font_medium().text_size(textSize(13)).line_height(`${textSize(18)}px`).text_color(t.foreground).child(folderName || w.name)));
+          .font_medium().text_size(12).line_height(`${textSize(18)}px`).text_color(t.foreground).child(folderName || w.name)));
   }
 
   station(row, t, line) {
     const open = !this.foldedSpaces.has(row.w.id);
     return v_flex().id(`station-${row.w.id}`).flex_none()
-      .child(rail(t, line, 4).ml(8))
       .child(this.row(row, t, line))
-      .when(open, el => el.child(rail(t, line, 4).ml(8)))
       .when(open, el => el.child(h_flex().flex_none()
         .child(div().relative().w(28).flex_none().self_stretch()
           .child(div().absolute().left(16).top(0).bottom(0).w(4).bg(line))
           .child(div().absolute().left(16).top(0).bottom(0).w(1).bg(t.foreground.slice(0, 7) + "40")))
-          .child(v_flex().flex_1().min_w(0).gap(1)
-           .children(this.sessionRows(row.w, t)))));
+           .child(v_flex().flex_1().min_w(0).py(3).gap(4)
+           .children(this.preparedSessions?.get(row.w.id) ?? this.sessionRows(row.w, t)))));
   }
 
   sessionRows(space, t) {
@@ -563,11 +586,40 @@ export default class Spaces extends View {
     this.navigation ??= new Map();
     this.navigation.set(space.id, [
       ...(space.tabs ?? []).flatMap(tab => targets.get(tab.id)?.map(target => ({ ...target, tab: tab.id })) ??
-        (otherRows.has(tab.id) ? [{ kind: "tab", tab: tab.id, focused: space.active && tab.active }] : [])),
+        (otherRows.has(tab.id) ? [{ kind: "tab", tab: tab.id, focused: space.active && tab.active, row: otherRows.get(tab.id) }] : [])),
       ...(targets.get(null) ?? []),
     ]);
     return [...(space.tabs ?? []).flatMap(tab => agentRows.get(tab.id) ?? (otherRows.has(tab.id) ? [otherRows.get(tab.id)] : [])),
       ...(agentRows.get(null) ?? [])];
+  }
+
+  prepareSessions(t, orderedSpaces) {
+    this.preparedSessions = new Map();
+    this.quickSessions = [];
+    for (const space of orderedSpaces) {
+      this.preparedSessions.set(space.id, this.sessionRows(space, t));
+      for (const target of this.navigation.get(space.id) ?? []) {
+        if (this.quickSessions.length >= 9) break;
+        this.quickSessions.push({ ...target, space: space.id });
+        const index = this.quickSessions.length;
+        target.row?.relative().child(sessionNumberCloud(index).id(`session-shortcut-${index}`)
+          .absolute().left(8 + duckWidth(22) - 5).top(-4)
+          .tooltip(`Option+${index} · Jump to session`));
+      }
+    }
+  }
+
+  async selectSession(index) {
+    // Refresh live rows before resolving the number: closed tabs must not be opened.
+    this.grouped(theme(), narrow());
+    const target = this.quickSessions[index - 1];
+    if (!target) {
+      return;
+    }
+
+    run("space.select", { id: target.space });
+    if (target.kind === "tab") run("tab.select", { id: target.tab });
+    else await this.agentList.openSessionTarget(target);
   }
 
   async navigateSession(direction) {
@@ -628,9 +680,9 @@ export default class Spaces extends View {
     return v_flex()
       .relative()
       .id(`space-${w.id}`)
-      .rounded(8)
-      .px(8)
-      .py(2)
+       .rounded(8)
+       .px(8)
+       .py(4)
       .flex_none()
       .justify_center()
       .on_size_change((size, cx) => {

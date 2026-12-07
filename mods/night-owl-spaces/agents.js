@@ -245,7 +245,7 @@ export class AgentList {
     const terminal = terminals().find(terminal => terminal.address === a.address);
     const threads = Math.max(0, Math.min(50, Number.parseInt(terminal?.labels?.["agent.threads"], 10) || 0));
     const helperStatus = members.reduce((top, kid) => urgency(kid.status) > urgency(top) ? kid.status : top, null);
-    return h_flex().id(`agent-${a.address}`).h(30).px(8).gap(7).rounded(8).flex_none().items_center()
+    return h_flex().id(`agent-${a.address}`).px(8).py(2).gap(7).rounded(8).flex_none().items_center()
       .when(!byPriority, el => el.ml(12))
       .when(a.focused, el => el.bg("#10293e"))
       .hover(s => s.bg(t.hover)).cursor_pointer()
@@ -258,7 +258,7 @@ export class AgentList {
       .on_click(() => run("pane.focus", { pane: a.pane }))
       .when(Boolean(pic), el => el.child(div().id(`agent-icon-${a.address}`).flex_none().child(pic)
         .when(members.length > 0 && !forced, icon => icon.on_click(toggle))))
-      .child(div().flex_1().min_w(0).truncate().font_semibold().text_size(textSize(12.5)).text_color(t.foreground).child(title))
+      .child(div().flex_1().min_w(0).ml(4).truncate().font_semibold().text_size(12).text_color(t.foreground).child(title))
       .when(threads > 0, el => el.child(h_flex().gap(2).flex_none().items_center()
         .tooltip(`${threads} running subagent${threads === 1 ? "" : "s"}`)
         .children(Array.from({ length: Math.min(threads, 2) }, () => div().flex_none().child(duckMood("stab", 14, { species }))))
@@ -332,7 +332,7 @@ export class AgentList {
       saveHelperChoices({ ...helperChoices(), [host.address]: !folded });
       cx.notify();
     };
-    return h_flex().id(`opencode-session-${scope.space}-${session.id}`).h(30).ml(12).px(8).gap(7)
+    return h_flex().id(`opencode-session-${scope.space}-${session.id}`).ml(12).px(8).py(2).gap(7)
       .rounded(8).flex_none().items_center()
       .when(host?.focused, el => el.bg("#10293e"))
       .hover(el => el.bg(t.hover)).cursor_pointer()
@@ -349,7 +349,7 @@ export class AgentList {
       })
       .child(div().flex_none().child(duckMood(mood(status, elapsed), 22, { species: speciesOf("opencode", scope.space) }))
         .when(members.length > 0 && !forced, icon => icon.on_click(toggle)))
-      .child(div().flex_1().min_w(0).truncate().font_semibold().text_size(textSize(12.5)).text_color(t.foreground).child(session.title))
+      .child(div().flex_1().min_w(0).ml(4).truncate().font_semibold().text_size(12).text_color(t.foreground).child(session.title))
       .when(session.helpers > 0, el => el.child(h_flex().gap(2).flex_none().items_center()
         .tooltip(`${session.helpers} running subagents`)
         .children(Array.from({ length: Math.min(session.helpers, 2) }, () => div().flex_none()
@@ -484,7 +484,7 @@ export class AgentList {
         const rows = memberRows(item);
         tabs.get(item.agent.tab).push(...rows);
         if (rows.length) targets.get(item.agent.tab).push({
-          kind: "terminal", pane: item.agent.pane, focused: item.agent.focused,
+          kind: "terminal", pane: item.agent.pane, focused: item.agent.focused, row: rows[0],
         });
       }
       this.navigation.set(space, targets);

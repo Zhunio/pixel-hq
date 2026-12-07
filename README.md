@@ -95,6 +95,16 @@ When available, native OpenCode API metadata supplies titles and helper counts.
 See the integration notes for metadata limits. OpenCode conversation switches
 stay in their existing terminal; this layout does not route them into new tabs.
 
+The first nine top-level sessions across spaces show a small, icy pixel-cloud
+number badge at each avatar's upper-right, without changing avatars or status symbols. Numbers follow
+sidebar space/tab order (including folded spaces), not focus or status; opening,
+closing or reordering sessions can renumber them. Helpers do not consume numbers.
+To enable Option/Alt-number jumps, map `alt-1` through `alt-9` in the
+`layout:night-owl-pixel` section of `~/.config/herdr-app/keys.json` to
+`night-owl-spaces.session-select-1` through `night-owl-spaces.session-select-9`.
+These replace any tab-selection bindings on those keys only in PIXEL HQ and
+take precedence over Option-digit character entry there. Other keys stay unchanged.
+
 ## Verify
 
 The typography baseline is a 12px terminal font: pane tags are 11px,

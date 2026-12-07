@@ -18,6 +18,10 @@ function element() {
       if (key === "bg") return color => { target.background = color; return node; };
       if (key === "pl") return value => { target.leftPadding = value; return node; };
       if (key === "text_size") return value => { target.textSize = value; return node; };
+      if (key === "absolute") return () => { target.position = "absolute"; return node; };
+      if (key === "left") return value => { target.left = value; return node; };
+      if (key === "size") return value => { target.size = value; return node; };
+      if (key === "rounded") return value => { target.radius = value; return node; };
       if (["top", "bottom", "w"].includes(key)) return value => { target[key === "w" ? "width" : key] = value; return node; };
       if (key === "on_click") return callback => { target.events.click = callback; return node; };
       if (key === "on_size_change") return callback => { target.events.size = callback; return node; };
@@ -100,13 +104,13 @@ test("session titles and duration labels stay fixed when the terminal font chang
   const fontSettings = { font_size: 12 };
   const { view, theme } = await sidebar([{ ...agent("example", "working", 1), title: "Font scale example" }], [], "priority", fontSettings);
   const flatten = values => values.flatMap(node => [node, ...flatten(node?.nodes ?? [])]);
-  for (const [fontSize, titleSize, ageSize] of [[12, 12.5, 10.5], [18, 12.5, 10.5], [8, 12.5, 10.5]]) {
+  for (const fontSize of [12, 18, 8]) {
     fontSettings.font_size = fontSize;
     const rendered = flatten(view.rows(theme, false));
     const title = rendered.find(node => node?.nodes?.includes("Font scale example"));
     assert.ok(title, JSON.stringify(rendered.filter(node => typeof node === "string")));
-    assert.equal(title.textSize, titleSize * 11 / 12);
-    assert.ok(rendered.some(node => Object.hasOwn(node ?? {}, "textSize") && node.textSize === ageSize * 11 / 12));
+    assert.equal(title.textSize, 12);
+    assert.ok(rendered.some(node => Object.hasOwn(node ?? {}, "textSize") && node.textSize === 10));
   }
 });
 
@@ -226,11 +230,11 @@ test("space directory headings stay fixed when the terminal font changes", async
   const { view } = await spacesSidebar([], [], fontSettings);
   const flatten = node => [node, ...(node?.nodes ?? []).flatMap(flatten)];
   const row = { w: { id: "space", name: "pixel-hq", tabs: [] }, i: 0 };
-  for (const [fontSize, expected] of [[12, 13], [18, 13], [8, 13]]) {
+  for (const fontSize of [12, 18, 8]) {
     fontSettings.font_size = fontSize;
     const tree = view.station(row, { foreground: "#d6deeb", dim: "#7e93a8" }, "#8fa3f0");
     const title = flatten(tree).find(node => node?.identifier === "night-owl-space-title-space");
-    assert.equal(title.textSize, expected * 11 / 12);
+    assert.equal(title.textSize, 12);
   }
 });
 
@@ -554,4 +558,77 @@ test("session navigation includes shell tabs in row order and wraps to saved con
   assert.equal(commands[0][1].id, "shell-tab");
   await view.navigateSession(-1);
   assert.deepEqual(selected, ["ses_saved"]);
+});
+
+test("numbered shortcuts sit above avatar right edges across spaces without numbering helpers", async () => {
+  const parent = agent("parent", "working", 1);
+  const other = { ...agent("other", "idle", 2), space: "other" };
+  const helper = { address: "child", parent: "parent", state: "live", status: "working", name: "Helper" };
+  const rendered = await sidebar([parent, other], [helper]);
+  const { view, host, commands } = await spacesSidebar([parent, other]);
+  const workspaces = [
+    { id: "space", name: "Home", active: true, tabs: [{ id: parent.tab, active: true }, { id: "shell", name: "Shell" }] },
+    { id: "other", name: "Other", tabs: [{ id: other.tab }] },
+  ];
+  host.spaces = () => workspaces;
+  host.layout = () => ({ id: "sidebar", size: { px: 365 } });
+  host.machines = () => [];
+  Object.assign(view, { agentList: rendered.view, machines: [], reconnecting: {}, order: [], folded: new Set(), git: {} });
+  view.grouped(rendered.theme, false);
+  const rows = [...view.preparedSessions.values()].flat();
+  const parentRow = rows.find(row => row.identifier === "agent-parent");
+  const shellRow = rows.find(row => row.identifier === "space-tab-shell");
+  const otherRow = rows.find(row => row.identifier === "agent-other");
+  assert.equal(parentRow.nodes.at(-1).nodes.at(-1).nodes[0], "1");
+  assert.equal(shellRow.nodes.at(-1).nodes.at(-1).nodes[0], "2");
+  assert.equal(otherRow.nodes.at(-1).nodes.at(-1).nodes[0], "3");
+  for (const row of [parentRow, shellRow, otherRow]) {
+    const badge = row.nodes.at(-1);
+    assert.equal(badge.position, "absolute", "badge does not consume title or duration space");
+    assert.equal(badge.left, 43, "cloud sits at the avatar's upper-right");
+    assert.equal(badge.top, -4);
+    assert.equal(badge.width, 14);
+    assert.equal(badge.nodes.length, 12, "eleven pixel-cloud rectangles and one readable digit");
+    assert.equal(badge.nodes.at(-1).textSize, 9, "digits retain the sidebar's fixed scale");
+    assert.ok(badge.nodes.some(node => node.background === "#e6f1fa"), "cloud has an icy face");
+    assert.ok(badge.nodes.some(node => node.background === "#507aa5"), "cloud retains its blue bottom shadow");
+  }
+  assert.ok(identifiers([parentRow]).includes("agent-icon-parent"), "avatar remains intact");
+  assert.equal(identifiers([rows.find(row => row.identifier === "helper-parent-child")])
+    .filter(id => id.startsWith("session-shortcut-")).length, 0);
+
+  view.foldedSpaces.add("other");
+  await view.selectSession(3);
+  assert.deepEqual(JSON.parse(JSON.stringify(commands.at(-1))), ["space.select", { id: "other" }]);
+  assert.equal(rendered.commands.at(-1)[0], "pane.focus");
+  assert.equal(rendered.commands.at(-1)[1].pane, other.pane);
+  await view.selectSession(2);
+  assert.deepEqual(JSON.parse(JSON.stringify(commands.slice(-2))), [
+    ["space.select", { id: "space" }], ["tab.select", { id: "shell" }],
+  ]);
+
+  parent.focused = true;
+  parent.status = "blocked";
+  view.grouped(rendered.theme, false);
+  assert.deepEqual(Array.from(view.quickSessions, target => target.pane ?? target.tab), [parent.pane, "shell", other.pane]);
+  workspaces[0].tabs.pop();
+  await view.selectSession(2);
+  assert.equal(rendered.commands.at(-1)[1].pane, other.pane, "closed shell is removed before resolving a shortcut");
+});
+
+test("only the first nine sessions receive number shortcuts and unused numbers do nothing", async () => {
+  const { view, host, commands } = await spacesSidebar();
+  const workspace = { id: "space", name: "Home", tabs: Array.from({ length: 10 }, (_, i) => ({ id: `shell-${i + 1}`, name: "Shell" })) };
+  host.spaces = () => [workspace];
+  host.layout = () => ({ id: "sidebar", size: { px: 365 } });
+  host.machines = () => [];
+  Object.assign(view, { machines: [], reconnecting: {}, order: [], folded: new Set(), git: {} });
+  view.agentList.rows = () => new Map();
+  view.grouped({ foreground: "#d6deeb", dim: "#7e93a8" }, false);
+  assert.equal(view.quickSessions.length, 9);
+  assert.deepEqual(Array.from(identifiers(view.preparedSessions.get("space"))).filter(id => id.startsWith("session-shortcut-")),
+    Array.from({ length: 9 }, (_, i) => `session-shortcut-${i + 1}`));
+  workspace.tabs.splice(1);
+  await view.selectSession(9);
+  assert.deepEqual(commands, []);
 });

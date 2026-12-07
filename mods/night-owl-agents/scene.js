@@ -382,7 +382,7 @@ function pixelOfficeWall(out, W, yH, A, wins) {
   // The sole outdoor-shaped wall ornament in the approved reference.
   const last = wins[wins.length - 1];
   if (last) {
-    const cloudX = last.x + last.w + 17, room = W - cloudX - 10;
+    const cloudX = last.x + last.w + 23, room = W - cloudX - 10;
     if (room >= 53 && yH >= 70) {
       const scale = Math.min(2, room / CLOUD_ART.wall.width), pixels = [];
       cloudPixels(pixels, scale, A === OFFICE_ART.day ? A.cloud : OFFICE_ART.night.cloud);
