@@ -8,7 +8,7 @@ const r = (x, y, w, h, color) => div().absolute().left(x).top(y).w(w).h(h).bg(co
 
 export function sceneryLayout(width, height, collapsed = false) {
   const nookHeight = collapsed || height < 300 ? 0
-    : Math.round(Math.min(160, width * 0.36, height * 0.30));
+    : Math.round(Math.min(190, width * 0.46, height * 0.30));
   return { width, height, nookHeight, workspaceHeight: Math.max(0, height - nookHeight) };
 }
 

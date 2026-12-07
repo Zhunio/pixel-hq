@@ -2,7 +2,7 @@
 
 `sidebar.png` shows the real, full sidebar. `desk-nook.png` shows the new
 bottom artwork and original footer. `comparison.png` places the previous
-compact desk beside the latest reference-matched composition. Captures are review artifacts,
+lower-ceiling desk beside the taller room. Captures are review artifacts,
 not images used by the renderer.
 
 ## Reference adaptation
@@ -17,8 +17,9 @@ equally thick black underframe and four substantial black legs are distinct laye
 The front pair is seven points wide and the rear pair six points wide. A raised masonry
 plinth behind the table hides the seated lower body and contrasts with its legs.
 These positions and colors are protected by behavioral geometry tests.
-The composition uses one scale for both axes. The shorter nook releases space
-back to navigation instead of stretching the artwork or widening the furniture.
+The composition uses one scale for both axes. At 365px the room is now 168px
+high instead of 131px: the extra space is ceiling masonry above the scene,
+not vertical or horizontal stretching of the furniture and character.
 
 The composition is implemented with native rectangles and merged letter runs.
 Silhouettes, leaf shapes and lighting are deliberately simpler than the
@@ -35,19 +36,20 @@ The neon outline stays steady. Only laptop glow and mug steam animate.
 
 ## Validation
 
-99 JavaScript tests pass. The replacement tests remove obsolete
+100 JavaScript tests pass. The replacement tests remove obsolete
 train, tunnel, arch and platform checks in favor of desk composition, floor,
-responsive geometry, fixed aspect ratio, table-depth and element-budget checks.
+responsive geometry, fixed aspect ratio, table-depth, added-ceiling and element-budget checks.
 
 Herdr's Spaces mod check passes. Actual captures were inspected at 300px,
 365px and 480px, plus the collapsed 44px rail. The nook stays above the footer
 and outside navigation scrolling, and hides when collapsed. The installed
 layout was restored byte-for-byte after these checks. Callback behavior is
-covered by tests; no desktop pointer automation was performed.
+covered by tests; no desktop pointer automation was performed. The taller ceiling
+was additionally checked in the live 365px view.
 
-At 365px the nook uses 445 native elements and two opacity loops, compared
+At 365px the nook uses 467 native elements and two opacity loops, compared
 with the previous station's 895 elements and four loops. Counts range from
-396 elements at 220px to 499 at 480px; a 500-element budget is enforced.
+403 elements at 220px to 528 at 480px; a 550-element budget is enforced.
 These counts are not an FPS or CPU benchmark.
 
 Herdr still reports its existing reload warning about stranded asynchronous

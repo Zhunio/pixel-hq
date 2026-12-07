@@ -169,6 +169,20 @@ test("the wooden apron sits over a black underframe and legs against a raised ma
   assert.notEqual(opaqueColorAt(tree, 72, 126), "#040b15", "base stays distinct from the legs");
 });
 
+test("a taller ceiling adds wall above the scene without stretching the person or furniture", async () => {
+  const { deskNook, sceneryLayout } = await scenery();
+  assert.equal(sceneryLayout(365, 700).nookHeight, 168);
+  const short = nodes(deskNook(365, 132)), tallTree = deskNook(365, 168), tall = nodes(tallTree);
+  for (const id of ["nook-character-face", "nook-laptop", "nook-desk", "nook-desk-underframe",
+    "nook-desk-leg-left", "nook-desk-leg-right", "nook-plant"]) {
+    const before = short.find(node => node.style.id === id).style;
+    const after = tall.find(node => node.style.id === id).style;
+    assert.deepEqual([after.left, after.w, after.h], [before.left, before.w, before.h], id);
+    assert.equal(after.top - before.top, 36, `${id}: extra height is wall above, not stretched pixels`);
+  }
+  assert.equal(opaqueColorAt(tallTree, 180, 20), "#071b31", "new ceiling area is masonry, not stretched furniture");
+});
+
 test("the continuous architectural wall covers the full width without intercepting navigation", async () => {
   const { workspaceArchitecture } = await scenery();
   for (const width of [220, 365, 480]) {
@@ -194,9 +208,9 @@ test("the continuous architectural wall covers the full width without intercepti
   }
 });
 
-test("the native desk nook scales with fewer than 500 elements and just two small opacity loops", async t => {
+test("the native desk nook scales with fewer than 550 elements and just two small opacity loops", async t => {
   const { deskNook } = await scenery();
-  for (const [width, height] of [[220, 79], [300, 108], [365, 131], [480, 160]]) {
+  for (const [width, height] of [[220, 101], [300, 138], [365, 168], [480, 190]]) {
     const tree = deskNook(width, height), rendered = nodes(tree);
     assert.equal(tree.style.overflow_hidden, true);
     assert.equal(tree.style.flex_none, true, "nook cannot shrink or scroll away with rows");
@@ -205,7 +219,7 @@ test("the native desk nook scales with fewer than 500 elements and just two smal
     const animated = rendered.filter(node => node.motion.length);
     assert.deepEqual(animated.map(node => node.style.id), ["nook-laptop-glow", "nook-steam"]);
     assert.ok(animated.every(node => node.motion.every(motion => motion.property === "opacity" && motion.period >= 5000)));
-    assert.ok(rendered.length < 500, "less than the old station's 895 native elements");
+    assert.ok(rendered.length < 550, "extra ceiling masonry stays bounded below the old station's 895 elements");
     for (const node of rendered) {
       assert.ok(!Object.keys(node.style).some(key => key.startsWith("on_")));
       for (const field of ["w", "h"]) {
