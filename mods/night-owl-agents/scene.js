@@ -78,14 +78,16 @@ function ledWall(x, w, base, isMusicPlaying = false, load = 0) {
     // Editable furniture only; monitor geometry and all monitor drawing below
     // are protected. The four-pixel top uses the existing deskY and footprint.
     r(mx - 5, deskY + 4, mw + 10, base - deskY - 4, "#e6954510"),
-    r(mx - 5, deskY, mw + 10, 4, "#caa9a4").id("office-desk-top"), r(mx - 5, deskY, mw + 10, 1, "#fff0cf"),
-    r(mx - 5, deskY + 1, mw + 10, 1, "#efd6bd"), r(mx - 5, deskY + 3, mw + 10, 1, "#a9849e"),
+    r(mx - 5, deskY, mw + 10, 4, "#ba7d50").id("office-desk-top"), r(mx - 5, deskY, mw + 10, 1, "#f4ce93"),
+    r(mx - 5, deskY + 1, mw + 10, 1, "#d6a16a"), r(mx - 5, deskY + 3, mw + 10, 1, "#754960"),
     r(mx - 3, deskY + 4, 4, base - deskY - 4, "#282640"), r(mx - 3, deskY + 4, 1, base - deskY - 4, "#9e7b8b"),
     r(mx - 4, base - 1, 7, 1, "#1d2038"), r(mx + 2, deskY + 5, mw - 3, 2, "#161c34"),
     r(mx + mw - 17, deskY + 4, 19, base - deskY - 4, "#25263e"),
-    r(mx + mw - 16, deskY + 5, 17, 5, "#9ca4be").id("office-desk-drawer-0"), r(mx + mw - 16, deskY + 5, 17, 1, "#d0cbdc"),
-    r(mx + mw - 16, deskY + 11, 17, 5, "#8994ae").id("office-desk-drawer-1"), r(mx + mw - 16, deskY + 11, 17, 1, "#c0c1d3"),
+    r(mx + mw - 16, deskY + 5, 17, 5, "#7887a6").id("office-desk-drawer-0"), r(mx + mw - 16, deskY + 5, 17, 1, "#bdc0cd"),
+    r(mx + mw - 16, deskY + 11, 17, 5, "#657592").id("office-desk-drawer-1"), r(mx + mw - 16, deskY + 11, 17, 1, "#a5afc4"),
     r(mx + mw - 10, deskY + 7, 6, 1, "#272e45"), r(mx + mw - 10, deskY + 13, 6, 1, "#272e45"),
+    r(mx + mw - 10, deskY + 8, 6, 1, "#b6b1a2"), r(mx + mw - 10, deskY + 14, 6, 1, "#929dad"),
+    r(mx + mw, deskY + 6, 1, 9, "#3e4b69"),
     r(mx, deskY + 4, Math.max(1, mw - 20), 1, "#ffc06c88"), r(mx - 5, base - 2, mw + 10, 2, "#f5a45812"),
     // the monitor: bezel with a light top edge, a neck and a foot
     r(mx - 3, my - 6, mw + 6, 2, "#ecc48d").loop("opacity", { from: 0.2, to: 1, period: 2600, easing: "ease-in-out" }), r(mx - 3, my - 6, mw + 6, 2, "#7fdbca").loop("opacity", { from: 1, to: 0.2, period: 2600, easing: "ease-in-out" }),
@@ -96,11 +98,14 @@ function ledWall(x, w, base, isMusicPlaying = false, load = 0) {
     // status bar
     r(mx, my + mh - 4, mw, 4, "#1d2250"), r(mx + 2, my + mh - 3, 8, 2, "#82aaff"), flick(r(mx + 12, my + mh - 3, 6, 2, "#addb67"), 0.3, 800), r(mx + mw - 9, my + mh - 3, 6, 2, "#ffeb95"),
     // keyboard, mouse, mug with steam
-    r(mx + 3, deskY - 3, Math.min(mw - 16, 26), 3, "#222740"),
+    r(mx + 2, deskY - 4, Math.min(mw - 14, 28), 4, "#101a30"),
+    r(mx + 3, deskY - 3, Math.min(mw - 16, 26), 3, "#38415b"),
     r(mx + 3, deskY - 1, Math.min(mw - 16, 26), 1, "#b2a6bd"),
-    r(mx + mw - 12, deskY - 2, 4, 2, "#39405c"), r(mx + mw - 11, deskY - 2, 1, 1, "#b2adc0"),
+    r(mx + mw - 13, deskY - 3, 6, 3, "#15273e"),
+    r(mx + mw - 12, deskY - 2, 4, 2, "#65728a"), r(mx + mw - 11, deskY - 2, 1, 1, "#c6c8cc"),
     r(mx + mw - 6, deskY - 5, 5, 5, "#eee5db"), r(mx + mw - 1, deskY - 4, 2, 3, "#eee5db"),
-    r(mx + mw - 5, deskY - 5, 3, 1, "#6b4430"), r(mx + mw - 4, deskY - 3, 1, 2, "#ee914e"),
+    r(mx + mw - 5, deskY - 5, 3, 1, "#6b4430"), r(mx + mw - 6, deskY - 4, 1, 4, "#b5a4a0"),
+    r(mx + mw - 4, deskY - 3, 1, 2, "#ee914e"),
     r(mx + mw - 5, deskY - 2, 3, 1, "#ee914e"),
     r(mx + mw - 5, deskY - 9, 1, 3, "#d6deeb").loop("opacity", { from: 0, to: 0.7, period: 1600, easing: "ease-in-out" }), r(mx + mw - 3, deskY - 11, 1, 3, "#d6deeb").loop("opacity", { from: 0.6, to: 0, period: 1900, easing: "ease-in-out" }));
   for (let key = 0; key < Math.min(8, Math.floor((mw - 16) / 3)); key++) {
@@ -431,8 +436,19 @@ function cloudPixels(out, x, y, scale, colors, shape = "wall", rim) {
 
 function pixelOfficeWall(out, W, yH, A, wins) {
   // Interior architecture never changes palette with the time of day.
-  out.push(r(0, 0, W, yH, "#011627"), r(7, 5, W - 14, yH - 12, "#071e36"),
+  out.push(r(0, 0, W, yH, "#011627"), r(7, 5, W - 14, yH - 12, "#071e36"));
+  // Broad nested bands read as soft reflected light, without a per-pixel gradient.
+  for (const [inset, color] of [[12, "#082039"], [24, "#09223d"], [40, "#0a2440"], [60, "#0b2643"]]) {
+    const width = W - inset * 2;
+    if (width > 0) {
+      out.push(r(inset, 7, width, Math.max(1, yH - 20), color)
+        .id(`office-wall-shade-${inset}`));
+    }
+  }
+  out.push(
     r(0, 0, W, 3, "#18294e"), r(8, 3, W - 16, 1, "#243761"),
+    r(7, 5, W - 14, 1, "#162d4d"), r(7, 6, W - 14, 2, "#04172d"),
+    r(8, 8, 1, yH - 20, "#102943"), r(W - 9, 8, 1, yH - 20, "#041426"),
     r(0, yH - 7, W, 7, "#0b1630"), r(0, yH - 7, W, 1, "#344571"),
     r(0, yH - 5, W, 1, "#1d2d56"));
 
@@ -461,6 +477,26 @@ function pixelOfficeWall(out, W, yH, A, wins) {
         .w(Math.round(CLOUD_ART.wall.width * scale)).h(Math.round(CLOUD_ART.wall.height * scale)).children(pixels));
     }
   }
+}
+
+function pixelOfficeFloor(out, W, yH, layout) {
+  // Keep the approved furniture baseline. The floor occupies the existing
+  // shallow strip beneath it, rather than pushing the workstation upward.
+  const y = layout.base;
+  const pixels = [
+    r(0, y, W, yH - y, "#09172d"),
+    r(0, y, W, 1, "#304365"),
+    r(0, y + 1, W, 1, "#172c4a"),
+    r(0, y + 2, W, 2, "#0d2038"),
+    r(0, y + 4, W, 1, "#182740"),
+    r(0, yH - 1, W, 1, "#071425"),
+    r(Math.round(W * 0.12), y + 2, Math.round(W * 0.44), 1, "#5276b323"),
+    r(Math.round(W * 0.38), y + 3, Math.round(W * 0.33), 1, "#946bcc1c"),
+    r(6, y, 32, 2, "#020c1eaa"),
+    r(layout.cooler.x - 2, y, 24, 2, "#020c1eaa"),
+    r(layout.rackX - 2, y, layout.rackW + 4, 2, "#020c1eaa"),
+  ];
+  out.push(div().id("office-floor").absolute().left(0).top(0).w(W).h(yH).children(pixels));
 }
 
 function pixelOfficeSky(out, wn, A, phase, index) {
@@ -505,6 +541,10 @@ function pixelOfficeSky(out, wn, A, phase, index) {
       const height = Math.round(h * rise);
       const y = h - height;
       out.push(r(x, y, width, height, layer ? A.middle : A.far));
+      if (layer && width >= 6) {
+        out.push(r(x + width - 2, y + 2, 2, Math.max(1, height - 2), A.side + "55"),
+          r(x + 1, y - 2, Math.max(2, width - 3), 2, A.middle));
+      }
       if (spire) {
         out.push(r(x + Math.floor(width / 2), y - 5, 1, 5, layer ? A.middle : A.far));
       }
@@ -584,6 +624,14 @@ function pixelOfficeBuilding(out, building, A, phase, space, blockedColor, index
   } else if (building.roof === "crown") {
     pixels.push(r(2, top - 3, Math.max(1, w - 4), 2, A.edge),
       r(mid, 0, 1, 2, A.side), r(0, top - 1, w, 1, A.roof));
+  }
+  if (building.roof === "flat" || building.roof === "terrace") {
+    pixels.push(r(Math.max(1, w - 6), top - 5, Math.min(4, w - 2), 3, A.side),
+      r(Math.max(1, w - 6), top - 5, Math.min(4, w - 2), 1, A.edge));
+  }
+  if (w >= 12) {
+    pixels.push(r(w - 3, top + 1, 1, h - top - 1, A.edge + "66"),
+      r(w - 2, top + 1, 2, h - top - 1, A.side));
   }
   // Reserve masonry first. Small sidebars lose bays before they lose the gaps.
   const columns = Math.min(building.windowColumns, Math.max(1, Math.floor((w - 4) / 4)));
@@ -675,6 +723,7 @@ export function scene(W, H, opts = {}) {
 
   const A = OFFICE_ART[ph.name];
   pixelOfficeWall(L,W,yH,A,wins);
+  pixelOfficeFloor(L,W,yH,Lo);
 
   // Each opening owns its complete outdoor layer, clipped natively before
   // the frame pass. No cloud, skyline, reflection or celestial body can leak.
@@ -751,7 +800,7 @@ export function scene(W, H, opts = {}) {
   // The tech corner, with the office's load on the rack.
   L.push(...ledWall(Lo.rackX, Lo.rackW, base, Boolean(opts.music), Math.max(0, opts.load ?? 0)));
 
-  // Leave the floor transparent so desks sit on the sidebar background.
+  // The remainder of the legacy scene coordinate space stays transparent.
 
   return div().absolute().left(0).top(0).w(W).h(H).overflow_hidden().children(L);
 }

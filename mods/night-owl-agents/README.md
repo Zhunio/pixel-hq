@@ -17,6 +17,10 @@ Comparison layout: `layouts/pixel-hq-night-owl.json` (unchanged).
   `agent.jobs_long`, and real child-terminal reporting contract, for all agents.
 - `main.js`: office illustration only, above the unified Spaces tree.
 
+The approved panorama keeps its sky, frame and local-time celestial path.
+Layered navy wall shading, a shallow reflected-light floor and warm timber
+desk finishes add depth without moving the protected workstation components.
+
 The layout uses `night-owl-pane` pixel headers, with default Herdr menus and notifications.
 `night-owl-pixel-tabs` preserves default Herdr tab behavior with bordered,
 rounded tabs and a blue active-tab fill.

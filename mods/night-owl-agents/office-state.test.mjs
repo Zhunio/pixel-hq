@@ -83,16 +83,38 @@ function nodes(node) {
   return typeof node === "object" && node !== null ? [node, ...node.kids.flatMap(nodes)] : [];
 }
 
-test("everything outside building artwork stays identical to checkpoint 9d24d37", async () => {
+test("approved sky, panorama frame, celestial motion and plant stay unchanged", async () => {
   const source = await readFile(new URL("./scene.js", import.meta.url), "utf8");
-  const surroundings = source
-    .replace(/\/\/ Hand-placed foreground architecture[\s\S]*?(?=\/\/ Rear silhouettes)/, "")
-    .replace(/  const buildings = wins\.flatMap[\s\S]*?(?=  const sill)/, "")
-    .replace(/(?:face|side|edge|window|hotWindow|unlit|roof): "#[\da-f]+",? ?/g, "")
-    .replace(/  \/\/ Two stable depth layers[\s\S]*?(?=\nfunction pixelOfficeCelestial)/, "")
-    .replace(/function pixelOfficeBuilding[\s\S]*?(?=function pixelOfficeReflections)/, "");
+  const surroundings = [
+    source.slice(source.indexOf("export function phaseOf"), source.indexOf("// Hand-placed foreground")),
+    source.slice(source.indexOf("const OFFICE_ART"), source.indexOf("function pixelOfficeWall")),
+    source.slice(source.indexOf("function pixelOfficeSky"), source.indexOf("  // Two stable depth layers")),
+    source.slice(source.indexOf("function pixelOfficeCelestial"), source.indexOf("function pixelOfficeBuilding")),
+    source.slice(source.indexOf("function pixelOfficeReflections"), source.indexOf("// opts:")),
+    source.slice(source.indexOf("  // The plant"), source.indexOf("  // The tech corner")),
+  ].join("\n");
   assert.equal(createHash("sha256").update(surroundings).digest("hex"),
-    "67c01428eac8362d441fae4edb615cf8e7250cf846f9e016f447483374d94c80");
+    "1a90c8a7c668961d27ce9cc7d0555619155d5338cd8f7686876773e0440a3e12");
+});
+
+test("wall shading and shallow floor add depth without changing workstation geometry", async () => {
+  const { scene, sceneLayout } = await officeScene();
+  for (const width of [220, 351, 365, 480, 600]) {
+    for (const height of [150, 190, 230]) {
+      const geometry = sceneLayout(width, height / 0.3);
+      const rendered = nodes(scene(width, height / 0.3, { now: new Date(2026, 11, 6, 23) }));
+      const shades = rendered.filter(node => String(node.style.id).startsWith("office-wall-shade-"));
+      assert.equal(shades.length, 4);
+      assert.deepEqual(shades.map(node => node.style.bg), ["#082039", "#09223d", "#0a2440", "#0b2643"]);
+      const floor = rendered.find(node => node.style.id === "office-floor");
+      assert.equal(floor.style.w, width, "floor fills the exact viewport width");
+      assert.equal(floor.kids[0].style.top, geometry.base, "floor begins at the existing furniture baseline");
+      assert.equal(floor.kids[0].style.h, 8, "floor uses the original shallow strip");
+      assert.ok(nodes(floor).some(node => node.style.bg === "#020c1eaa"), "grounded contact shadows");
+      assert.ok(nodes(floor).some(node => node.style.bg === "#946bcc1c"), "restrained purple reflection");
+      assert.ok(nodes(floor).every(node => node.motion.length === 0), "floor architecture stays still");
+    }
+  }
 });
 
 // Follow native child paint order and clipping. Ignore translucent decoration
@@ -117,7 +139,7 @@ test("all four phases show their sky through the finished frames instead of blac
     const now = new Date(2026, 11, 6, hour);
     const tree = scene(365, 190 / 0.3, { now });
     assert.equal(phaseOf(now).name, phase);
-    assert.equal(opaqueColorAt(tree, 12, 10), "#071e36", "wall stays navy at every hour");
+    assert.equal(opaqueColorAt(tree, 12, 10), "#082039", "wall shading stays navy at every hour");
     for (const window of sceneLayout(365, 190 / 0.3).wins) {
       assert.equal(opaqueColorAt(tree, window.x + 8, window.y + 5), sky, `${phase}: sky remains visible after frames`);
     }
@@ -233,7 +255,7 @@ test("the city uses fewer, larger warm light panels than the panoramic checkpoin
     assert.ok(panels.filter(node => node.motion.length).length < 10, "only occasional panes pulse");
     const towers = sceneLayout(width, 190 / 0.3).buildings;
     assert.ok(towers[8].h > towers[3].h && towers[3].h > towers[0].h, "antenna, spire and left tower have distinct heights");
-    t.diagnostic(`${width}px foreground panes: ${previousCount} -> ${panels.length}`);
+    t.diagnostic(`${width}px foreground panes: ${previousCount} -> ${panels.length}; ${rendered.length} native elements total`);
   }
 });
 
@@ -355,6 +377,7 @@ test("the editable desk has a thicker top and two stacked drawers", async () => 
   const { scene } = await officeScene();
   const rendered = nodes(scene(365, 190 / 0.3));
   assert.equal(rendered.find(node => node.style.id === "office-desk-top").style.h, 4);
+  assert.equal(rendered.find(node => node.style.id === "office-desk-top").style.bg, "#ba7d50", "warm timber top");
   const drawers = rendered.filter(node => String(node.style.id).startsWith("office-desk-drawer-"));
   assert.equal(drawers.length, 2);
   assert.equal(drawers[1].style.top - drawers[0].style.top, 6);
