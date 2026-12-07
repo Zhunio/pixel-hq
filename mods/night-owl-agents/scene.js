@@ -189,7 +189,8 @@ const OFFICE_ART = {
       "#d57d99", "#dd8996", "#e59593", "#eda190", "#f5ad8d", "#f8b68d", "#fabf8d", "#fcc88d", "#ffd18d"],
     far: "#79577f", middle: "#4c4574", face: "#35345e", side: "#242849", edge: "#65517c",
     window: "#f3bd78", unlit: "#58537f", roof: "#91708e",
-    cloud: ["#242455", "#35316a", "#4e3a7b", "#765491", "#a96b9e", "#ed9b9e"],
+    cloud: ["#292460", "#33276a", "#3d2c77", "#4a3585", "#563e94", "#644ba2", "#7057ae", "#8365bd"],
+    cloudRim: "#eda6a2",
     glass: "#e1bbff",
   },
   day: {
@@ -198,7 +199,8 @@ const OFFICE_ART = {
       "#86c8ec", "#8ccced", "#93d0ee", "#9ad4ef", "#a0d8f0", "#a6daf0", "#abdcf1", "#b0ddf2", "#b6dff2"],
     far: "#6e9ecb", middle: "#4879ad", face: "#2d5584", side: "#203c65", edge: "#5683b5",
     window: "#91c8ea", unlit: "#3b71a2", roof: "#72a4cf",
-    cloud: ["#355993", "#4576b0", "#679acf", "#8dbde3", "#c1e3f6", "#e4f7ff"],
+    cloud: ["#1c326b", "#203c80", "#274992", "#2e5aa9", "#3b73bf", "#4b8bd2", "#65a8e6", "#84c9f5"],
+    windowCloud: ["#285d9e", "#326eaf", "#3e82c2", "#4995d5", "#58a6e4", "#6db9ee", "#a2d9f5", "#e0f5ff"],
     glass: "#c5eaff",
   },
   dusk: {
@@ -207,7 +209,8 @@ const OFFICE_ART = {
       "#bd6382", "#c76c83", "#d27684", "#dc7f86", "#e68887", "#ea9186", "#ee9a84", "#f1a483", "#f5ad82"],
     far: "#70496c", middle: "#45365d", face: "#302b50", side: "#20223f", edge: "#59416c",
     window: "#ffd184", unlit: "#51426a", roof: "#85607d",
-    cloud: ["#20204b", "#302659", "#483469", "#69477e", "#9b608b", "#da909a"],
+    cloud: ["#242052", "#2b225e", "#35276a", "#422e79", "#503686", "#5f4195", "#704fa4", "#825fb3"],
+    cloudRim: "#dc939d",
     glass: "#c9a3ee",
   },
   night: {
@@ -216,45 +219,103 @@ const OFFICE_ART = {
       "#25416f", "#274372", "#2a4674", "#2c4876", "#2e4a79", "#304d7b", "#31507d", "#32537f", "#345681"],
     far: "#2c416d", middle: "#21345d", face: "#1b294e", side: "#111d3b", edge: "#334875",
     window: "#f0d57e", unlit: "#2b3e68", roof: "#4a5c89",
-    cloud: ["#15234c", "#203361", "#2d477b", "#3d5b94", "#5879af", "#7d9bc6"],
+    cloud: ["#182b5b", "#20376f", "#29427f", "#334e8d", "#3f5e9b", "#4d71aa", "#5b83b9", "#7098cb"],
+    windowCloud: ["#142345", "#192b4d", "#1c3158", "#203a64", "#254270", "#284877", "#2c4e80", "#42689b"],
     glass: "#98b7ed",
   },
 };
 
-// Contours and six quantized light levels traced from the approved wall cloud.
-// "." is transparent. The same fixed sculpture receives each phase's palette.
-const CLOUD_PIXELS = [
-  ".....................................................",
-  "...............................544320................",
-  ".............................354333221...............",
-  "............................35432222211..............",
-  "...........................2543222221110.............",
-  "..........................054422221111110............",
-  "..........................354322211111100............",
-  "..........................443222111110000..121.......",
-  "..........................433222111100000022111......",
-  "..........................43222111100000012110100....",
-  "...................0100...24442221000000021100010....",
-  "..................355321.2555532211111112210000000...",
-  ".................154332244332222111112221100000000...",
-  ".................5433313532222211112322100000000000..",
-  "................453322253221111111232110000000000000.",
-  "...........2210.443322432211111111211100000000000000.",
-  ".........0544342333323332211111112110000000000000000.",
-  ".........532332443322222211111002100000000000000000..",
-  "......224333221234222211111110000000000000000000000..",
-  "...00154322221111222111100110000000000000000000000...",
-  ".024442222211100111110000000000000000000000000000....",
-  "...000000000000000000000000000000000000000...........",
-  "............0.0000.......00000000000.................",
-];
+// Three distinct traces from the approved artwork, not scaled copies of one
+// icon. "." is transparent; 0..7 preserve the shadow/body/rim separation.
+const CLOUD_SHAPES = {
+  wall: [
+    "................................................................",
+    ".....................................5666544....................",
+    "...................................37776666542..................",
+    "..................................6777765555432.................",
+    ".................................677765555554332................",
+    "................................37776555555444332...............",
+    "................................77775555544443333...............",
+    "...............................3777655544443332220...32.........",
+    "...............................3777665444433322220.465440.......",
+    "...............................377666544433222222245444330......",
+    "...............................3776654443332222223554322232.....",
+    "......................1577660..47777765543344443355422222330....",
+    "......................777666547777776654444444456532212232210...",
+    "....................07776665677666665544444556654332211111111...",
+    "...................0777666557766555555444466644332222111111110..",
+    "...................3776665577665544444444565333322111111111111..",
+    "............37774403766665676654444444446643332111111111111111..",
+    "...........576666777666656666654444443464332211111111111111111..",
+    "..........6766666677766666555554444332333222111111111222122120..",
+    ".......465766765545677665544444344322221111111111111222222121...",
+    "...344577666665444445555444332233322222111111111111111222220....",
+    ".067777665555544433333333332222222222222111111113210000000......",
+    "....0000011222222222220000000022222221111110000011..............",
+    "..............................000000000.........................",
+  ],
+  bank: [
+    "........................................",
+    "..........6666..........................",
+    ".......677777776........................",
+    ".....667776777777.......................",
+    "666666666667777777......................",
+    "3666666677777767776.....................",
+    "36666666677777777776....................",
+    "36666666677776667776....................",
+    "366666666666666677776...................",
+    "366666666666666677775...................",
+    "366666666666777777775...777.............",
+    "3666666666666667777756.77777............",
+    "366666666666666677777776777777..........",
+    "3666666666666666677676666677777.........",
+    "36666666666666666776666667777777........",
+    "366666666666666666776666667777777.......",
+    "3666666666666666666766666666777777......",
+    "36666666666666666666666666666667777.....",
+    "3665555666666666666666666666666667777...",
+    "36655555555666666666666666666666667777..",
+    "3665555555566666666666666666666666777777",
+    "3655555555555555666666666666666666665555",
+    "2555555555555555555556666666666655555555",
+    "2555555555555555555555555555555555555555",
+    "2555555555555555555555555555555555555555",
+    "2555555555555555555555555555555555555555",
+    "2555555555555555555555555555555555555555",
+    "........................................",
+  ],
+  wisp: [
+    ".......................................7",
+    ".....................................777",
+    "...................................77777",
+    ".................................7766666",
+    "...............................777666666",
+    ".............................67776666677",
+    "...........................6667766677777",
+    ".........................775677666677677",
+    "......................677776677767776666",
+    "....................77777777777677776666",
+    ".................77777777776677777666666",
+    "...............7777777777666677666666666",
+    "............7777666666666666666666666666",
+    ".........6665555555566666666666666666666",
+    ".....66665555555555555555556666666666666",
+    "..66666665555555555555555555566666666666",
+    "6656666665555555555555555555555555555555",
+    "0056666666655555555555555555555555555555",
+    "0056666566656655555555555555555555555555",
+    "0056666666666555555555555555555555555555",
+    "0056666666665555555555555555555555555555",
+    "........................................",
+  ],
+};
 
 // Compile the trace once. Coalesce vertically adjacent, identical runs as well
 // as horizontal pixels, keeping the native rectangle count and render work low.
-const CLOUD_RECTS = (() => {
-  const rects = [];
+const CLOUD_ART = Object.fromEntries(Object.entries(CLOUD_SHAPES).map(([name, rows]) => {
+  const rects = [], rimRects = [];
   let previous = new Map();
-  for (const [row, pixels] of CLOUD_PIXELS.entries()) {
+  for (const [row, pixels] of rows.entries()) {
     const current = new Map();
     for (let start = 0; start < pixels.length;) {
       let end = start + 1;
@@ -272,14 +333,38 @@ const CLOUD_RECTS = (() => {
       }
       start = end;
     }
+    // Warm light belongs to the thin upper/left contour, not the whole face.
+    for (let column = 0; column < pixels.length; column++) {
+      if (pixels[column] === "." || Number(pixels[column]) < 4) continue;
+      const leftEdge = column === 0 || pixels[column - 1] === ".";
+      const topEdge = column < pixels.length * 0.67 && (row === 0 || rows[row - 1][column] === ".");
+      if (leftEdge || topEdge) rimRects.push([column, row, 1, 1, 8]);
+    }
     previous = current;
   }
-  return rects;
-})();
+  return [name, { rects, rimRects, width: Math.max(...rows.map(row => row.length)), height: rows.length }];
+}));
 
-function cloudPixels(out, x, y, scale, colors) {
-  for (const [left, top, width, height, color] of CLOUD_RECTS) {
-    out.push(r(x + left * scale, y + top * scale, width * scale, height * scale, colors[color]));
+function cloudPixels(out, x, y, scale, colors, shape = "wall", rim) {
+  // Fit the reference proportions without fractional-pixel edges or the old
+  // integer-scale size jumps. Each traced boundary snaps to the native grid.
+  const palette = rim ? [...colors, rim] : colors;
+  const rects = rim ? [...CLOUD_ART[shape].rects, ...CLOUD_ART[shape].rimRects] : CLOUD_ART[shape].rects;
+  for (const [left, top, width, height, color] of rects) {
+    const l = Math.round(left * scale), t = Math.round(top * scale);
+    const w = Math.round((left + width) * scale) - l, h = Math.round((top + height) * scale) - t;
+    if (w <= 0 || h <= 0) continue;
+    if (shape !== "wall" && top + height > CLOUD_ART[shape].height - 6) {
+      // Let the bank dissolve into the sky, rather than ending as a flat slab.
+      for (let row = top; row < top + height; row++) {
+        const fade = Math.min(1, (CLOUD_ART[shape].height - 1 - row) / 5);
+        const alpha = Math.round(fade * 255).toString(16).padStart(2, "0");
+        const y0 = Math.round(row * scale), y1 = Math.round((row + 1) * scale);
+        if (y1 > y0) out.push(r(x + l, y + y0, w, y1 - y0, palette[color] + alpha));
+      }
+    } else {
+      out.push(r(x + l, y + t, w, h, palette[color]));
+    }
   }
 }
 
@@ -309,8 +394,10 @@ function pixelOfficeWall(out, W, yH, A, wins) {
   if (last) {
     const cloudX = last.x + last.w + 17, room = W - cloudX - 10;
     if (room >= 53 && yH >= 70) {
-      const scale = Math.max(1, Math.floor(room / 53));
-      cloudPixels(out, cloudX, Math.max(10, Math.round(yH * 0.10)), scale, A.cloud);
+      const scale = Math.min(2, room / CLOUD_ART.wall.width), pixels = [];
+      cloudPixels(pixels, 0, 0, scale, A.cloud, "wall", A.cloudRim);
+      out.push(div().id("office-wall-cloud").absolute().left(cloudX).top(Math.max(10, Math.round(yH * 0.10)))
+        .w(Math.round(CLOUD_ART.wall.width * scale)).h(Math.round(CLOUD_ART.wall.height * scale)).children(pixels));
     }
   }
 }
@@ -327,11 +414,16 @@ function pixelOfficeSky(out, wn, A, phase, index) {
 
   // Sculpted cloud banks remain visible while drifting only a few pixels.
   // Animate a normally positioned child: native motion values are not zoom-scaled.
-  for (const [bank, left, top] of [[0, -19, h * 0.22], [1, w * 0.52, h * 0.30]]) {
-    const pixels = [], scale = Math.max(1, Math.floor(w / 90));
-    cloudPixels(pixels, 0, 0, scale, A.cloud);
-    out.push(div().id(`office-cloud-${index}-${bank}`).absolute().left(Math.floor(left)).top(Math.floor(top)).w(53 * scale + 7).h(23 * scale)
-      .child(div().id(`office-cloud-motion-${index}-${bank}`).absolute().left(0).top(0).w(53 * scale).h(23 * scale).children(pixels)
+  for (const [bank, shape, left, top] of [
+    [0, "bank", -w * (index ? 0.25 : 0.10), h * (index ? 0.19 : 0.12)],
+    [1, "wisp", w * 0.55, h * 0.25],
+  ]) {
+    const pixels = [], scale = w * 0.68 / CLOUD_ART[shape].width;
+    const width = Math.round(CLOUD_ART[shape].width * scale), height = Math.round(CLOUD_ART[shape].height * scale);
+    cloudPixels(pixels, 0, 0, scale, A.windowCloud ?? A.cloud, shape, A.cloudRim);
+    out.push(div().id(`office-cloud-${index}-${bank}`).absolute().left(Math.floor(left)).top(Math.floor(top)).w(width + 7).h(height)
+      .opacity(phase.name === "dawn" || phase.name === "dusk" ? 0.38 : 1)
+      .child(div().id(`office-cloud-motion-${index}-${bank}`).absolute().left(0).top(0).w(width).h(height).children(pixels)
         .loop("left", { from: 0, to: 6, period: 39000 + index * 11000 + bank * 17000, easing: "ease-in-out" })));
   }
 
@@ -340,7 +432,7 @@ function pixelOfficeSky(out, wn, A, phase, index) {
     for (let step = 0; step < 14; step++) {
       const x = Math.floor(w * 0.10 + step * w * 0.055);
       const y = Math.floor(h * 0.36 + Math.sin(step * 0.30 + index) * h * 0.07);
-      out.push(r(x, y, 3, 1, A.cloud[5] + "99"), r(x, y + 1, 4, 2, A.cloud[3] + "66"));
+      out.push(r(x, y, 3, 1, A.cloudRim + "99"), r(x, y + 1, 4, 2, A.cloud[3] + "66"));
     }
   }
 

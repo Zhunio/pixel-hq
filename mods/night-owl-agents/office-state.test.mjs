@@ -154,6 +154,32 @@ test("building beacons retain theme colors and glass uses restrained native anim
   assert.doesNotMatch(source, /setInterval|setTimeout|requestAnimationFrame|<canvas/i);
 });
 
+test("clouds have a broad shaded wall sculpture and distinct window banks, not repeated pointed icons", async () => {
+  const { scene } = await officeScene();
+  const rendered = nodes(scene(365, 190 / 0.3, { now: new Date(2026, 11, 6, 12) }));
+  const wall = rendered.find(node => node.style.id === "office-wall-cloud");
+  const bank = rendered.find(node => node.style.id === "office-cloud-motion-0-0");
+  const wisp = rendered.find(node => node.style.id === "office-cloud-motion-0-1");
+  assert.ok(wall.style.w / wall.style.h > 2.5, "wall cloud retains the reference's wide, low silhouette");
+  assert.ok(bank.style.w / bank.style.h < 1.6, "left window bank has tall rounded lobes");
+  assert.ok(wisp.style.w / wisp.style.h > 1.7, "right window bank is a separate trailing shape");
+  assert.equal(opaqueColorAt(wall, wall.style.left + Math.floor(wall.style.w * 0.85),
+    wall.style.top + Math.floor(wall.style.h * 0.70)), "#203c80", "lower right body is shaded blue, not transparent or wall-colored");
+  assert.equal(wall.motion.length, 0, "wall ornament does not drift");
+  for (const cloud of [bank, wisp]) {
+    assert.ok(cloud.motion.some(motion => motion.property === "left" && motion.period >= 39000));
+    for (const rect of nodes(cloud).slice(1)) {
+      for (const field of ["left", "top", "w", "h"]) assert.ok(Number.isInteger(rect.style[field]), "cloud edges stay on whole pixels");
+    }
+  }
+  const dawn = nodes(scene(365, 190 / 0.3, { now: new Date(2026, 11, 6, 6) }))
+    .find(node => node.style.id === "office-wall-cloud");
+  const area = color => nodes(dawn).filter(node => node.style.bg && (!color || node.style.bg === color))
+    .reduce((total, node) => total + node.style.w * node.style.h, 0);
+  assert.ok(area("#eda6a2") > 0 && area("#eda6a2") / area() < 0.15,
+    "sunrise lights a narrow rim, not the entire cloud face");
+});
+
 test("clicking the rendered office buildings still selects their real spaces after resizing", async () => {
   const { Office, sceneLayout, commands } = await officeScene();
   const office = new Office();
