@@ -73,6 +73,10 @@ Both shell and agent pane headers retain their folder and Git badges.
   receive sidebar rows. Closing a tab removes its row without deleting history.
 - Tabs retain stock selection, rename, reorder, close, panels and new-tab
   behavior, with pixel status symbols. Shells have no invented agent status.
+- Notifications use the layout-scoped `night-owl-toast` mod: Night Owl background,
+  readable muted body text and severity dots. Native actions, click-to-dismiss,
+  supplied icons, multiline sizing, timeouts and machine-login copying remain intact.
+  Never replace the shared stock `toast` mod or change other layouts.
 - Ticker data comes from agents and core labels. Buildings select
   spaces. No music or Pixel HQ dashboard/updater launches.
 - The office has one uninterrupted panoramic window and no clock or mullions.
@@ -91,7 +95,8 @@ Both shell and agent pane headers retain their folder and Git badges.
 
 `layouts/night-owl-pixel.json` references `night-owl-brand`,
 `night-owl-agents` (office only), `night-owl-spaces` (unified sessions) and
-`night-owl-pixel-tabs` and `night-owl-pane`, plus stock Files and Changes.
+`night-owl-pixel-tabs`, `night-owl-pane` and the layout-scoped `night-owl-toast`,
+plus stock Files and Changes.
 The pane header has its own upstream-derived pixel renderer and SVG controls,
 so installing the original Pixel HQ is not required.
 Mods read Herdr's live spaces, panes, agents, terminals, machines and theme.
@@ -127,9 +132,11 @@ Never restore through a broadcast `tui.session.select` event.
 
 ## Done when
 
-Tests and all five Herdr mod checks pass. In the app, verify the office,
+Tests and all six Herdr mod checks pass. In the app, verify the office,
 continuous rail, same tab/session order including a shell between agents,
 fold/unfold, selected session only, helper display, and aligned space counts.
 No duplicate miniature agent list should appear.
 Verify agent and shell headers in split panes, live status, hidden terminal IDs,
 editable names/roles, and correctly targeted hover controls.
+Verify a real notification uses Night Owl colors and still supports its native
+action or dismissal. Login-copy clicks must not activate or dismiss the card.

@@ -38,7 +38,8 @@ Collapsed rails and very short workspace panels prioritize navigation and hide
 the station. Office foreground artwork, geometry, live options and local-time
 transitions are unchanged; only its wall background joins the new environment.
 
-The layout uses `night-owl-pane` pixel headers, with default Herdr menus and notifications.
+The layout uses `night-owl-pane` pixel headers, default Herdr menus and
+`night-owl-toast` Night Owl notifications scoped to PIXEL HQ.
 `night-owl-pixel-tabs` preserves default Herdr tab behavior with bordered,
 rounded tabs and a blue active-tab fill.
 `night-owl-spaces` preserves the existing room thumbnails and rail, with

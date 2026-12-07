@@ -13,6 +13,7 @@ with Night Owl colors and Herdr's default workspace behavior.
 - Night Owl terminal colors, VictorMono Nerd Font, adjustable terminal text size and 10px horizontal / 2px vertical terminal padding.
 - Pixel pane headers with animated pets, uniform slate role badges and live status.
 - Powerline-style folder and Git branch segments within existing pane headers.
+- Night Owl notification cards, scoped to PIXEL HQ with native actions and dismissal.
 - Pixel HQ text scales proportionally with Settings → Look → Terminal font size.
 
 Layout name: **`night-owl-pixel`**. No music player, Pixel HQ updater or
@@ -38,7 +39,7 @@ layouts, settings, keybindings and app state.
 For local development, give the agent this repository's local path instead
 of the URL.
 
-The agent copies `layouts/`, the five custom folders in `mods/`, and `themes/`
+The agent copies `layouts/`, the six custom folders in `mods/`, and `themes/`
 into `~/.config/herdr-app/`, checks the modules, and switches layouts.
 It must not overwrite differing existing files without your approval.
 The optional `integrations/` are not part of layout installation.
@@ -71,7 +72,7 @@ agent; there is no symlink or automatic sync.
 
 ```text
 layouts/       Personal layout JSON
-mods/          Five custom modules, assets and tests
+mods/          Six custom modules, assets and tests
 themes/        Herdr-compatible Night Owl palette
 integrations/  Claude reporter and native OpenCode notes
 licenses/      Third-party licenses and upstream notices

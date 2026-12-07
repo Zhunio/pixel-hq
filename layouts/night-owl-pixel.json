@@ -396,6 +396,7 @@
     "color": "border"
   },
   "theme": "night-owl",
+  "toast": "night-owl-toast",
   "font": "VictorMono Nerd Font",
   "font_weight": 500,
   "title": "PIXEL HQ",
