@@ -179,88 +179,92 @@ function nookIvy(draw, out) {
 }
 
 export function deskNook(width, height) {
-  const sx = width / 365, sy = height / 180;
-  const draw = (x, y, w, h, color) => r(Math.round(x * sx), Math.round(y * sy),
-    Math.max(1, Math.round((x + w) * sx) - Math.round(x * sx)),
-    Math.max(1, Math.round((y + h) * sy) - Math.round(y * sy)), color);
+  // Fit, never stretch. Wider sidebars add breathing room, not longer furniture.
+  const scale = Math.min(width / 365, height / 180, 300 / 365);
+  const left = Math.round((width - 365 * scale) / 2), top = Math.round(height - 180 * scale);
+  const rect = (x, y, w, h, color, originX, originY) => r(originX + Math.round(x * scale), originY + Math.round(y * scale),
+    Math.max(1, Math.round((x + w) * scale) - Math.round(x * scale)),
+    Math.max(1, Math.round((y + h) * scale) - Math.round(y * scale)), color);
+  const draw = (...args) => rect(...args, left, top);
+  const pixel = (...args) => rect(...args, 0, 0);
+  const floor = height - Math.round(16 * scale);
   const out = [workspaceArchitecture(width, height),
-    draw(0, 0, 365, 8, "#111d35"), draw(0, 1, 365, 1, "#49416b"),
-    draw(0, 5, 365, 2, "#304166"), draw(0, 8, 365, 2, "#020d1c"),
-    draw(0, 164, 365, 16, "#101e32").id("nook-floor"),
-    draw(0, 164, 365, 1, "#314260"), draw(0, 173, 365, 2, "#071526")];
+    r(0, 0, width, 8, "#111d35"), r(0, 1, width, 1, "#49416b"),
+    r(0, 5, width, 2, "#304166"), r(0, 8, width, 2, "#020d1c"),
+    r(0, floor, width, height - floor, "#101e32").id("nook-floor"),
+    r(0, floor, width, 1, "#314260"), r(0, floor + 8, width, 2, "#071526")];
   for (let x = 40; x < 365; x += 61) out.push(draw(x, 165, 1, 8, "#071526"));
   // Purple floor strips bookend the desk, with just two wide glow bands.
   for (const [x, w] of [[0, 24], [266, 51]]) {
     out.push(draw(x, 157, w, 7, "#b64dff16"), draw(x, 161, w, 2, "#a845e0"),
       draw(x, 161, w, 1, "#e598ff"));
   }
-  nookIvy(draw, out);
+  nookIvy(pixel, out);
   nookPortrait((x, y, w, h, color) => draw(x - 27, y - 5, w, h, color), out);
   nookSign(draw, out);
+  const lampDraw = (x, y, w, h, color) => draw(x + 32, y, w, h, color);
   // Lamp light is a small, steady stepped cone, not a per-pixel animation.
   for (const [band, alpha] of ["30", "2a", "24", "20", "1a", "14"].entries()) {
-    out.push(draw(48 - band * 2, 91 + band * 9, 22 + band * 7, 9, "#ffc244" + alpha));
+    out.push(lampDraw(48 - band * 2, 91 + band * 9, 22 + band * 7, 9, "#ffc244" + alpha));
   }
   // Articulated desk lamp: warm arm, purple shade, rounded stepped bulb.
-  out.push(draw(7, 140, 39, 5, "#171b37").id("nook-lamp"),
-    draw(10, 138, 31, 3, "#5c3e66"), draw(15, 138, 20, 2, "#e6a43c"),
-    draw(16, 96, 3, 42, "#6c4139"), draw(17, 98, 1, 39, "#c4853e"),
-    draw(13, 93, 9, 8, "#3c2b61"), draw(15, 95, 5, 4, "#161b38"));
+  out.push(lampDraw(16, 140, 30, 5, "#171b37").id("nook-lamp"),
+    lampDraw(16, 138, 25, 3, "#5c3e66"), lampDraw(17, 138, 18, 2, "#e6a43c"),
+    lampDraw(16, 96, 3, 42, "#6c4139"), lampDraw(17, 98, 1, 39, "#c4853e"),
+    lampDraw(13, 93, 9, 8, "#3c2b61"), lampDraw(15, 95, 5, 4, "#161b38"));
   for (let step = 0; step < 7; step++) {
-    out.push(draw(19 + step * 4, 93 - step * 4, 6, 5, "#3a2c58"),
-      draw(20 + step * 4, 95 - step * 4, 5, 2, "#ca8142"));
+    out.push(lampDraw(19 + step * 4, 93 - step * 4, 6, 5, "#3a2c58"),
+      lampDraw(20 + step * 4, 95 - step * 4, 5, 2, "#ca8142"));
   }
-  out.push(draw(46, 64, 8, 8, "#31254e"), draw(51, 66, 9, 5, "#604084"),
-    draw(50, 70, 18, 6, "#4f3677"), draw(48, 76, 24, 7, "#65438d"),
-    draw(47, 83, 29, 4, "#795394"), draw(49, 87, 27, 3, "#f2bc43"),
-    draw(54, 89, 16, 3, "#ffdc65"), draw(58, 89, 9, 4, "#fff0a1"));
+  out.push(lampDraw(46, 64, 8, 8, "#31254e"), lampDraw(51, 66, 9, 5, "#604084"),
+    lampDraw(50, 70, 18, 6, "#4f3677"), lampDraw(48, 76, 24, 7, "#65438d"),
+    lampDraw(47, 83, 29, 4, "#795394"), lampDraw(49, 87, 27, 3, "#f2bc43"),
+    lampDraw(54, 89, 16, 3, "#ffdc65"), lampDraw(58, 89, 9, 4, "#fff0a1"));
   // Keep one shallow background shelf above the larger foreground plant.
   out.push(draw(286, 76, 79, 4, "#8d492d").id("nook-shelves"), draw(286, 76, 79, 1, "#db9250"),
-    draw(300, 62, 6, 13, "#79658f"), draw(309, 60, 7, 15, "#a86234"),
-    draw(319, 61, 7, 14, "#c57c2d"), draw(329, 58, 7, 17, "#297455"),
-    draw(339, 62, 6, 13, "#a94359"), draw(311, 63, 2, 4, "#edc368"));
+    draw(294, 67, 37, 9, "#553369").id("nook-books"), draw(294, 67, 34, 2, "#a04880"),
+    draw(296, 70, 24, 4, "#ffe4a3"), draw(321, 69, 8, 6, "#6c4384"),
+    draw(297, 57, 34, 8, "#68427c"), draw(296, 57, 32, 2, "#b35687"),
+    draw(299, 60, 22, 4, "#ffe4a3"), draw(321, 59, 7, 5, "#8c4d87"),
+    draw(339, 62, 6, 13, "#a94359"));
   nookCharacter(draw, out);
   out.push(draw(70, 126, 18, 18, "#a18bb7").id("nook-mug"), draw(70, 125, 18, 2, "#fff0bc"),
     draw(71, 128, 12, 15, "#ede8d5"), draw(65, 129, 5, 12, "#e8d99d"),
     draw(67, 131, 3, 8, "#19223a"), draw(75, 132, 8, 7, "#7951ae"),
     draw(77, 134, 4, 2, "#e0c8f4"), draw(74, 139, 3, 2, "#7951ae"),
     draw(81, 139, 3, 2, "#7951ae"));
-  const steam = [draw(2, 0, 2, 4, "#ead8b488"), draw(0, 4, 3, 3, "#ead8b488"),
-    draw(2, 7, 2, 4, "#ead8b488")];
-  out.push(div().absolute().left(Math.round(76 * sx)).top(Math.round(111 * sy))
-    .w(Math.round(5 * sx)).h(Math.round(11 * sy)).children(steam).id("nook-steam")
+  const steam = [pixel(2, 0, 2, 4, "#ead8b488"), pixel(0, 4, 3, 3, "#ead8b488"),
+    pixel(2, 7, 2, 4, "#ead8b488")];
+  out.push(div().absolute().left(left + Math.round(76 * scale)).top(top + Math.round(111 * scale))
+    .w(Math.round(5 * scale)).h(Math.round(11 * scale)).children(steam).id("nook-steam")
       .loop("opacity", { from: 0.15, to: 0.65, period: 5200, easing: "ease-in-out" }),
-    draw(238, 135, 37, 9, "#553369").id("nook-books"), draw(238, 135, 34, 2, "#a04880"),
-    draw(240, 138, 24, 4, "#ffe4a3"), draw(265, 137, 8, 6, "#6c4384"),
-    draw(241, 125, 34, 8, "#68427c"), draw(240, 125, 32, 2, "#b35687"),
-    draw(243, 128, 22, 4, "#ffe4a3"), draw(265, 127, 7, 5, "#8c4d87"),
-    draw(289, 120, 22, 24, "#bd6023").id("nook-plant"), draw(290, 123, 17, 18, "#ed8d22"),
-    draw(292, 125, 5, 13, "#ffb42d"), draw(305, 125, 4, 18, "#a74b25"),
-    draw(286, 118, 28, 7, "#ed8a24"), draw(288, 118, 23, 2, "#ffbc38"),
-    draw(298, 88, 2, 31, "#2c6b32"), draw(301, 90, 2, 29, "#418a35"));
+    draw(239, 120, 22, 24, "#bd6023").id("nook-plant"), draw(240, 123, 17, 18, "#ed8d22"),
+    draw(242, 125, 5, 13, "#ffb42d"), draw(255, 125, 4, 18, "#a74b25"),
+    draw(236, 118, 28, 7, "#ed8a24"), draw(238, 118, 23, 2, "#ffbc38"),
+    draw(248, 88, 2, 31, "#2c6b32"), draw(251, 90, 2, 29, "#418a35"));
   // Four broad, stepped fronds give the plant a silhouette rather than tiny veins.
   for (const [x, y, direction] of [[298, 92, -1], [302, 98, 1], [296, 107, -1], [301, 86, 1]]) {
     for (let step = 0; step < 4; step++) {
-      const left = x + direction * step * 5;
+      const left = x - 50 + direction * step * 5;
       out.push(draw(left, y - step * 3, step === 3 ? 7 : 13, 7, step < 2 ? "#398f30" : "#56a82c"),
         draw(left + 1, y - step * 3, 6, 2, "#84bd30"));
     }
   }
   // Warm arcade cube replaces the tiny radio from the first reference.
-  out.push(draw(325, 115, 31, 29, "#ae752c").id("nook-arcade-light"),
-    draw(326, 116, 29, 25, "#f3b73c"), draw(328, 118, 25, 21, "#ffe075"),
-    draw(328, 118, 2, 20, "#fff0a0"), draw(326, 141, 29, 3, "#694277"),
-    draw(325, 115, 31, 1, "#ffd76d"));
+  out.push(draw(282, 115, 31, 29, "#ae752c").id("nook-arcade-light"),
+    draw(283, 116, 29, 25, "#f3b73c"), draw(285, 118, 25, 21, "#ffe075"),
+    draw(285, 118, 2, 20, "#fff0a0"), draw(283, 141, 29, 3, "#694277"),
+    draw(282, 115, 31, 1, "#ffd76d"));
   for (const [row, pixels] of ["10001", "01110", "11111", "10101", "10001"].entries()) {
     for (let column = 0; column < pixels.length; column++) {
-      if (pixels[column] === "1") out.push(draw(335 + column * 2, 122 + row * 2, 2, 2, "#965034"));
+      if (pixels[column] === "1") out.push(draw(292 + column * 2, 122 + row * 2, 2, 2, "#965034"));
     }
   }
-  // One substantial wood slab, with warm top, plum front and dark underside.
-  out.push(draw(0, 145, 365, 9, "#6b3544").id("nook-desk"), draw(0, 145, 365, 3, "#f6b53d"),
-    draw(0, 148, 365, 1, "#b97536"), draw(0, 154, 365, 3, "#080e23"),
-    draw(7, 157, 6, 15, "#694051"), draw(7, 157, 2, 15, "#946249"),
-    draw(352, 157, 6, 15, "#694051"), draw(352, 157, 2, 15, "#946249"),
-    draw(14, 165, 337, 2, "#4b2b6444"));
+  // A slim wood top on two legs, not a full-width counter.
+  out.push(draw(48, 145, 268, 6, "#6b3544").id("nook-desk"), draw(48, 145, 268, 2, "#f6b53d"),
+    draw(48, 147, 268, 1, "#b97536"), draw(48, 151, 268, 2, "#080e23"),
+    draw(53, 153, 6, 19, "#694051"), draw(53, 153, 2, 19, "#946249"),
+    draw(305, 153, 6, 19, "#694051"), draw(305, 153, 2, 19, "#946249"),
+    draw(60, 165, 242, 2, "#4b2b6444"));
   return div().id("pixel-hq-desk-nook").relative().w(width).h(height).flex_none().overflow_hidden().children(out);
 }

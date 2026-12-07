@@ -10,9 +10,11 @@ not images used by the renderer.
 The new supplied reference replaces the subway with a seated headphone-wearing
 character, laptop, mug, books, plant, fox portrait, shelf, neon PIXEL HQ sign and
 trailing ivy. The follow-up close-up guides the black hair, purple headphones
-and hoodie, articulated desk lamp, larger sloping laptop, full-width wooden
+and hoodie, articulated desk lamp, larger sloping laptop, compact wooden
 desk, broad plant fronds and warm arcade cube. The train survives only as a
-small sign/laptop/hoodie motif.
+small sign/laptop/hoodie motif. The scene now uses a single aspect-preserving
+scale, with a roughly 220px centered desk instead of a sidebar-wide counter.
+The books move to the shelf so the desk objects fit without squeezing the figure.
 
 The composition is implemented with native rectangles and merged letter runs.
 Silhouettes, leaf shapes and lighting are deliberately simpler than the
@@ -29,9 +31,9 @@ The neon outline stays steady. Only laptop glow and mug steam animate.
 
 ## Validation
 
-97 JavaScript tests pass. The two fewer tests reflect removal of obsolete
+98 JavaScript tests pass. The replacement tests remove obsolete
 train, tunnel, arch and platform checks in favor of desk composition, floor,
-responsive geometry and element-budget checks.
+responsive geometry, fixed aspect ratio and element-budget checks.
 
 Herdr's Spaces mod check passes. Actual captures were inspected at 300px,
 365px and 480px, plus the collapsed 44px rail. The nook stays above the footer
@@ -39,9 +41,9 @@ and outside navigation scrolling, and hides when collapsed. The installed
 layout was restored byte-for-byte after these checks. Callback behavior is
 covered by tests; no desktop pointer automation was performed.
 
-At 365px the nook uses 520 native elements and two opacity loops, compared
+At 365px the nook uses 515 native elements and two opacity loops, compared
 with the previous station's 895 elements and four loops. Counts range from
-452 elements at 220px to 570 at 480px; a 600-element budget is enforced.
+447 elements at 220px to 565 at 480px; a 600-element budget is enforced.
 These counts are not an FPS or CPU benchmark.
 
 Herdr still reports its existing reload warning about stranded asynchronous

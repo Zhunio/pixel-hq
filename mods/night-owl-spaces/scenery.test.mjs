@@ -117,9 +117,26 @@ test("desk nook replaces the subway with the reference's character, neon sign, f
 test("the desk's wood slab is continuous and the floor reaches both edges", async () => {
   const { deskNook } = await scenery();
   const tree = deskNook(365, 180);
-  for (const x of [0, 90, 150, 210, 364]) assert.equal(opaqueColorAt(tree, x, 146), "#f6b53d");
+  const desk = nodes(tree).find(node => node.style.id === "nook-desk").style;
+  for (const fraction of [0, 0.25, 0.5, 0.75, 0.99]) {
+    assert.equal(opaqueColorAt(tree, desk.left + Math.floor(desk.w * fraction), desk.top), "#f6b53d");
+  }
+  assert.notEqual(opaqueColorAt(tree, 0, desk.top), "#f6b53d", "desk is inset instead of spanning the sidebar");
   for (const x of [0, 100, 200, 364]) assert.equal(opaqueColorAt(tree, x, 178), "#101e32");
   assert.equal(opaqueColorAt(tree, 366, 178), undefined, "art is clipped to the sidebar");
+});
+
+test("wider sidebars center the compact nook without stretching the character or table", async () => {
+  const { deskNook } = await scenery();
+  for (const [width, height] of [[220, 108], [300, 147], [365, 179], [480, 190]]) {
+    const rendered = nodes(deskNook(width, height));
+    const desk = rendered.find(node => node.style.id === "nook-desk").style;
+    const face = rendered.find(node => node.style.id === "nook-character-face").style;
+    assert.ok(desk.w <= 222, "table is compact, not stretched to fill the sidebar");
+    assert.ok(Math.abs(desk.left + desk.w / 2 - width / 2) <= 1, "composition is centered");
+    assert.ok(Math.abs(face.w / 32 - face.h / 31) <= 0.04, "both face axes use one scale, allowing pixel rounding");
+    assert.ok(desk.h <= 5, "tabletop stays slim");
+  }
 });
 
 test("the continuous architectural wall covers the full width without intercepting navigation", async () => {
