@@ -650,7 +650,7 @@ function pixelOfficeBuilding(out, building, A, phase, space, blockedColor, index
       if (lit && !blinkingWindowAdded) {
         pixels.push(div().absolute().left(0).top(0).w(w).h(h)
           .id(`office-window-blink-${index}`).children(windowPixels)
-          .loop("opacity", { from: 0, to: 1, period: 1600 + index * 137, easing: "ease-in-out" }));
+          .loop("opacity", { from: 0.2, to: 1, period: 2000 + index * 137, easing: "ease-in-out" }));
         blinkingWindowAdded = true;
       } else {
         pixels.push(...windowPixels);

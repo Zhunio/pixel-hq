@@ -102,9 +102,9 @@ test("each lit tower has one clearly blinking window and warm core, without roof
         "pane and any inset warm core fade together; small windows have no core");
       assert.equal(beacon.motion.length, 1);
       assert.equal(beacon.motion[0].property, "opacity");
-      assert.equal(beacon.motion[0].from, 0);
+      assert.equal(beacon.motion[0].from, 0.2);
       assert.equal(beacon.motion[0].to, 1);
-      assert.ok(beacon.motion[0].period >= 1600 && beacon.motion[0].period <= 3200);
+      assert.ok(beacon.motion[0].period >= 2000 && beacon.motion[0].period <= 3600);
     }
   }
 });
