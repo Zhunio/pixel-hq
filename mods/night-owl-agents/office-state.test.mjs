@@ -109,18 +109,18 @@ test("each lit tower has one clearly blinking window and warm core, without roof
   }
 });
 
-test("approved sky, panorama frame, celestial motion and plant stay unchanged", async () => {
+test("simplified sky retains its checkpoint alongside the panorama, celestial motion and plant", async () => {
   const source = await readFile(new URL("./scene.js", import.meta.url), "utf8");
   const surroundings = [
     source.slice(source.indexOf("export function phaseOf"), source.indexOf("// Hand-placed foreground")),
     source.slice(source.indexOf("const OFFICE_ART"), source.indexOf("function pixelOfficeWall")),
     source.slice(source.indexOf("function pixelOfficeSky"), source.indexOf("  // Two stable depth layers")),
     source.slice(source.indexOf("function pixelOfficeCelestial"), source.indexOf("function pixelOfficeBuilding")),
-    source.slice(source.indexOf("function pixelOfficeReflections"), source.indexOf("// opts:")),
+    source.slice(source.indexOf("function pixelOfficeFinish"), source.indexOf("// opts:")),
     source.slice(source.indexOf("  // The plant"), source.indexOf("  // The tech corner")),
   ].join("\n");
   assert.equal(createHash("sha256").update(surroundings).digest("hex"),
-    "1a90c8a7c668961d27ce9cc7d0555619155d5338cd8f7686876773e0440a3e12");
+    "d1030529065230c4213f783ab75b453d0e6cd8744fa77ac223a0fc0984c8739d");
 });
 
 test("wall shading and a deep floor add dimension without changing workstation geometry", async () => {
@@ -288,7 +288,7 @@ test("outdoor layers are clipped and every building stays aligned with its click
   }
 });
 
-test("building beacons retain theme colors and glass uses restrained native animation", async () => {
+test("building status colors survive without faint glass overlays and excessive star animations", async () => {
   const { scene } = await officeScene();
   const rendered = nodes(scene(365, 190 / 0.3, {
     now: new Date(2026, 11, 6, 23),
@@ -298,8 +298,12 @@ test("building beacons retain theme colors and glass uses restrained native anim
   assert.ok(nodes(building).some(node => node.style.bg === "#ff5370" && node.motion.some(motion => motion.property === "opacity")));
   assert.ok(nodes(building).some(node => node.style.bg === "#82aaff"));
   assert.ok(nodes(rendered.find(node => node.style.id === "office-building-1")).some(node => node.style.bg === "#addb67"));
-  assert.equal(rendered.filter(node => String(node.style.id).startsWith("office-glass-") &&
-    node.motion.some(motion => motion.property === "opacity" && motion.period >= 11000)).length, 1);
+  assert.ok(!rendered.some(node => String(node.style.id).startsWith("office-glass-")),
+    "barely visible reflection strips no longer allocate elements or animate");
+  const window = rendered.find(node => node.style.id === "office-window-1");
+  assert.equal(window.kids.filter(node => node.style.w === 1 && node.style.h === 1 &&
+    node.motion.length > 0).length, 4, "only four stars twinkle; the remaining stars stay visible and static");
+  assert.ok(rendered.length < 1700, "normal-width night scene stays below the previous 2212-element cost");
   const source = await readFile(new URL("./scene.js", import.meta.url), "utf8");
   assert.doesNotMatch(source, /setInterval|setTimeout|requestAnimationFrame|<canvas/i);
 });

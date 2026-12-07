@@ -260,7 +260,6 @@ const OFFICE_ART = {
     window: "#ffe49a", hotWindow: "#edb06b", unlit: "#52618a", roof: "#d2b4ae",
     cloud: ["#292460", "#33276a", "#49377f", "#654891", "#845ea9", "#a773ba", "#d58fc1", "#f2b286"],
     cloudRim: "#ffe09a",
-    glass: "#e1bbff",
   },
   day: {
     sky: ["#0758b7", "#0760be", "#0867c6", "#086ece", "#0876d5", "#0b7dda", "#0e84df", "#128ce4",
@@ -270,7 +269,6 @@ const OFFICE_ART = {
     window: "#9bd4ef", hotWindow: "#d7eff9", unlit: "#4b85b3", roof: "#a1cce6",
     cloud: ["#1c326b", "#203c80", "#274992", "#2e5aa9", "#3b73bf", "#4b8bd2", "#65a8e6", "#84c9f5"],
     windowCloud: ["#285d9e", "#326eaf", "#3e82c2", "#4995d5", "#58a6e4", "#6db9ee", "#a2d9f5", "#e0f5ff"],
-    glass: "#c5eaff",
   },
   dusk: {
     sky: ["#1d276d", "#232974", "#292a7b", "#2f2c82", "#352e89", "#3e318e", "#463493", "#4e3898",
@@ -280,7 +278,6 @@ const OFFICE_ART = {
     window: "#ffd45c", hotWindow: "#f39b35", unlit: "#3f5278", roof: "#b8a5b8",
     cloud: ["#242052", "#2b225e", "#422c79", "#62388c", "#81489f", "#a05db1", "#c780bb", "#ed9ba5"],
     cloudRim: "#ffbf93",
-    glass: "#c9a3ee",
   },
   night: {
     sky: ["#01152d", "#011630", "#021834", "#021a37", "#021b3a", "#021d3f", "#031f44", "#042148",
@@ -290,12 +287,10 @@ const OFFICE_ART = {
     window: "#ffdf59", hotWindow: "#f4a033", unlit: "#244970", roof: "#95b5d6",
     cloud: ["#182b5b", "#20376f", "#29427f", "#334e8d", "#3f5e9b", "#4d71aa", "#5b83b9", "#7098cb"],
     windowCloud: ["#142345", "#192b4d", "#1c3158", "#203a64", "#254270", "#284877", "#2c4e80", "#42689b"],
-    glass: "#619ce6",
   },
 };
 
-// Three distinct traces from the approved artwork, not scaled copies of one
-// icon. "." is transparent; 0..7 preserve the shadow/body/rim separation.
+// One silhouette at four effective shades; "." preserves transparent edges.
 const CLOUD_SHAPES = {
   wall: [
     "................................................................",
@@ -323,65 +318,13 @@ const CLOUD_SHAPES = {
     "....0000011222222222220000000022222221111110000011..............",
     "..............................000000000.........................",
   ],
-  bank: [
-    "........................................",
-    "..........6666..........................",
-    ".......677777776........................",
-    ".....667776777777.......................",
-    "666666666667777777......................",
-    "3666666677777767776.....................",
-    "36666666677777777776....................",
-    "36666666677776667776....................",
-    "366666666666666677776...................",
-    "366666666666666677775...................",
-    "366666666666777777775...777.............",
-    "3666666666666667777756.77777............",
-    "366666666666666677777776777777..........",
-    "3666666666666666677676666677777.........",
-    "36666666666666666776666667777777........",
-    "366666666666666666776666667777777.......",
-    "3666666666666666666766666666777777......",
-    "36666666666666666666666666666667777.....",
-    "3665555666666666666666666666666667777...",
-    "36655555555666666666666666666666667777..",
-    "3665555555566666666666666666666666777777",
-    "3655555555555555666666666666666666665555",
-    "2555555555555555555556666666666655555555",
-    "2555555555555555555555555555555555555555",
-    "2555555555555555555555555555555555555555",
-    "2555555555555555555555555555555555555555",
-    "2555555555555555555555555555555555555555",
-    "........................................",
-  ],
-  wisp: [
-    ".......................................7",
-    ".....................................777",
-    "...................................77777",
-    ".................................7766666",
-    "...............................777666666",
-    ".............................67776666677",
-    "...........................6667766677777",
-    ".........................775677666677677",
-    "......................677776677767776666",
-    "....................77777777777677776666",
-    ".................77777777776677777666666",
-    "...............7777777777666677666666666",
-    "............7777666666666666666666666666",
-    ".........6665555555566666666666666666666",
-    ".....66665555555555555555556666666666666",
-    "..66666665555555555555555555566666666666",
-    "6656666665555555555555555555555555555555",
-    "0056666666655555555555555555555555555555",
-    "0056666566656655555555555555555555555555",
-    "0056666666666555555555555555555555555555",
-    "0056666666665555555555555555555555555555",
-    "........................................",
-  ],
+
 };
 
 // Compile the trace once. Coalesce vertically adjacent, identical runs as well
 // as horizontal pixels, keeping the native rectangle count and render work low.
 const CLOUD_ART = Object.fromEntries(Object.entries(CLOUD_SHAPES).map(([name, rows]) => {
+  rows = rows.map(row => row.replace(/[0-7]/g, shade => String(Number(shade) | 1)));
   const rects = [], rimRects = [];
   let previous = new Map();
   for (const [row, pixels] of rows.entries()) {
@@ -414,26 +357,16 @@ const CLOUD_ART = Object.fromEntries(Object.entries(CLOUD_SHAPES).map(([name, ro
   return [name, { rects, rimRects, width: Math.max(...rows.map(row => row.length)), height: rows.length }];
 }));
 
-function cloudPixels(out, x, y, scale, colors, shape = "wall", rim) {
+function cloudPixels(out, scale, colors, rim) {
   // Fit the reference proportions without fractional-pixel edges or the old
   // integer-scale size jumps. Each traced boundary snaps to the native grid.
   const palette = rim ? [...colors, rim] : colors;
-  const rects = rim ? [...CLOUD_ART[shape].rects, ...CLOUD_ART[shape].rimRects] : CLOUD_ART[shape].rects;
+  const rects = rim ? [...CLOUD_ART.wall.rects, ...CLOUD_ART.wall.rimRects] : CLOUD_ART.wall.rects;
   for (const [left, top, width, height, color] of rects) {
     const l = Math.round(left * scale), t = Math.round(top * scale);
     const w = Math.round((left + width) * scale) - l, h = Math.round((top + height) * scale) - t;
     if (w <= 0 || h <= 0) continue;
-    if (shape !== "wall" && top + height > CLOUD_ART[shape].height - 6) {
-      // Let the bank dissolve into the sky, rather than ending as a flat slab.
-      for (let row = top; row < top + height; row++) {
-        const fade = Math.min(1, (CLOUD_ART[shape].height - 1 - row) / 5);
-        const alpha = Math.round(fade * 255).toString(16).padStart(2, "0");
-        const y0 = Math.round(row * scale), y1 = Math.round((row + 1) * scale);
-        if (y1 > y0) out.push(r(x + l, y + y0, w, y1 - y0, palette[color] + alpha));
-      }
-    } else {
-      out.push(r(x + l, y + t, w, h, palette[color]));
-    }
+    out.push(r(l, t, w, h, palette[color]));
   }
 }
 
@@ -452,7 +385,7 @@ function pixelOfficeWall(out, W, yH, A, wins) {
     const cloudX = last.x + last.w + 17, room = W - cloudX - 10;
     if (room >= 53 && yH >= 70) {
       const scale = Math.min(2, room / CLOUD_ART.wall.width), pixels = [];
-      cloudPixels(pixels, 0, 0, scale, A === OFFICE_ART.day ? A.cloud : OFFICE_ART.night.cloud);
+      cloudPixels(pixels, scale, A === OFFICE_ART.day ? A.cloud : OFFICE_ART.night.cloud);
       out.push(div().id("office-wall-cloud").absolute().left(cloudX).top(Math.max(10, Math.round(yH * 0.14)))
         .w(Math.round(CLOUD_ART.wall.width * scale)).h(Math.round(CLOUD_ART.wall.height * scale)).children(pixels));
     }
@@ -504,9 +437,9 @@ function pixelOfficeSky(out, wn, A, phase, index) {
     [1, 0.33, w * 0.76, h * 0.23],
     [2, 0.09, w * 0.08, h * 0.43],
   ]) {
-    const shape = "wall", pixels = [], scale = w * fraction / CLOUD_ART.wall.width;
+    const pixels = [], scale = w * fraction / CLOUD_ART.wall.width;
     const width = Math.round(CLOUD_ART.wall.width * scale), height = Math.round(CLOUD_ART.wall.height * scale);
-    cloudPixels(pixels, 0, 0, scale, phase.name === "day" ? A.windowCloud : A.cloud, shape, A.cloudRim);
+    cloudPixels(pixels, scale, phase.name === "day" ? A.windowCloud : A.cloud, A.cloudRim);
     out.push(div().id(`office-cloud-${index}-${bank}`).absolute().left(Math.floor(left)).top(Math.floor(top)).w(width + 7).h(height)
       .opacity(phase.name === "dawn" || phase.name === "dusk" ? 0.85 : 1)
       .child(div().id(`office-cloud-motion-${index}-${bank}`).absolute().left(0).top(0).w(width).h(height).children(pixels)
@@ -667,20 +600,6 @@ function pixelOfficeBuilding(out, building, A, phase, space, blockedColor, index
   out.push(div().id(`office-building-${index}`).absolute().left(x).top(y).w(w).h(h).children(pixels));
 }
 
-function pixelOfficeReflections(out, wn, A) {
-  const pixels = [];
-  for (const origin of [wn.w * 0.16, wn.w * 0.23, wn.w * 0.54, wn.w * 0.98]) {
-    for (let step = 0; step < Math.floor(wn.h * 0.62); step += 2) {
-      const x = Math.floor(origin - step * 0.90);
-      const width = Math.max(2, Math.round(wn.w * 0.018));
-      pixels.push(r(x, 2 + step, width, 2, A.glass + "26"),
-        r(x + width + 2, 2 + step, 1, 2, A.glass + "16"));
-    }
-  }
-  out.push(div().id(`office-glass-${wn.seed}`).absolute().left(0).top(0).w(wn.w).h(wn.h).children(pixels)
-    .loop("opacity", { from: 0.45, to: 0.85, period: 11000 + wn.seed * 700, easing: "ease-in-out" }));
-}
-
 function pixelOfficeFinish(out, wn, A) {
   const {x,y,w,h}=wn;
   const frame = [];
@@ -733,8 +652,10 @@ export function scene(W, H, opts = {}) {
       const stars = ph.name === "night" ? OFFICE_STARS : OFFICE_STARS.slice(0, 10);
       for (const [star, [left, top]] of stars.entries()) {
         const x = Math.round(wn.w * left), y = Math.round(wn.h * top);
-        outdoor.push(r(x, y, 1, 1, star % 3 ? "#4c9ad8" : "#f4e2ad")
-          .loop("opacity", { from: 0.18, to: 0.85, period: 2700 + star * 530, easing: "ease-in-out" }));
+        const light = r(x, y, 1, 1, star % 3 ? "#4c9ad8" : "#f4e2ad");
+        outdoor.push(star % 6 === 0
+          ? light.loop("opacity", { from: 0.18, to: 0.85, period: 2700 + star * 530, easing: "ease-in-out" })
+          : light.opacity(0.6));
       }
     }
     pixelOfficeCelestial(outdoor, wn, wins, ph);
@@ -743,7 +664,6 @@ export function scene(W, H, opts = {}) {
       pixelOfficeBuilding(outdoor, { ...building, x: building.x - wn.x, y: building.y - wn.y },
         A, ph, spaceList[index], blockedColor, index);
     }
-    pixelOfficeReflections(outdoor, wn, A);
     L.push(div().id(`office-window-${wn.seed}`).absolute().left(wn.x).top(wn.y).w(wn.w).h(wn.h)
       .overflow_hidden().children(outdoor));
   }

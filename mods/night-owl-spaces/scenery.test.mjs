@@ -42,14 +42,14 @@ function opaqueColorAt(node, x, y) {
   return color;
 }
 
-test("office foreground, geometry and live options stay at the approved wall and window-blink checkpoint", async () => {
+test("office foreground, geometry and live options stay at the simplified outdoor-art checkpoint", async () => {
   const source = await Promise.all(["scene.js", "main.js", "office.js"].map(name =>
     readFile(new URL(`../night-owl-agents/${name}`, import.meta.url), "utf8")));
   source[0] = source[0]
     .replace(/^import \{ workspaceArchitecture \} from "\.\/architecture.js";\n/m, "")
     .replace(/function pixelOfficeWall[\s\S]*?(?=  \/\/ The sole outdoor-shaped)/, "");
   assert.equal(createHash("sha256").update(source.join("")).digest("hex"),
-    "6914c2305f7272ec7ff7fcc8d78fee4a24f2550c4cf7e1464b684162025656fe");
+    "af4f046386ffc4738beb2bb635b821fe0676c2fd5761809cca7e2526f682ebce");
 });
 
 test("office, header, footer and workspace share one wall texture despite Herdr's per-mod import sandbox", async () => {
