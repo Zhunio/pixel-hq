@@ -7,9 +7,13 @@ with Night Owl colors and Herdr's default workspace behavior.
 
 - An animated office above one unified Spaces tree.
 - Agent, shell and mod-tab sessions beneath each space, in tab-bar order.
+- OpenCode metadata for open Herdr terminals, without saved-history sidebar rows.
 - Pixel avatars, enlarged status symbols and rounded shell badges.
 - Compact room thumbnails, continuous metro rails and aligned counts.
-- Night Owl terminal colors, VictorMono Nerd Font with adjustable terminal text size and 10px horizontal / 2px vertical terminal padding.
+- Night Owl terminal colors, VictorMono Nerd Font, adjustable terminal text size and 10px horizontal / 2px vertical terminal padding.
+- Pixel pane headers with animated pets, uniform slate role badges and live status.
+- Powerline-style folder and Git branch segments within existing pane headers.
+- Pixel HQ text scales proportionally with Settings → Look → Terminal font size.
 
 Layout name: **`night-owl-pixel`**. No music player, Pixel HQ updater or
 separate duplicated agent list. This is a source snapshot/remix, not a clone
@@ -50,7 +54,7 @@ Preserve my other layouts, settings, keybindings and app state.
 ```
 
 Herdr installs plain file copies; it does not automatically Git-pull the repo.
-No settings, keys, session state or original `company-*` modules are bundled.
+No personal settings, keybindings, session state or original `company-*` modules are bundled.
 
 In Herdr's palette, switch to **PIXEL HQ**. Or:
 
@@ -69,28 +73,36 @@ agent; there is no symlink or automatic sync.
 layouts/       Personal layout JSON
 mods/          Five custom modules, assets and tests
 themes/        Herdr-compatible Night Owl palette
-integrations/  Optional Claude/OpenCode helper reporters and tests
+integrations/  Claude reporter and native OpenCode notes
 licenses/      Third-party licenses and upstream notices
 ```
 
-Herdr-managed data is intentionally absent: no settings, keys, shared state,
+Herdr-managed data is intentionally absent: no personal settings, shared state,
 window positions, machine configuration, terminal contents or credentials.
 
-## Optional helper integrations
+## Optional agent integrations
 
 Native Herdr child-terminal helpers work without extra installation. Counts
 for an agent's internal helpers need its reporter to populate `agent.threads`.
 See [integrations/README.md](integrations/README.md). Installing the layout
 does not install agent hooks or change any agent configuration.
 
+The sidebar lists open Herdr tabs and terminals, not saved OpenCode history.
+Closing a tab removes its conversation row immediately without deleting its
+saved conversation. Clicking an open conversation focuses its existing terminal.
+When available, native OpenCode API metadata supplies titles and helper counts.
+See the integration notes for metadata limits. OpenCode conversation switches
+stay in their existing terminal; this layout does not route them into new tabs.
+
 ## Verify
 
-Pixel HQ text follows Settings → Look → Terminal font size. The saved baseline
-is a 12px terminal font, with 12px pane titles and 11px header tags. Sidebar and
-tab-bar text use an additional 11/12 scale, preserving their approved smaller
-appearance. App zoom remains independent; pixel-art loader stencils stay fixed.
-Only directory/Git fields use colored Powerline tags; other header controls stay.
-
+The typography baseline is a 12px terminal font: pane tags are 11px,
+space headings are 13px, and session/tab labels are 12.5px. Changing the
+terminal font size scales these proportions live, without changing app zoom.
+Sidebar text (including its brand and office labels) and tab-bar text use an
+additional 11/12 scale: at a 12px terminal setting, they look like their original
+11px versions. Terminal content and pane headers retain the full scale.
+Herdr's built-in dialogs and menus still use Herdr's own typography.
 
 ```sh
 npm test

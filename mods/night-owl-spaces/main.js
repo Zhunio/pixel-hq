@@ -1,13 +1,13 @@
 // Workspace spaces as metro stations: each machine is a line, each space a stop.
 // Worktrees are ordinary spaces. Agents live beneath their space.
 // Click to switch, right-click for its menu, drag to reorder.
-import { textSize } from "./typography.js";
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { spaces, machines, panes, agents, run, openOverlay, exec, hc, home, theme, shared, setShared, watchFolder, window, layout, checking, settings } from "herdr";
+import { spaces, machines, panes, agents, run, openOverlay, exec, hc, home, theme, shared, setShared, watchFolder, window, layout, checking, settings, nextCommand, notify } from "herdr";
 import { AgentList } from "./agents.js";
 import { duckWidth, DUCK_CENTER } from "./avatars.js";
+import { textSize } from "./typography.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -104,6 +104,15 @@ export function tone(t, status) {
 export default class Spaces extends View {
   init(_props, cx) {
     this.agentList = new AgentList(cx, !checking());
+    if (!checking()) cx.spawn(async cx => {
+      for (;;) {
+        const command = await nextCommand();
+        if (command !== "session-next" && command !== "session-prev") continue;
+        try { await this.navigateSession(command === "session-next" ? 1 : -1); }
+        catch { notify({ title: "Session navigation", body: "Could not open that session. Check OpenCode/core availability.", level: "error" }); }
+        cx.notify();
+      }
+    });
     this.foldedSpaces = new Set(JSON.parse(localStorage.getItem("spaces.agents.folded") ?? "[]"));
     this.git = {}; // where() -> { name, branch, ahead, behind, repo, linked }, null: not a repo
     this.checked = {}; // where() -> when it was last looked at
@@ -133,6 +142,7 @@ export default class Spaces extends View {
   }
 
   checkNew(cx) {
+    this.agentList.refreshConversations(cx);
     const now = Date.now();
     const sp = spaces();
     const due = this.due(now, sp, panes());
@@ -544,7 +554,30 @@ export default class Spaces extends View {
   sessionRows(space, t) {
     const agentRows = this.agentRows.get(space.id) ?? new Map();
     const otherRows = this.tabRows(space, t);
-    return (space.tabs ?? []).flatMap(tab => agentRows.get(tab.id) ?? (otherRows.has(tab.id) ? [otherRows.get(tab.id)] : []));
+    const targets = this.agentList.sessionTargets(space.id);
+    this.navigation ??= new Map();
+    this.navigation.set(space.id, [
+      ...(space.tabs ?? []).flatMap(tab => targets.get(tab.id)?.map(target => ({ ...target, tab: tab.id })) ??
+        (otherRows.has(tab.id) ? [{ kind: "tab", tab: tab.id, focused: space.active && tab.active }] : [])),
+      ...(targets.get(null) ?? []),
+    ]);
+    return [...(space.tabs ?? []).flatMap(tab => agentRows.get(tab.id) ?? (otherRows.has(tab.id) ? [otherRows.get(tab.id)] : [])),
+      ...(agentRows.get(null) ?? [])];
+  }
+
+  async navigateSession(direction) {
+    const space = spaces().find(space => space.active);
+    if (!space) return;
+    // Rebuild the current space's logical row order even when it is folded.
+    this.sessionRows(space, theme());
+    const targets = this.navigation.get(space.id) ?? [];
+    if (!targets.length) return;
+    let index = targets.findIndex(target => target.focused);
+    if (index < 0) index = targets.findIndex(target => target.tab === space.tabs?.find(tab => tab.active)?.id);
+    if (index < 0) index = direction > 0 ? -1 : 0;
+    const target = targets[(index + direction + targets.length) % targets.length];
+    if (target.kind === "tab") run("tab.select", { id: target.tab });
+    else await this.agentList.openSessionTarget(target);
   }
 
   tabRows(space, t) {
@@ -580,7 +613,8 @@ export default class Spaces extends View {
     const crew = this.crew?.get(w.id) ?? [];
     const agentTabs = new Set(crew.map(a => a.tab));
     const otherTabs = (w.tabs ?? []).filter(tab => !agentTabs.has(tab.id)).length;
-    const blocked = crew.filter(a => a.status === "blocked").length;
+    const summary = this.agentList.spaceSummary(w.id) ?? { count: crew.length, blocked: crew.filter(a => a.status === "blocked").length };
+    const blocked = summary.blocked;
     const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
     const colors = shared("space.colors") ?? {};
     const color = colors[w.id] ?? "ansi6";
@@ -644,8 +678,8 @@ export default class Spaces extends View {
          .child(div().w(12).h(22).flex_none().flex().items_center().justify_center()
            .font_bold().text_color(t.blocked).when(blocked > 0, el => el.tooltip(`${blocked} need input`).child("!")))
          .child(div().id(`space-count-${w.id}`).w(24).h(22).flex_none().flex().items_center().justify_end()
-           .text_size(textSize(11)).text_color(t.dim).tooltip(`${crew.length} agents · ${otherTabs} other tabs`)
-           .child(String(crew.length + otherTabs)))
+           .text_size(textSize(11)).text_color(t.dim).tooltip(`${summary.count} agent sessions · ${otherTabs} other tabs`)
+           .child(String(summary.count + otherTabs)))
          .child(div().id(`space-agents-toggle-${w.id}`).w(18).h(22).flex_none().flex().items_center().justify_end()
            .cursor_pointer().tooltip(this.foldedSpaces.has(w.id) ? "Show tabs and agents" : "Hide tabs and agents")
            .on_mouse_down("left", (_e, cx) => cx.stop_propagation())

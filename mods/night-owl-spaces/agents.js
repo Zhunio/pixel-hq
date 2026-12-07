@@ -1,7 +1,8 @@
 import { div, image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { agents, terminals, panes, focused, spaces, hc, run, shared, setAgentOrder, window, layoutOptions } from "herdr";
+import { agents, terminals, panes, focused, spaces, hc, exec, checking, run, shared, setAgentOrder, window, layoutOptions, notify } from "herdr";
 import { duckMood, mood, speciesOf } from "./avatars.js";
+import { NativeOpenCodeSessions, conversationScopes } from "./opencode-sessions.js";
 import { textSize } from "./typography.js";
 
 const rank = { blocked: 4, done: 3, working: 2, idle: 1 };
@@ -123,6 +124,7 @@ const saveHelperChoices = choices => localStorage.setItem("helpers.folded", JSON
 
 export class AgentList {
   constructor(cx, persist) {
+    this.openCode = new NativeOpenCodeSessions({ exec, hc, run });
     this.persist = persist;
     this.idleOpen = localStorage.getItem("idle.open") === "true";
     this.folded = new Set();
@@ -294,6 +296,73 @@ export class AgentList {
       .child(div().flex_1().min_w(0).truncate().text_color(k.address === shown ? t.foreground : t.muted).child(k.name || k.template || k.program?.name || k.address));
   }
 
+  spaceSummary(space) {
+    return this.summaries?.get(space);
+  }
+
+  sessionTargets(space) {
+    return this.navigation?.get(space) ?? new Map();
+  }
+
+  async openSessionTarget(target) {
+    if (target.kind === "conversation") await this.openCode.open(target.scope, target.session, terminals());
+    else run("pane.focus", { pane: target.pane });
+  }
+
+  refreshConversations(cx) {
+    if (checking() || !window()?.visible) return;
+    this.openCode.focusPending(panes());
+    for (const scope of conversationScopes(spaces(), panes())) {
+      const entry = this.openCode.list(scope);
+      if (entry?.loading || Date.now() - (entry?.checked ?? -Infinity) < 30000) continue;
+      cx.spawn(async cx => {
+        if (await this.openCode.refresh(scope)) {
+          await this.openCode.refreshHosts(scope, terminals());
+          cx.notify();
+        }
+      });
+    }
+  }
+
+  conversationRow(t, scope, host, session, now, members = [], folded = false, forced = false) {
+    const elapsed = session.since === null ? 0 : Math.max(0, now - session.since);
+    const status = host?.status ?? session.status;
+    const toggle = (_e, cx) => {
+      cx.stop_propagation();
+      saveHelperChoices({ ...helperChoices(), [host.address]: !folded });
+      cx.notify();
+    };
+    return h_flex().id(`opencode-session-${scope.space}-${session.id}`).h(30).ml(12).px(8).gap(7)
+      .rounded(8).flex_none().items_center()
+      .when(host?.focused, el => el.bg("#10293e"))
+      .hover(el => el.bg(t.hover)).cursor_pointer()
+      .tooltip(`OpenCode conversation · ${session.title} · ${status}${this.openCode.list(scope)?.partial ? " · history truncated at 2,000 sessions" : ""}`)
+      .on_click((_e, cx) => {
+        if (host) { run("pane.focus", { terminal: host.address }); return; }
+        cx.spawn(async () => {
+          try {
+            await this.openCode.open(scope, session, terminals());
+          } catch {
+            notify({ title: "OpenCode session", body: "Could not open conversation. Check OpenCode/core availability and refresh the list.", level: "error" });
+          }
+        });
+      })
+      .child(div().flex_none().child(duckMood(mood(status, elapsed), 22, { species: speciesOf("opencode", scope.space) }))
+        .when(members.length > 0 && !forced, icon => icon.on_click(toggle)))
+      .child(div().flex_1().min_w(0).truncate().font_semibold().text_size(textSize(12.5)).text_color(t.foreground).child(session.title))
+      .when(session.helpers > 0, el => el.child(h_flex().gap(2).flex_none().items_center()
+        .tooltip(`${session.helpers} running subagents`)
+        .children(Array.from({ length: Math.min(session.helpers, 2) }, () => div().flex_none()
+            .child(duckMood("stab", 14, { species: speciesOf("opencode", scope.space) }))))
+        .child(div().text_size(textSize(10)).text_color(t.muted).child(`×${session.helpers}`))))
+      .when(members.length > 0, el => el.child(h_flex().id(`helper-fold-${host.address}`).gap(2).flex_none().items_center()
+        .when(!forced, btn => btn.h(18).px(3).rounded(4).cursor_pointer().on_click(toggle)
+          .tooltip(folded ? "Show helpers" : "Hide helpers"))
+        .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(11))
+        .when(folded, btn => btn.child(String(members.length)))))
+      .child(div().flex_none().text_size(textSize(10.5)).text_color(t.dim).child(session.since === null ? "" : age(elapsed)));
+  }
+
   rows(t, rail, spaceOrder = null) {
     const all = terminals();
     if (this.persist) this.restorePins(all);
@@ -328,6 +397,41 @@ export class AgentList {
     const now = Date.now();
     this.track(list, now);
     const top = list.filter(a => rail || a.pinned || !nested.has(a.address)).map(a => ({ agent: a, state: status(a) }));
+    const conversations = new Map(), scopes = new Map();
+    if (spaceOrder !== null) for (const scope of conversationScopes(spaces(), panes())) {
+      scopes.set(scope.space, scope);
+      const entry = this.openCode.list(scope);
+      if (!entry?.sessions || entry.error) continue;
+      for (const session of entry.sessions) {
+        const terminal = this.openCode.host(scope, session, all);
+        let host = terminal && list.find(agent => agent.address === terminal.address);
+        // A unique title is sufficient to place a row under its visible tab,
+        // but clicking still requires native session-ID validation for reuse.
+        if (!host && entry.sessions.filter(item => item.title === session.title).length === 1) {
+          const matches = list.filter(agent => agent.space === scope.space && agent.program?.key === "opencode" &&
+            !conversations.has(agent.address) &&
+            (agent.title === session.title || agent.title === `OC | ${session.title}`));
+          if (matches.length === 1) host = matches[0];
+        }
+        if (host) {
+          conversations.set(host.address, [session]);
+          for (const other of list) {
+            if (other.address !== host.address && this.openCode.host(scope, session, all.filter(terminal => terminal.address === other.address)))
+              conversations.set(other.address, []);
+          }
+        }
+      }
+    }
+    this.summaries = new Map();
+    for (const { agent, state } of top) {
+      const summary = this.summaries.get(agent.space) ?? { count: 0, blocked: 0 };
+      const projected = conversations.get(agent.address);
+      summary.count += projected ? projected.length : 1;
+      summary.blocked += projected
+        ? Math.max(projected.filter(session => session.status === "blocked").length, Number(state === "blocked"))
+        : Number(state === "blocked");
+      this.summaries.set(agent.space, summary);
+    }
     const byPriority = spaceOrder === null && !groupedBySpace();
     if (byPriority) top.sort((a, b) => urgency(b.state) - urgency(a.state)
       || this.changed[b.agent.address].at - this.changed[a.agent.address].at
@@ -358,15 +462,32 @@ export class AgentList {
       const kids = helpers.get(a.address);
       const forced = kids.some(k => k.status === "blocked");
       const folded = (choices[a.address] ?? layoutOptions().helpers === "folded") && !forced;
+      const projected = conversations.get(a.address);
+      if (projected) {
+        if (!projected.length && kids.length) return [this.row(t, a, titles.get(a.address), kids, now, byPriority, folded, forced),
+          ...(folded ? [] : kids.map(k => this.subRow(t, a.address, k, shown, listed, byPriority)))];
+        const rows = projected.flatMap(session => [
+          this.conversationRow(t, scopes.get(a.space), a, session, now, kids, folded, forced),
+          ...(!folded ? kids.map(k => this.subRow(t, a.address, k, shown, listed, byPriority)) : []),
+        ]);
+        return rows;
+      }
       return [this.row(t, a, titles.get(a.address), kids, now, byPriority, folded, forced),
         ...(folded ? [] : kids.map(k => this.subRow(t, a.address, k, shown, listed, byPriority)))];
     };
+    this.navigation = new Map();
     if (spaceOrder !== null) return new Map(spaceOrder.map(space => {
-      const tabs = new Map();
+      const tabs = new Map(), targets = new Map();
       for (const item of ordered.filter(item => item.agent.space === space)) {
         if (!tabs.has(item.agent.tab)) tabs.set(item.agent.tab, []);
-        tabs.get(item.agent.tab).push(...memberRows(item));
+        if (!targets.has(item.agent.tab)) targets.set(item.agent.tab, []);
+        const rows = memberRows(item);
+        tabs.get(item.agent.tab).push(...rows);
+        if (rows.length) targets.get(item.agent.tab).push({
+          kind: "terminal", pane: item.agent.pane, focused: item.agent.focused,
+        });
       }
+      this.navigation.set(space, targets);
       return [space, tabs];
     }));
     const groups = pinned.length ? [{ id: "pinned", label: "Pinned", members: pinned }] : [];

@@ -150,7 +150,6 @@ export default class NightOwlPane extends View {
       .items_center()
       .bg(t.background)
       .when(bottom, el => el.border_t(1))
-      .when(!bottom, el => el.border_b(1))
       .border_color(t.border)
       .text_size(textSize(12))
       .on_hover((hovered, cx) => { this.hovered = hovered; cx.notify(); })

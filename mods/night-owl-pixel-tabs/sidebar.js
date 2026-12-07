@@ -10,8 +10,14 @@ export const resizeSidebar = px => run("layout.resize", { ...SIDEBAR, px });
 // A hidden sidebar leaves the sheet at the window's edge, so a margin takes its place.
 // Both changes go out together: one resize for the terminals, not two.
 const MARGIN = { id: "sheet-left-margin" };
-export const hideSidebar = () => { run("layout.hide", SIDEBAR); run("layout.show", MARGIN); };
-export const showSidebar = () => { run("layout.show", SIDEBAR); run("layout.hide", MARGIN); };
+export const hideSidebar = () => {
+  run("layout.hide", SIDEBAR);
+  if (findNode(layout(), MARGIN.id)) run("layout.show", MARGIN);
+};
+export const showSidebar = () => {
+  run("layout.show", SIDEBAR);
+  if (findNode(layout(), MARGIN.id)) run("layout.hide", MARGIN);
+};
 
 export function rememberWidth(root, sidebar) {
   if (!sidebar || (!sidebar.hidden && expanded(sidebar.size?.px))) return;

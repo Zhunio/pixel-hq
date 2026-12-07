@@ -6,16 +6,16 @@ shell badges. The terminal workspace uses Night Owl colors.
 
 ## What you see
 
-The saved typography baseline is a 12px terminal font. Text scales live by
-`settings().font_size / 12`, with an additional 11/12 multiplier for the
-sidebar and tab bar. At baseline, pane titles are 12px and role, terminal ID,
-folder and Git tags are 11px. Tag heights and Powerline edges scale together.
-The directory starts flat, the Git branch ends round, and the inner chevron,
-amber/orange colors and Nerd Font icons remain. Other header fields keep
-their existing controls and behavior. Pixel-art loader stencils stay fixed.
-Herdr applies app zoom separately, once. Each mod carries a local typography
-helper because imports cannot cross sibling mod folders.
-
+All text sizes below describe the saved baseline at a 12px terminal font.
+Pixel HQ labels scale by `settings().font_size / 12`, preserving each label's
+relative size. The setting is read live on render; no restart, polling, or
+settings-file writes are needed. App zoom remains independent and is applied
+by Herdr only once. Badge heights and their Powerline edges follow the same
+scale. Pixel-art rectangles and the clipped glyphs used to draw loader
+stencils remain fixed; they are artwork, not readable labels.
+Sidebar typography (Spaces, brand/footer and office labels) and tab-bar text
+have an additional 11/12 multiplier, so at the 12px terminal setting they look
+like the original 11px size. Pane headers and terminal content are unaffected.
 
 A 365px left sidebar: a 46px Pixel HQ brand header, a resizable 190px office
 block, the remaining space filled by the Spaces tree, and a 62px footer.
@@ -32,8 +32,24 @@ Agent bodies are 22px high, with enlarged side status symbols. Native helper
 rows use 20px avatars. Shell badges are 22px, rounded 5px, with a 1px
 `#5f7e97` border. Selected session rows use `#10293e` and 8px corners.
 The 46px tab bar uses outlined rounded tabs and a chunky pixel plus.
-Terminal text uses VictorMono Nerd Font at the user's Settings size, weight 500, with `[10, 2]`
+Role, directory and Git fields within pane headers use compact Powerline
+segments: a slate role with a right chevron, an amber current folder and an
+orange Git branch (when available).
+At the baseline, both match the role and terminal tags at 18px high with 11px text.
+The role starts with a rounded left cap, ends with a right chevron, and the folder starts with a matching
+chevron notch; the branch ends with a rounded right
+edge. Their inner chevron join, colors and icons stay intact.
+The directory tooltip keeps the full path. Avatars, names, roles,
+status, hover controls and tab labels retain their existing appearance and behavior.
+Terminal text uses VictorMono Nerd Font at the user's Settings font size, weight 500, with `[10, 2]`
 padding (horizontal, vertical); there are no outer sheet margins. The font must be installed separately.
+Every pane has a 40px header: animated agent pet (shells use a terminal
+badge), program name, editable role, folder, and live status. Terminal IDs
+are not displayed. Role badges use white text on a solid slate
+(`#546E7A`) fill, matching the shell prompt's Apple badge for every program.
+Role text still varies by
+program; badge color does not indicate status.
+Both shell and agent pane headers retain their folder and Git badges.
 
 ## How it behaves
 
@@ -51,17 +67,31 @@ padding (horizontal, vertical); there are no outer sheet margins. The font must 
   celebration sparkles. Idle has cup, sleep and clock artwork.
 - Agent rows retain focus, pin and helper behavior. Keyboard agent order
   follows space/tab order. A pin does not move a session out of tab order.
+- Native OpenCode API discovery attaches same-directory, unarchived root
+  metadata to open Herdr terminals. Clicking focuses the real terminal.
+  Identified hosts retain native helpers; unopened saved conversations never
+  receive sidebar rows. Closing a tab removes its row without deleting history.
 - Tabs retain stock selection, rename, reorder, close, panels and new-tab
   behavior, with pixel status symbols. Shells have no invented agent status.
 - Clock/ticker data comes from agents and core labels. Buildings select
   spaces. No music or Pixel HQ dashboard/updater launches.
+- Pane headers show typing, needs you, shipped, or on break for agents;
+  shells show an Apple icon in their role badge and no invented status. Hover reveals split,
+  zoom and close controls targeting that pane. Click the name or role to
+  customize it; overrides are stored
+  in `night-owl-pane-names.json`, separately from upstream's names.
 
 ## Built from
 
 `layouts/night-owl-pixel.json` references `night-owl-brand`,
 `night-owl-agents` (office only), `night-owl-spaces` (unified sessions) and
 `night-owl-pixel-tabs` and `night-owl-pane`, plus stock Files and Changes.
+The pane header has its own upstream-derived pixel renderer and SVG controls,
+so installing the original Pixel HQ is not required.
 Mods read Herdr's live spaces, panes, agents, terminals, machines and theme.
+Each custom mod includes its own small `typography.js` so it remains independently
+installable without forbidden sibling-mod imports. It reads the effective terminal
+font size through `settings()` and falls back to the 12px baseline when unavailable.
 They use stock menus/overlays and shipped icon assets. Spaces uses
 `exec`/`hc` for Git and machine discovery. Worktree folders are ordinary Spaces:
 they keep Herdr's ordering and use the same rows without nesting or indentation.
@@ -75,6 +105,19 @@ provide the stock modules/icons. Mod imports cannot cross sibling folders.
 The original layout is not required, but existing Claude hooks may still
 point into its `company-agents` folder. Optional reporters must be installed
 separately and must not overwrite unrelated agent configuration.
+OpenCode discovery uses `exec("opencode", ["api", "get", ...], {cwd,on})`,
+with a 30-second visible-window refresh and no discovery during mod checks.
+Fetch at most ten pages of 200 sessions; disclose truncation in row tooltips.
+Count running descendants from native API metadata. Sidebar discovery needs no
+transcripts, daemon, OpenCode plugin, synthetic terminal or navigation IDs.
+Launch validated IDs with `hc run --bg --keep` and real space/tab labels;
+record the session ID in a namespaced label for reuse. Preserve unidentified
+native hosts rather than guessing which conversation they display.
+Conversation switches remain inside the existing OpenCode terminal. Do not
+install a conversation-to-tab routing plugin or automatically create tabs when
+OpenCode selects or creates a conversation. Closing a tab preserves saved history.
+Do not change personal shortcuts, shell startup files or the global agent launcher.
+Never restore through a broadcast `tui.session.select` event.
 
 ## Done when
 
@@ -82,3 +125,5 @@ Tests and all five Herdr mod checks pass. In the app, verify the office,
 continuous rail, same tab/session order including a shell between agents,
 fold/unfold, selected session only, helper display, and aligned space counts.
 No duplicate miniature agent list should appear.
+Verify agent and shell headers in split panes, live status, hidden terminal IDs,
+editable names/roles, and correctly targeted hover controls.

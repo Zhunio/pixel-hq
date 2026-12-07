@@ -15,7 +15,7 @@ Comparison layout: `layouts/pixel-hq-night-owl.json` (unchanged).
   `agent.jobs_long`, and real child-terminal reporting contract, for all agents.
 - `main.js`: office illustration only, above the unified Spaces tree.
 
-The layout uses default Herdr pane headers, menus, and notifications.
+The layout uses `night-owl-pane` pixel headers, with default Herdr menus and notifications.
 `night-owl-pixel-tabs` preserves default Herdr tab behavior with bordered,
 rounded tabs and a blue active-tab fill.
 `night-owl-spaces` preserves the existing room thumbnails and rail, with

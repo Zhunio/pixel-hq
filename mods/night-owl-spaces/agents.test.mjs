@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
+import { NativeOpenCodeSessions, conversationScopes } from "./opencode-sessions.js";
 
 function element() {
   const data = { nodes: [], events: {} };
@@ -16,6 +17,7 @@ function element() {
       if (key === "id") return id => { target.identifier = id; return node; };
       if (key === "bg") return color => { target.background = color; return node; };
       if (key === "pl") return value => { target.leftPadding = value; return node; };
+      if (key === "text_size") return value => { target.textSize = value; return node; };
       if (["top", "bottom", "w"].includes(key)) return value => { target[key === "w" ? "width" : key] = value; return node; };
       if (key === "on_click") return callback => { target.events.click = callback; return node; };
       return () => node;
@@ -29,8 +31,17 @@ function identifiers(nodes) {
     ? [node.identifier, ...identifiers(node.nodes ?? [])].filter(id => typeof id === "string") : []);
 }
 
-async function sidebar(list, children = [], sort = "priority") {
+async function typographyModule(context, host) {
+  const module = new vm.SourceTextModule(await readFile(new URL("./typography.js", import.meta.url), "utf8"), { context });
+  await module.link(() => new vm.SyntheticModule(["settings"], function() {
+    this.setExport("settings", () => host.settings());
+  }, { context }));
+  return module;
+}
+
+async function sidebar(list, children = [], sort = "priority", fontSettings = { font_size: 12 }) {
   const storage = new Map();
+  const commands = [], labels = [];
   let order;
   const context = vm.createContext({
     console, Date, Map, Set,
@@ -38,23 +49,27 @@ async function sidebar(list, children = [], sort = "priority") {
   });
   const theme = new Proxy({}, { get: () => "#82aaff" });
   const host = {
-    agents: () => list, terminals: () => [...list.map(agent => ({ ...agent, labels: agent.labels ?? {} })), ...children],
+    agents: () => list, terminals: () => [...list.map(agent => ({ ...agent, state: "live", labels: { "herdr.space": agent.space, ...agent.labels } })), ...children],
     panes: () => [], focused: () => ({}),
     spaces: () => [{ id: "space", name: "Home", folder: "/work/bills-of-materials", tabs: list.map(agent => ({ id: agent.tab, name: agent.title, named: true })) }],
     shared: key => key === "agents.sort" ? sort : null, layoutOptions: () => ({ helpers: "show" }),
     setAgentOrder: value => { order = value; }, window: () => ({ visible: true }),
-    hc: async () => ({}), run: () => {},
+    hc: async args => { labels.push(args); return { code: 0 }; },
+    exec: async () => ({ code: 1 }), checking: () => false,
+    run: (...args) => commands.push(args), notify: () => {},
+    settings: () => fontSettings,
   };
   const sources = {
     "gpui-kit": { div: element, image: element, svg: element },
     "gpui-base": { h_flex: element },
     "herdr": host,
-    "./typography.js": { textSize: value => value },
     "./avatars.js": { duckMood: element, mood: status => status, speciesOf: () => "bot" },
+    "./opencode-sessions.js": { NativeOpenCodeSessions, conversationScopes },
   };
   const source = await readFile(new URL("./agents.js", import.meta.url), "utf8");
   const module = new vm.SourceTextModule(source, { context });
-  await module.link(name => {
+  await module.link(async name => {
+    if (name === "./typography.js") return typographyModule(context, host);
     const exports = sources[name];
     return new vm.SyntheticModule(Object.keys(exports), function() {
       for (const [key, value] of Object.entries(exports)) this.setExport(key, value);
@@ -62,12 +77,36 @@ async function sidebar(list, children = [], sort = "priority") {
   });
   await module.evaluate();
   const view = new module.namespace.AgentList({}, false);
-  return { view, theme, order: () => Array.from(order) };
+  // Native API cache, not legacy plugin labels.
+  const seed = list.find(agent => agent.labels?.["test.native.sessions"]);
+  if (seed) {
+    const snapshot = JSON.parse(seed.labels["test.native.sessions"]);
+    view.openCode.cache.set(JSON.stringify([null, "/work/bills-of-materials"]), { sessions: snapshot.sessions });
+    view.openCode.io.exec = async (_command, args) => ({ code: 0, stdout: JSON.stringify({
+      data: { ...snapshot.sessions.find(session => args[2].endsWith(session.id)), location: { directory: "/work/bills-of-materials" } },
+    }) });
+    for (const agent of list) agent.labels["pixel-hq.opencode.session"] = snapshot.selected;
+  }
+  return { view, theme, commands, labels, order: () => Array.from(order) };
 }
 
 const agent = (address, status, seq) => ({
   address, status, seq, pane: `pane-${address}`, tab: `tab-${address}`,
   title: address, space: "space", space_name: "Home", program: { key: "opencode", name: "OpenCode" },
+});
+
+test("session titles and duration labels follow terminal font changes", async () => {
+  const fontSettings = { font_size: 12 };
+  const { view, theme } = await sidebar([{ ...agent("example", "working", 1), title: "Font scale example" }], [], "priority", fontSettings);
+  const flatten = values => values.flatMap(node => [node, ...flatten(node?.nodes ?? [])]);
+  for (const [fontSize, titleSize, ageSize] of [[12, 12.5, 10.5], [18, 18.75, 15.75], [12, 12.5, 10.5]]) {
+    fontSettings.font_size = fontSize;
+    const rendered = flatten(view.rows(theme, false));
+    const title = rendered.find(node => node?.nodes?.includes("Font scale example"));
+    assert.ok(title, JSON.stringify(rendered.filter(node => typeof node === "string")));
+    assert.equal(title.textSize, titleSize * 11 / 12);
+    assert.ok(rendered.some(node => Object.hasOwn(node ?? {}, "textSize") && node.textSize === ageSize * 11 / 12));
+  }
 });
 
 test("default Herdr status groups and keyboard order follow status changes", async () => {
@@ -130,12 +169,12 @@ test("unified spaces retain native helper trees and parent helper-count labels",
   assert.deepEqual(order(), ["parent"]);
 });
 
-async function spacesSidebar(list = [], paneList = []) {
+async function spacesSidebar(list = [], paneList = [], fontSettings = { font_size: 12 }) {
   const commands = [];
   const context = vm.createContext({ console, Date, Map, Set, localStorage: { setItem() {} } });
   const host = Object.fromEntries([
     "spaces", "machines", "panes", "agents", "run", "openOverlay", "exec", "hc", "home",
-    "theme", "shared", "setShared", "watchFolder", "window", "layout", "checking", "settings",
+    "theme", "shared", "setShared", "watchFolder", "window", "layout", "checking", "settings", "nextCommand", "notify",
   ].map(name => [name, () => null]));
   host.spaces = () => [{ id: "space" }];
   host.agents = () => list;
@@ -143,6 +182,7 @@ async function spacesSidebar(list = [], paneList = []) {
   host.home = () => "/Users/test";
   host.shared = () => ({});
   host.theme = () => ({ foreground: "#d6deeb" });
+  host.settings = () => fontSettings;
   host.run = (...args) => commands.push(args);
   const sources = {
     "gpui-kit": { View: class {}, div: element, svg: element, image: element },
@@ -151,12 +191,12 @@ async function spacesSidebar(list = [], paneList = []) {
       h_flex: () => Object.assign(element(), { direction: "row" }),
       InputState: {}, Input: {},
     },
-    "herdr": host,
-    "./typography.js": { textSize: value => value }, "./agents.js": { AgentList: class {} },
+    "herdr": host, "./agents.js": { AgentList: class {} },
     "./avatars.js": { duckWidth: () => 40, DUCK_CENTER: 0.66 },
   };
   const module = new vm.SourceTextModule(await readFile(new URL("./main.js", import.meta.url), "utf8"), { context });
-  await module.link(name => {
+  await module.link(async name => {
+    if (name === "./typography.js") return typographyModule(context, host);
     const exports = sources[name];
     return new vm.SyntheticModule(Object.keys(exports), function() {
       for (const [key, value] of Object.entries(exports))
@@ -168,8 +208,22 @@ async function spacesSidebar(list = [], paneList = []) {
   view.foldedSpaces = new Set();
   view.agentRows = new Map([["space", new Map([["agent-tab", [element().id("agent-example")]]])]]);
   view.pressed = null;
+  view.agentList = { spaceSummary: () => undefined, sessionTargets: () => new Map() };
   return { view, commands, host };
 }
+
+test("space directory headings follow the same terminal font scale as session titles", async () => {
+  const fontSettings = { font_size: 12 };
+  const { view } = await spacesSidebar([], [], fontSettings);
+  const flatten = node => [node, ...(node?.nodes ?? []).flatMap(flatten)];
+  const row = { w: { id: "space", name: "pixel-hq", tabs: [] }, i: 0 };
+  for (const [fontSize, expected] of [[12, 13], [18, 19.5], [12, 13]]) {
+    fontSettings.font_size = fontSize;
+    const tree = view.station(row, { foreground: "#d6deeb", dim: "#7e93a8" }, "#8fa3f0");
+    const title = flatten(tree).find(node => node?.identifier === "night-owl-space-title-space");
+    assert.equal(title.textSize, expected * 11 / 12);
+  }
+});
 
 test("worktree stations use ordinary one-line room cards without indentation or sidebar Git labels", async () => {
   const { view } = await spacesSidebar();
@@ -307,4 +361,152 @@ test("existing helper labels render counts for Claude, Hermes, and OpenCode", as
     const { view, theme } = await sidebar([parent]);
     assert.ok(text(view.rows(theme, false)).includes("×2"), `${program} helper count missing`);
   }
+});
+
+test("OpenCode rows show only the open conversation and focus its actual terminal", async () => {
+  const parent = { ...agent("host", "working", 1), focused: true, labels: {
+    "test.native.sessions": JSON.stringify({ selected: "ses_a", sessions: [
+      { id: "ses_a", title: "First conversation", status: "working", since: 100 },
+      { id: "ses_b", title: "Second conversation", status: "blocked", since: 100, helpers: 2 },
+    ] }),
+  } };
+  const { view, theme, commands, labels } = await sidebar([parent]);
+  const rows = [...view.rows(theme, false, ["space"]).get("space").values()].flat();
+  assert.deepEqual(identifiers(rows).filter(id => id.startsWith("opencode-session-")),
+    ["opencode-session-space-ses_a"]);
+  assert.ok(!identifiers(rows).includes("agent-host"));
+  assert.equal(view.spaceSummary("space").count, 1);
+  assert.equal(view.spaceSummary("space").blocked, 0);
+  const tasks = [];
+  rows[0].events.click({}, { spawn(fn) { tasks.push(fn({})); } });
+  await Promise.all(tasks);
+  assert.equal(commands[0][0], "pane.focus");
+  assert.equal(commands[0][1].terminal, "host");
+  assert.equal(labels.length, 0);
+});
+
+test("projected conversations preserve native helper folding and force needs-input helpers open", async () => {
+  const parent = { ...agent("host", "working", 1), labels: {
+    "test.native.sessions": JSON.stringify({ selected: "ses_a", sessions: [
+      { id: "ses_a", title: "Conversation", status: "idle" },
+    ] }),
+  } };
+  const child = { address: "child", parent: "host", state: "live", status: "working", name: "Helper" };
+  const { view, theme } = await sidebar([parent], [child]);
+  const render = () => [...view.rows(theme, false, ["space"]).get("space").values()].flat();
+  const find = (node, id) => node.identifier === id ? node
+    : (node.nodes ?? []).filter(child => typeof child === "object").map(child => find(child, id)).find(Boolean);
+  let rows = render();
+  assert.ok(identifiers(rows).includes("helper-host-child"));
+  find(rows[0], "helper-fold-host").events.click({}, { stop_propagation() {}, notify() {} });
+  assert.ok(!identifiers(render()).includes("helper-host-child"));
+  child.status = "blocked";
+  rows = render();
+  assert.ok(identifiers(rows).includes("helper-host-child"));
+  assert.equal(view.spaceSummary("space").blocked, 1);
+});
+
+test("deduplicating a conversation never hides the other host's native helper tree", async () => {
+  const labels = { "test.native.sessions": JSON.stringify({ selected: "ses_a", sessions: [
+    { id: "ses_a", title: "Conversation", status: "idle" },
+  ] }) };
+  const first = { ...agent("first", "idle", 1), focused: true, labels };
+  const second = { ...agent("second", "working", 2), labels };
+  const child = { address: "child", parent: "second", state: "live", status: "working", name: "Helper" };
+  const { view, theme, order } = await sidebar([first, second], [child]);
+  const rows = [...view.rows(theme, false, ["space"]).get("space").values()].flat();
+  assert.equal(identifiers(rows).filter(id => id.startsWith("opencode-session-")).length, 1);
+  assert.ok(identifiers(rows).includes("helper-second-child"));
+  assert.ok(identifiers(rows).includes("helper-fold-second"));
+  assert.deepEqual(order(), ["first", "second"]);
+});
+
+test("a unique native title suppresses duplicate display only and never becomes a terminal reuse ID", async () => {
+  const { view, theme } = await sidebar([{ ...agent("host", "idle", 1), title: "OC | Conversation" }]);
+  view.openCode.cache.set(JSON.stringify([null, "/work/bills-of-materials"]), { sessions: [
+    { id: "ses_a", title: "Conversation", status: "idle", helpers: 0, since: null },
+  ] });
+  const rows = [...view.rows(theme, false, ["space"]).get("space").values()].flat();
+  assert.ok(!identifiers(rows).includes("agent-host"));
+  assert.deepEqual(identifiers(rows).filter(id => id.startsWith("opencode-session-")), ["opencode-session-space-ses_a"]);
+  assert.equal(view.spaceSummary("space").count, 1);
+});
+
+test("native discovery order cannot reorder already-open conversations relative to their Herdr tabs", async () => {
+  const list = [
+    { ...agent("first", "idle", 1), title: "OC | Adding the Herd app" },
+    { ...agent("second", "idle", 2), title: "OC | Grok Bot" },
+    { ...agent("third", "working", 3), title: "OC | Herdr Pixel HQ" },
+  ];
+  const { view, theme } = await sidebar(list);
+  view.openCode.cache.set(JSON.stringify([null, "/work/bills-of-materials"]), { sessions: [
+    { id: "ses_grok", title: "Grok Bot", status: "idle", helpers: 0, since: null },
+    { id: "ses_herdr", title: "Herdr Pixel HQ", status: "working", helpers: 0, since: null },
+    { id: "ses_adding", title: "Adding the Herd app", status: "idle", helpers: 0, since: null },
+    { id: "ses_unopened", title: "Unopened", status: "idle", helpers: 0, since: null },
+  ] });
+  const tabs = view.rows(theme, false, ["space"]).get("space");
+  const ids = identifiers([...tabs.values()].flat()).filter(id => id.startsWith("opencode-session-"));
+  assert.deepEqual(ids, ["opencode-session-space-ses_adding", "opencode-session-space-ses_grok",
+    "opencode-session-space-ses_herdr"]);
+  assert.ok(identifiers(tabs.get("tab-first")).includes("opencode-session-space-ses_adding"));
+});
+
+test("session navigation never reopens saved history when the space has only one tab", async () => {
+  const parent = { ...agent("host", "idle", 1), focused: true, labels: {
+    "test.native.sessions": JSON.stringify({ selected: "ses_a", sessions: [
+      { id: "ses_a", title: "Opened", status: "idle", since: null },
+      { id: "ses_b", title: "Unopened", status: "idle", since: null },
+    ] }),
+  } };
+  const rendered = await sidebar([parent]);
+  const { view, host } = await spacesSidebar([parent]);
+  view.agentList = rendered.view;
+  view.agentRows = rendered.view.rows(rendered.theme, false, ["space"]);
+  host.spaces = () => [{ id: "space", active: true, tabs: [{ id: parent.tab, active: true }] }];
+  const selected = [];
+  view.agentList.openSessionTarget = async target => selected.push(target.pane);
+  await view.navigateSession(1);
+  await view.navigateSession(-1);
+  assert.deepEqual(selected, [parent.pane, parent.pane]);
+});
+
+test("closing a Herdr tab removes its conversation immediately even while API history remains cached", async () => {
+  const list = [
+    { ...agent("first", "idle", 1), title: "OC | Herdr Pixel HQ" },
+    { ...agent("grok", "idle", 2), title: "OC | Grok Bot" },
+  ];
+  const { view, theme } = await sidebar(list);
+  view.openCode.cache.set(JSON.stringify([null, "/work/bills-of-materials"]), { sessions: [
+    { id: "ses_herdr", title: "Herdr Pixel HQ", status: "idle", helpers: 0, since: null },
+    { id: "ses_grok", title: "Grok Bot", status: "idle", helpers: 0, since: null },
+  ] });
+  const render = () => identifiers([...view.rows(theme, false, ["space"]).get("space").values()].flat());
+  assert.ok(render().includes("opencode-session-space-ses_grok"));
+  list.pop();
+  assert.ok(!render().includes("opencode-session-space-ses_grok"));
+  assert.equal(view.spaceSummary("space").count, 1);
+  assert.equal([...view.sessionTargets("space").values()].flat().length, 1);
+  list.pop();
+  assert.deepEqual(render(), []);
+  assert.equal([...view.sessionTargets("space").values()].flat().length, 0);
+});
+
+test("session navigation includes shell tabs in row order and wraps to saved conversations", async () => {
+  const { view, host, commands } = await spacesSidebar();
+  const selected = [];
+  view.agentRows = new Map([["space", new Map([["agent-tab", [element()]], [null, [element()]]])]]);
+  view.agentList.sessionTargets = () => new Map([
+    ["agent-tab", [{ kind: "terminal", pane: "agent-pane", focused: true }]],
+    [null, [{ kind: "conversation", session: { id: "ses_saved" }, focused: false }]],
+  ]);
+  view.agentList.openSessionTarget = async target => selected.push(target.session.id);
+  host.spaces = () => [{ id: "space", active: true, tabs: [
+    { id: "agent-tab", active: true }, { id: "shell-tab", name: "zsh" },
+  ] }];
+  await view.navigateSession(1);
+  assert.equal(commands[0][0], "tab.select");
+  assert.equal(commands[0][1].id, "shell-tab");
+  await view.navigateSession(-1);
+  assert.deepEqual(selected, ["ses_saved"]);
 });

@@ -13,7 +13,7 @@ function element(asset) {
     if (key === "child") return child => { target.kids.push(child); return node; };
     if (key === "children") return children => { target.kids.push(...children); return node; };
     if (key === "when") return (condition, apply) => { if (condition) apply(node); return node; };
-    if (["size", "h", "gap", "rounded", "border_color", "rounded_l", "rounded_r", "text_size", "line_height", "frames", "overflow_hidden", "overflow_x_scroll", "truncate", "flex_none", "tooltip", "spin", "left", "top", "text_color", "bg"].includes(key))
+    if (["size", "h", "gap", "rounded", "border_b", "border_color", "rounded_l", "rounded_r", "text_size", "line_height", "frames", "overflow_hidden", "overflow_x_scroll", "truncate", "flex_none", "tooltip", "spin", "left", "top", "text_color", "bg"].includes(key))
       return (...args) => { target[`style_${key}`] = args; return node; };
     return () => node;
   } });
@@ -83,6 +83,13 @@ async function header(program, status, blockedColor = "#ff5370") {
 }
 
 const opencode = { key: "opencode", name: "OpenCode", agent: true };
+
+test("pane titles have no lower border for shells or agents", async () => {
+  for (const program of [{ key: "zsh", shell: true }, opencode, { key: "claude", agent: true }]) {
+    const { view, cx } = await header(program, "idle");
+    assert.equal(Object.hasOwn(view.render(cx), "style_border_b"), false);
+  }
+});
 
 test("all role badges use slate and white text without terminal IDs", async () => {
   for (const program of [

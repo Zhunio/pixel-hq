@@ -62,7 +62,21 @@ async function renderTabs(width, { pane, named = true, fontSettings = { font_siz
   return { tree: view.render({}), title, render: () => view.render({}) };
 }
 
+test("long active and inactive tab titles have no fixed 170px cutoff", async () => {
+  const { tree, title } = await renderTabs(1600);
+  const labels = nodes(tree).filter(node => node?.kids?.includes(title));
+  assert.equal(labels.length, 2);
+  for (const label of labels) assert.equal(label.styles.max_w, undefined);
+});
 
+test("the active tab still fits the available bar and the strip can scroll", async () => {
+  const { tree } = await renderTabs(360);
+  const rendered = nodes(tree);
+  const active = rendered.find(node => node?.styles?.id?.[0] === "tab-current");
+  assert.ok(active.styles.max_w[0] > 0 && active.styles.max_w[0] < 360);
+  const strip = rendered.find(node => node?.styles?.id?.[0] === "tab-scroll");
+  assert.deepEqual(strip.styles.overflow_x_scroll, []);
+});
 
 test("tab labels retain the 11px appearance at 12px and follow font changes without changing app zoom", async () => {
   const fontSettings = { font_size: 12 };
@@ -98,4 +112,31 @@ test("custom shell names and agent titles keep their existing tab labels", async
   assert.ok(nodes(custom.tree).some(node => node?.kids?.includes(custom.title)));
   assert.ok(nodes(agent.tree).some(node => node?.kids?.includes("Review tab styling")));
   assert.equal(nodes(agent.tree).some(node => node?.styles?.id?.[0] === "shell-context-shell"), false);
+});
+
+test("OpenCode tabs show the session name without the terminal prefix", async () => {
+  const { tree } = await renderTabs(1600, {
+    pane: { ...shell, title: "⏳ OC | Fix login", program: { key: "opencode", name: "OpenCode", agent: true } },
+    named: false,
+  });
+  const tab = nodes(tree).find(node => node?.styles?.id?.[0] === "tab-current");
+  assert.ok(nodes(tab).some(node => node?.kids?.includes("Fix login")));
+  assert.equal(tab.styles.tooltip[0], "Fix login");
+});
+
+test("other agents keep an OC prefix in their terminal title", async () => {
+  const { tree } = await renderTabs(1600, {
+    pane: { ...shell, title: "OC | Fix login", program: { key: "claude", name: "Claude", agent: true } },
+    named: false,
+  });
+  const tab = nodes(tree).find(node => node?.styles?.id?.[0] === "tab-current");
+  assert.ok(nodes(tab).some(node => node?.kids?.includes("OC | Fix login")));
+});
+
+test("manually named OpenCode tabs retain their custom name", async () => {
+  const { tree, title } = await renderTabs(1600, {
+    pane: { ...shell, title: "OC | Fix login", program: { key: "opencode", name: "OpenCode", agent: true } },
+  });
+  const tab = nodes(tree).find(node => node?.styles?.id?.[0] === "tab-current");
+  assert.ok(nodes(tab).some(node => node?.kids?.includes(title)));
 });

@@ -1,27 +1,22 @@
-# Optional helper reporters
+# Agent integrations
 
-The layout reads core terminal labels; it does not install reporters itself.
-These files preserve the local custom helper work separately from personal
-agent configuration. Native child terminals already work through Herdr.
+Native Herdr child terminals work without extra reporters. Installing this
+layout does not install agent hooks or change agent configuration.
 
-## Claude Code
+## Claude Code (optional reporter)
 
-`claude/claude-activity.py` reports jobs and subagents using
-`HC_TERMINAL_ID`, and does nothing outside a Herdr terminal. Python 3 and a
-working Herdr core CLI are required. To opt in from this repo's root:
+`claude/claude-activity.py` reports jobs and subagents using `HC_TERMINAL_ID`
+and does nothing outside Herdr. Python 3 and the Herdr core CLI are required.
 
 ```sh
 python3 integrations/claude/claude-activity.py install
 ```
 
-This explicitly edits `~/.claude/settings.json`: it merges its lifecycle
-hooks, preserves unrelated hooks, backs up the first original and replaces
-earlier `claude-activity.py` hook entries. The generated hook paths point
-into this repo, so keep it at a stable location.
-
-The existing machine's hooks are NOT migrated by installing the layout.
-They may still point into the original `company-agents` folder; do not
-delete that folder until you deliberately migrate those hooks.
+This explicitly merges lifecycle hooks into `~/.claude/settings.json`,
+preserves unrelated hooks, backs up the first original and replaces earlier
+`claude-activity.py` entries. Generated paths point into this repository;
+keep it at a stable location. Existing hooks may still point into the original
+`company-agents` folder; do not delete it until deliberately migrated.
 
 To remove only these hooks:
 
@@ -29,16 +24,51 @@ To remove only these hooks:
 python3 integrations/claude/claude-activity.py uninstall
 ```
 
-## OpenCode
+## OpenCode (native sidebar)
 
-`opencode/pixel-hq-helpers/` contains the TUI helper bridge. Copy that folder
-to `~/.config/opencode/tui-plugins/pixel-hq-helpers/`, then add
-`./tui-plugins/pixel-hq-helpers` to the existing TUI plugin list in
-`~/.config/opencode/cli.json`. Preserve other entries and back up the file.
+The Spaces mod runs the installed OpenCode V2 CLI against its shared service,
+using `opencode api get`. The CLI owns discovery/authentication. No credentials,
+database access, custom listener, background daemon or OpenCode plugin is needed
+for sidebar discovery. Conversation switches stay in their existing terminal;
+the layout does not automatically create conversation tabs.
 
-This bridge needs an OpenCode version supporting these TUI plugins; it
-counts active descendant sessions and clears `agent.threads` on disposal.
-It does not create fake terminals. No OpenCode configuration is bundled.
+1. Every visible space uses its active pane's directory (otherwise another
+   pane's directory or space folder), on that space's machine.
+2. Discovery refreshes every 30 seconds while the window is visible. Root
+   conversations exclude archived sessions and other directories. Results are
+   cached per directory/machine; requests do not run during mod checks.
+3. Only conversations matched to open Herdr terminals get sidebar rows.
+   Saved history without an open terminal is not displayed or counted.
+   Closing a tab removes its row immediately, without deleting saved history.
+   Clicking a row focuses its existing terminal; navigation does not open history.
 
-Other installed agent integrations are left alone. This package does not
-install or configure Hermes, Codex or other agents.
+Identifiable existing OpenCode hosts are matched through native core records,
+session arguments or this layout's session-ID label. An unambiguous exact title
+can attach metadata to a visible host row. Other unidentified hosts stay native
+rows. Clicks focus the known host, never launch a duplicate based on its title.
+The layout never interrupts a running TUI.
+Other agents, shell/mod tabs and native helper controls keep their behavior.
+Keyboard navigation remains real-terminal navigation; no shortcuts are changed.
+
+### Limits and failures
+
+- Discovery follows native pagination up to ten pages of 200 sessions per
+  directory. Row tooltips disclose truncated results. Newly created sessions
+   receive metadata on the next visible refresh if open in Herdr.
+- Running descendant counts use native session hierarchy and active-session
+  metadata, not `agent.threads` from the retired plugin. Counts cover discovered
+  descendants only. Pending native permission/form data supplies needs-input;
+  unavailable status endpoints can make these indicators incomplete.
+- Native OpenCode OSC status reporting remains its own. The office and other
+  mods that only read `agent.threads` no longer receive the retired plugin's
+  internal-helper count; the Spaces conversation row shows the native API count.
+- A missing CLI, unavailable machine/service, or invalid response falls back
+   to native terminal rows. No command is typed into an existing shell/TUI.
+
+The former `pixel-hq-helpers` OpenCode plugin is retired and is no longer
+included or registered by this layout. Before migrating an existing installation,
+back up its source, installed folder and `cli.json`; remove only
+`./tui-plugins/pixel-hq-helpers` from the plugin list. Keep unrelated entries.
+The backed-up plugin can be deleted later after confirming native behavior.
+
+Other installed Hermes, Codex, Rex and agent integrations are left alone.
