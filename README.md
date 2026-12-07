@@ -9,7 +9,7 @@ with Night Owl colors and Herdr's default workspace behavior.
 - Agent, shell and mod-tab sessions beneath each space, in tab-bar order.
 - OpenCode metadata for open Herdr terminals, without saved-history sidebar rows.
 - Pixel avatars, enlarged status symbols and rounded shell badges.
-- Compact room thumbnails, continuous metro rails and aligned counts.
+- Compact room thumbnails, aligned counts and a native pixel-art desk nook.
 - Night Owl terminal colors, VictorMono Nerd Font, adjustable terminal text size and 10px horizontal / 2px vertical terminal padding.
 - Pixel pane headers with animated pets, uniform slate role badges and live status.
 - Powerline-style folder and Git branch segments within existing pane headers.

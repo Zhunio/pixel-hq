@@ -1,55 +1,49 @@
-# Connected sidebar — native Herdr review
+# Desk nook — native Herdr review
 
-`sidebar.png` is a crop of the real Herdr frame, showing the entire sidebar.
-`comparison.png` places the supplied design beside that actual rendering.
-`subway.png` is the station detail from the same frame. These are review
-captures, not images used by the renderer.
+`sidebar.png` shows the real, full sidebar. `desk-nook.png` shows the new
+bottom artwork and original footer. `comparison.png` places the previous
+subway sidebar beside the new desk nook. Captures are review artifacts,
+not images used by the renderer.
+
+## Reference adaptation
+
+The new supplied reference replaces the subway with a seated headphone-wearing
+character, laptop, mug, books, plant, fox portrait, shelf, neon PIXEL HQ sign and
+trailing ivy. The follow-up close-up guides the black hair, purple headphones
+and hoodie, articulated desk lamp, larger sloping laptop, full-width wooden
+desk, broad plant fronds and warm arcade cube. The train survives only as a
+small sign/laptop/hoodie motif.
+
+The composition is implemented with native rectangles and merged letter runs.
+Silhouettes, leaf shapes and lighting are deliberately simpler than the
+reference; stepped translucent lamp light replaces continuous bloom/gradients.
+The neon outline stays steady. Only laptop glow and mug steam animate.
 
 ## Preserved
 
-- Office foreground, native animations, live options and local-time sky.
-- Navigation row geometry, labels, hierarchy, callbacks and selected highlights.
-- Independent workspace scrolling, Settings and Add Machine.
-- Main application background `#011627`.
-
-## Intentional differences and limits
-
-- The approved panoramic office is retained, rather than restoring two windows.
-- The wall now has full-width courses, including behind the office, header and
-  footer, following the later visual feedback rather than the sparse reference.
-- Station ivy was removed on request. Detail is concentrated on the engineer
-  and the train. Native shading, perspective and silhouettes remain coarser
-  than the reference.
-- The train is parked. Four native opacity loops animate small eye, laptop,
-  headlight and floor-reflection accents; the native loop API has no timed
-  enter/hold/depart sequence.
-- The station hides in collapsed rails and workspace panels below 300px high
-  to prioritize navigation. Otherwise its height is capped at 30% of the panel.
+- The upper panoramic office, moving clouds, blinking windows and live state.
+- Full-width masonry and the main application background `#011627`.
+- Navigation labels, row geometry, folding, selection, callbacks and scrolling.
+- Original Settings and Add Machine controls, outside the artwork.
+- Retained native artwork views, independent of navigation refreshes.
 
 ## Validation
 
-98 JavaScript tests and two reporter tests pass. Actual Herdr views were inspected
-at 300px, 365px and 480px sidebar widths, with a collapsed rail and a constrained
-scroll viewport. The sidebar is restored to 365px with its original footer size.
-Interaction callbacks and layout ownership are covered by tests; no pointer
-automation was performed on the user's desktop. No quantitative FPS benchmark
-was taken.
+97 JavaScript tests pass. The two fewer tests reflect removal of obsolete
+train, tunnel, arch and platform checks in favor of desk composition, floor,
+responsive geometry and element-budget checks.
 
-Static scenery is mounted through retained native child views. This separates
-its render work from live navigation refreshes after intermittent Herdr
-`interrupted` render errors were observed in the combined view. Final captures
-are clean; long-running render stability has not been benchmarked.
+Herdr's Spaces mod check passes. Actual captures were inspected at 300px,
+365px and 480px, plus the collapsed 44px rail. The nook stays above the footer
+and outside navigation scrolling, and hides when collapsed. The installed
+layout was restored byte-for-byte after these checks. Callback behavior is
+covered by tests; no desktop pointer automation was performed.
 
-The train/tunnel refinement uses one continuous metal body with a straight
-perspective roofline, ten inset windows, two door outlines and converging rails.
-The ceiling stays dark with two parallel rows of four dim, steady lights, and only three
-subdued horizontal sleepers are visible. The engineer remains byte-for-byte
-unchanged from the approved connected-sidebar checkpoint.
+At 365px the nook uses 520 native elements and two opacity loops, compared
+with the previous station's 895 elements and four loops. Counts range from
+452 elements at 220px to 570 at 480px; a 600-element budget is enforced.
+These counts are not an FPS or CPU benchmark.
 
-Arches now use smaller elliptical stone bands with shaded inner rims and
-keystones. Pillars retain their footprint but have beveled faces, capitals and
-plinths. Hidden brickwork is omitted to offset the added detail: the station
-uses 895 native elements, 25 more than the continuous-train checkpoint, with
-the same four animated accents. The two parallel light rows are included;
-the platform now fills the previously dark triangle up to the diagonal track
-boundary. The yellow stripe is removed and replaced by the same floor paving.
+Herdr still reports its existing reload warning about stranded asynchronous
+tasks. Inspected final frames have no render-error overlay; long-running
+stability has not been benchmarked.

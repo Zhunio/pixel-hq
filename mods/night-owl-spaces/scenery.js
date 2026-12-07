@@ -1,4 +1,4 @@
-// Decorative architecture only: no app data, event handlers, timers or images.
+// Native decorative architecture: no app data, event handlers or redraw timers.
 import { div, View } from "gpui-kit";
 
 const P = {
@@ -7,23 +7,22 @@ const P = {
 const r = (x, y, w, h, color) => div().absolute().left(x).top(y).w(w).h(h).bg(color);
 
 export function sceneryLayout(width, height, collapsed = false) {
-  const stationHeight = collapsed || height < 300 ? 0
+  const nookHeight = collapsed || height < 300 ? 0
     : Math.round(Math.min(190, width * 0.49, height * 0.30));
-  return { width, height, stationHeight, workspaceHeight: Math.max(0, height - stationHeight) };
+  return { width, height, nookHeight, workspaceHeight: Math.max(0, height - nookHeight) };
 }
 
-// Retained native children isolate static artwork from frequent navigation
-// invalidations. Only viewport changes rebuild these descriptions.
+// Retained native children isolate static artwork from navigation invalidations.
 export class WorkspaceArchitecture extends View {
   init(size) { this.size = size; }
   update(size) { this.size = size; }
   render() { return workspaceArchitecture(this.size.width, this.size.height); }
 }
 
-export class SubwayStation extends View {
+export class DeskNook extends View {
   init(size) { this.size = size; }
   update(size) { this.size = size; }
-  render() { return subwayStation(this.size.width, this.size.height); }
+  render() { return deskNook(this.size.width, this.size.height); }
 }
 
 export function workspaceArchitecture(width, height, opening = null) {
@@ -39,7 +38,7 @@ export function workspaceArchitecture(width, height, opening = null) {
       }
     }
   }
-  // Lower service pipes disappear behind the foreground station beam.
+  // Lower service pipes disappear behind the foreground nook beam.
   if (height > 440 && width > 200) {
     for (const [index, x] of [width - 30, width - 15].entries()) {
       out.push(r(x, height - 158, 8, 151, P.recess).id(`workspace-pipe-${index}`),
@@ -62,290 +61,206 @@ export function workspaceArchitecture(width, height, opening = null) {
 }
 
 const LETTERS = {
-  P: ["110", "101", "110", "100", "100"], I: ["111", "010", "010", "010", "111"],
-  X: ["101", "101", "010", "101", "101"], E: ["111", "100", "110", "100", "111"],
-  L: ["100", "100", "100", "100", "111"], H: ["101", "101", "111", "101", "101"],
-  Q: ["111", "101", "101", "111", "001"], " ": ["000", "000", "000", "000", "000"],
+  P: ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
+  I: ["11111", "00100", "00100", "00100", "00100", "00100", "11111"],
+  X: ["10001", "10001", "01010", "00100", "01010", "10001", "10001"],
+  E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+  L: ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
+  H: ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
+  Q: ["01110", "10001", "10001", "10001", "10101", "10010", "01101"],
+  " ": [],
 };
 
-function stationSign(draw, out) {
-  out.push(draw(75, 49, 110, 31, "#020d1b").id("subway-station-sign"), draw(73, 51, 114, 27, "#397aa0"),
-    draw(75, 52, 110, 25, "#061a2a"), draw(77, 53, 106, 1, "#b2dbda"),
-    draw(77, 76, 106, 1, "#d6ab4c"), draw(78, 55, 17, 19, "#0c3750"),
-    draw(82, 57, 9, 11, "#d1eff4"), draw(83, 58, 7, 5, "#183854"),
-    draw(81, 68, 3, 3, "#d1eff4"), draw(89, 68, 3, 3, "#d1eff4"),
-    draw(84, 65, 2, 2, "#1e6585"), draw(88, 65, 2, 2, "#1e6585"));
+function nookSign(draw, out) {
+  // A steady neon outline, not dozens of individual flickering pixels.
+  out.push(draw(181, 17, 155, 38, "#b343ff0c"), draw(184, 20, 149, 32, "#bc51ff18"),
+    draw(187, 22, 143, 28, "#071428").id("nook-neon-sign"));
+  for (const [x, y, w, h] of [[188, 20, 141, 2], [188, 50, 141, 2],
+    [185, 23, 2, 26], [331, 23, 2, 26], [187, 22, 2, 2], [329, 22, 2, 2],
+    [187, 48, 2, 2], [329, 48, 2, 2]]) out.push(draw(x, y, w, h, "#e393ff"));
+  out.push(draw(190, 23, 137, 1, "#954ab9"), draw(190, 48, 137, 1, "#633382"),
+    draw(197, 27, 16, 17, "#75d9ed").id("nook-train-icon"),
+    draw(199, 29, 12, 12, "#09273b"), draw(200, 31, 10, 1, "#a2ecf1"),
+    draw(200, 33, 4, 5, "#75d9ed"), draw(206, 33, 4, 5, "#75d9ed"),
+    draw(199, 41, 3, 2, "#b4f4f3"), draw(208, 41, 3, 2, "#b4f4f3"),
+    draw(196, 45, 18, 1, "#75d9ed"), draw(197, 44, 2, 4, "#75d9ed"), draw(211, 44, 2, 4, "#75d9ed"));
   for (const [index, letter] of [..."PIXEL HQ"].entries()) {
     for (const [y, row] of LETTERS[letter].entries()) {
       for (let x = 0; x < row.length;) {
         if (row[x] === "0") { x++; continue; }
         let end = x + 1;
         while (end < row.length && row[end] === "1") end++;
-        out.push(draw(99 + index * 10 + x * 2, 60 + y * 2, (end - x) * 2, 2, P.gold));
+        out.push(draw(222 + index * 13 + x * 2, 28 + y * 2, (end - x) * 2, 2, "#edf36b"));
         x = end;
       }
     }
   }
 }
 
-function stationEngineer(draw, out) {
-  // Layer the seated figure: outlined hoodie, folded sleeves, bent knees and
-  // sneakers, then a stepped face and over-ear headphones rather than a box head.
-  out.push(draw(112, 117, 22, 25, "#061120").id("subway-engineer"),
-    draw(111, 120, 24, 19, "#132a40"), draw(109, 124, 7, 13, "#1d354b"),
-    draw(111, 125, 2, 10, "#31495b"), draw(115, 122, 4, 15, "#0b1e32"),
-    draw(119, 123, 11, 15, "#193247"), draw(120, 125, 1, 6, "#748080"),
-    draw(125, 124, 1, 6, "#748080"), draw(117, 135, 12, 2, "#0b1b2e"),
-    draw(130, 122, 7, 14, "#10273b"), draw(132, 124, 2, 7, "#2e4658"),
-    draw(117, 139, 21, 8, "#12273d"), draw(119, 146, 7, 16, "#203d55"),
-    draw(131, 145, 7, 17, "#172f47"), draw(121, 148, 2, 9, "#35536a"),
-    draw(134, 148, 1, 10, "#2e465e"), draw(119, 159, 7, 2, "#101f34"),
-    draw(116, 161, 11, 4, "#091421"), draw(130, 161, 11, 4, "#091421"),
-    draw(117, 164, 10, 1, "#899ba6"), draw(131, 164, 10, 1, "#899ba6"),
-    draw(120, 161, 4, 1, "#657a8c"), draw(134, 161, 4, 1, "#657a8c"),
-    draw(122, 116, 8, 7, "#c38e53"), draw(124, 118, 5, 4, "#e7b574"),
-    draw(118, 101, 15, 18, "#b17a45").id("subway-engineer-face"), draw(120, 104, 13, 13, "#e9b976"),
-    draw(122, 105, 10, 11, "#f5cd91"), draw(122, 117, 9, 3, "#e7b574"),
-    draw(133, 111, 1, 2, "#f5cd91"), draw(128, 112, 1, 2, "#ce9b65"),
-    draw(124, 107, 3, 1, "#513b2b"), draw(130, 107, 3, 1, "#513b2b"),
-    draw(125, 109, 1, 2, "#142235"), draw(131, 109, 1, 2, "#142235"),
-    draw(128, 116, 3, 1, "#8e6243"), draw(118, 99, 12, 3, "#6b4c2e"),
-    draw(116, 102, 17, 4, "#34291f"), draw(120, 102, 10, 1, "#8d6234"),
-    draw(116, 106, 5, 7, "#34291f"), draw(122, 104, 10, 2, "#523821"),
-    draw(115, 102, 2, 9, "#45afc4"), draw(117, 100, 11, 1, "#56a8bd"),
-    draw(112, 109, 7, 9, "#071b2d"), draw(113, 108, 5, 11, "#1b5d78"),
-    draw(114, 110, 3, 7, "#38b1ca").id("subway-engineer-headphones"), draw(115, 111, 1, 5, "#8cdeea"),
-    draw(117, 117, 5, 1, "#32657b"), draw(120, 118, 4, 1, "#5a8391"),
-    draw(114, 134, 6, 3, "#465264"), draw(120, 132, 11, 4, "#d7a26b"),
-    draw(122, 132, 9, 1, "#f5cd91"), draw(130, 132, 10, 3, "#ecc18a"),
-    draw(126, 124, 26, 14, "#65849c"), draw(127, 125, 24, 11, "#b7cedc"),
-    draw(128, 126, 22, 1, "#e3edf0"), draw(150, 126, 1, 10, "#8ba9bf"),
-    draw(125, 138, 29, 2, "#62758b"), draw(128, 139, 23, 1, "#9baebb"),
-    draw(137, 129, 4, 4, "#edf2e6"), draw(138, 128, 2, 1, "#edf2e6"));
-  out.push(draw(128, 126, 21, 10, "#e3f6ff18").id("subway-laptop-light")
-    .loop("opacity", { from: 0.35, to: 0.8, period: 6300, easing: "ease-in-out" }),
-    draw(125, 109, 7, 1, "#e9b976").id("subway-engineer-blink")
-      .loop("opacity", { from: 0, to: 0.65, period: 11000, easing: "ease-in-out" }));
+function nookPortrait(draw, out) {
+  out.push(draw(94, 27, 46, 47, "#050d1c").id("nook-fox-portrait"),
+    draw(95, 28, 44, 45, "#694272"), draw(98, 31, 38, 39, "#302348"),
+    draw(100, 33, 34, 35, "#49406b"), draw(98, 31, 38, 1, "#a0699b"),
+    draw(100, 68, 34, 2, "#1a1936"),
+    draw(106, 38, 5, 12, "#eb9a24"), draw(124, 38, 5, 12, "#eb9a24"),
+    draw(108, 41, 2, 5, "#6c3e38"), draw(125, 41, 2, 5, "#6c3e38"),
+    draw(108, 45, 19, 16, "#e6a632"), draw(111, 46, 13, 5, "#ffc94a"),
+    draw(106, 53, 23, 5, "#df8e25"), draw(109, 57, 18, 5, "#ffe4a0"),
+    draw(114, 56, 7, 4, "#fff1c1"), draw(116, 55, 3, 2, "#272b38"),
+    draw(111, 51, 2, 3, "#1b2637"), draw(122, 51, 2, 3, "#1b2637"),
+    draw(109, 62, 17, 5, "#e8aa3c"), draw(115, 61, 5, 6, "#ffe7ac"),
+    draw(108, 64, 3, 4, "#ffe7ac"), draw(124, 64, 3, 4, "#ffe7ac"));
 }
 
-function stationTunnel(draw, out) {
-  // Darkness supplies the depth; only a few steady lights locate the ceiling.
-  for (const [row, offset] of [0, -8].entries()) {
-    for (const [index, [x, y]] of [[240, 111], [254, 99], [278, 79], [311, 56]].entries()) {
-      out.push(draw(x - 1, y + offset - 1, 3, 3, "#7b329618"),
-        draw(x, y + offset, 1, 1, "#85479c").id(`subway-tunnel-light-${row}-${index}`));
-    }
+function nookCharacter(draw, out) {
+  // Chair rim and warm sleeve edge make the seated silhouette read at a glance.
+  out.push(draw(87, 112, 50, 32, "#0b132d"), draw(88, 110, 43, 3, "#b67d37"),
+    draw(85, 115, 4, 28, "#8b583b"), draw(90, 115, 10, 27, "#252344"),
+    draw(100, 114, 48, 30, "#251c4c").id("nook-character"),
+    draw(103, 116, 40, 25, "#3d2866"), draw(99, 120, 11, 23, "#563778"),
+    draw(97, 125, 4, 16, "#d67b46"), draw(101, 125, 3, 15, "#a6565c"),
+    draw(141, 121, 10, 22, "#493174"), draw(145, 123, 4, 17, "#755099"),
+    draw(111, 109, 17, 10, "#d17d48"), draw(115, 110, 12, 8, "#ffb66e"),
+    draw(108, 117, 6, 6, "#1b173c"), draw(114, 121, 16, 3, "#1b173c"),
+    draw(128, 116, 5, 7, "#5a3b80"),
+    draw(109, 80, 32, 31, "#db8d54").id("nook-character-face"),
+    draw(112, 81, 28, 27, "#ffc487"), draw(115, 84, 23, 23, "#ffd399"),
+    draw(114, 108, 21, 5, "#ffbe7b"), draw(119, 111, 12, 3, "#d58850"),
+    draw(115, 90, 7, 2, "#231c27"), draw(130, 90, 7, 2, "#231c27"),
+    draw(118, 93, 2, 7, "#101827"), draw(133, 93, 2, 7, "#101827"),
+    draw(127, 100, 2, 2, "#eea46c"), draw(123, 105, 7, 2, "#d9754b"),
+    draw(121, 103, 2, 2, "#d9754b"),
+    // Black hair is stepped at the crown and fringe, not a rectangular cap.
+    draw(104, 77, 38, 10, "#0a1022"), draw(108, 71, 31, 8, "#17152f"),
+    draw(114, 67, 23, 7, "#282044"), draw(121, 65, 17, 4, "#392852"),
+    draw(103, 74, 7, 6, "#0a1022"), draw(100, 71, 5, 5, "#19162f"),
+    draw(136, 69, 8, 7, "#101228"), draw(141, 75, 6, 7, "#17152f"),
+    draw(138, 82, 5, 9, "#0a1022"), draw(110, 83, 7, 6, "#0a1022"),
+    draw(122, 83, 5, 5, "#0a1022"), draw(132, 81, 5, 6, "#0a1022"),
+    draw(110, 75, 15, 3, "#332650"), draw(127, 73, 11, 2, "#3e2d5d"),
+    // Purple earcups, padded headband, and a restrained warm lamp-side rim.
+    draw(101, 78, 4, 15, "#9b69cf"), draw(105, 73, 5, 5, "#a376dd"),
+    draw(110, 69, 10, 4, "#a376dd"), draw(120, 67, 17, 3, "#b28be5"),
+    draw(97, 90, 13, 18, "#171331").id("nook-headphones"),
+    draw(98, 89, 10, 18, "#7952ac"), draw(100, 91, 6, 13, "#b28be5"),
+    draw(101, 94, 3, 8, "#4c347b"), draw(98, 94, 2, 9, "#edb65c"),
+    draw(142, 88, 4, 16, "#6b4697"),
+    // Hoodie emblem and forearms are deliberately larger than decorative seams.
+    draw(118, 126, 13, 10, "#a47ad1"), draw(120, 128, 9, 5, "#31234f"),
+    draw(120, 131, 2, 2, "#d0a9ee"), draw(127, 131, 2, 2, "#d0a9ee"),
+    draw(117, 135, 3, 2, "#a47ad1"), draw(130, 135, 3, 2, "#a47ad1"),
+    draw(109, 136, 45, 9, "#e9a060"), draw(112, 135, 38, 7, "#ffc382"),
+    draw(144, 134, 9, 8, "#f3b375"), draw(148, 137, 2, 5, "#d68a55"));
+  // A filled, sloping laptop lid with lilac top and warm left edge.
+  out.push(draw(165, 103, 66, 3, "#b18cde").id("nook-laptop"),
+    draw(163, 106, 68, 8, "#30265d"), draw(161, 114, 68, 8, "#30265d"),
+    draw(159, 122, 68, 8, "#30265d"), draw(157, 130, 68, 11, "#30265d"),
+    draw(163, 107, 2, 7, "#e3b66a"), draw(161, 114, 2, 8, "#e3b66a"),
+    draw(159, 122, 2, 8, "#e3b66a"), draw(157, 130, 2, 11, "#e3b66a"),
+    draw(229, 106, 2, 8, "#75549d"), draw(227, 114, 2, 8, "#75549d"),
+    draw(225, 122, 2, 8, "#75549d"), draw(223, 130, 2, 11, "#75549d"),
+    draw(145, 141, 80, 4, "#10152f"), draw(146, 141, 77, 1, "#5a4381"),
+    draw(188, 117, 15, 12, "#a67dd9"), draw(190, 119, 11, 6, "#34265e"),
+    draw(190, 124, 2, 2, "#d1afef"), draw(199, 124, 2, 2, "#d1afef"),
+    draw(186, 129, 4, 2, "#a67dd9"), draw(201, 129, 4, 2, "#a67dd9"),
+    draw(166, 107, 56, 32, "#b2b8ff0d").id("nook-laptop-glow")
+      .loop("opacity", { from: 0.25, to: 0.7, period: 6300, easing: "ease-in-out" }));
+}
+
+function nookIvy(draw, out) {
+  out.push(draw(1, 5, 72, 2, "#315b26").id("nook-ivy"), draw(14, 5, 2, 49, "#315b26"),
+    draw(22, 29, 2, 49, "#315b26"), draw(5, 8, 2, 32, "#315b26"));
+  for (const [index, [x, y]] of [[8, 4], [25, 4], [43, 5], [58, 4], [77, 3],
+    [4, 19], [16, 17], [33, 16], [49, 15], [68, 12],
+    [11, 30], [23, 28], [1, 37], [17, 42], [25, 48], [19, 60], [23, 70]].entries()) {
+    out.push(draw(x, y + 1, 7, 4, index % 3 ? "#2d922b" : "#57b32a"),
+      draw(x + 1, y + 4, 4, 4, "#237326"), draw(x + 2, y, 3, 2, "#88c832"));
   }
 }
 
-function stationTrain(draw, out) {
-  const roof = x => 116 - (x - 239) * 41 / 59;
-  const floor = x => 126 + (x - 239) * 15 / 59;
-  // One solid perspective silhouette. Horizontal runs join every window and
-  // door, rather than building the side from disconnected vertical blocks.
-  const body = [];
-  for (let y = 75; y <= 141; y++) {
-    const left = Math.ceil(y < 116 ? 239 + (116 - y) * 59 / 41
-      : y > 126 ? 239 + (y - 126) * 59 / 15 : 239);
-    const previous = body.at(-1);
-    if (previous && previous[0] === left) previous[3]++;
-    else body.push([left, y, 299 - left, 1]);
-  }
-  for (const [x, y, w, h] of body) {
-    if (w > 0) out.push(draw(x, y, w, h, "#12577f"));
-  }
-  // Unbroken roof and sill contours follow the same two straight lines.
-  for (let x = 239; x < 299; x += 3) {
-    out.push(draw(x, Math.round(roof(x)), 3, 2, "#65bdd6"),
-      draw(x, Math.round(floor(x)) - 4, 3, 1, "#6b9ca8"),
-      draw(x, Math.round(floor(x)), 3, 2, "#061426"));
-  }
-  for (const [index, [x, w]] of [[260, 5], [282, 7]].entries()) {
-    const top = Math.round(roof(x)) + 4, bottom = Math.round(floor(x)) - 5;
-    out.push(draw(x, top, w, bottom - top, "#0b3c60").id(`subway-train-side-door-${index}`),
-      draw(x + 1, top + 1, 1, bottom - top - 2, "#39799a"),
-      draw(x + w - 1, top + 1, 1, bottom - top - 2, "#062c47"),
-      draw(x + w - 2, bottom - 6, 1, 2, "#b6ccd3"));
-  }
-  for (const [index, [x, w]] of [[241, 1], [244, 1], [247, 2], [251, 2], [256, 3],
-    [262, 3], [269, 4], [276, 4], [284, 5], [292, 5]].entries()) {
-    const top = roof(x), height = floor(x) - top;
-    const y = Math.round(top + Math.max(2, height * 0.14)), h = Math.max(2, Math.round(height * 0.36));
-    out.push(draw(x - 1, y - 1, w + 2, h + 2, "#042337"),
-      draw(x, y, w, h, index < 3 ? "#8265a9" : "#56b1cf")
-        .id(`subway-train-side-glass-${index}`));
-    if (w >= 3) out.push(draw(x + 1, y + 1, 1, h - 2, "#a4e4e9"));
-  }
-  // A broad, stepped cab nose, with side shading and three front panes.
-  out.push(draw(298, 78, 54, 63, "#062943").id("subway-train"),
-    draw(306, 72, 37, 2, "#7bc9db"), draw(302, 74, 45, 3, "#3895bb"),
-    draw(299, 77, 51, 3, "#65bdd3"), draw(301, 80, 49, 57, "#17517b"),
-    draw(299, 82, 3, 54, "#0e4166"), draw(349, 82, 3, 54, "#052c4d"),
-    draw(303, 80, 44, 1, "#8bd4df"), draw(314, 81, 23, 7, "#081d30"),
-    draw(316, 82, 19, 4, "#edb42b"), draw(318, 83, 15, 2, "#ffe595"),
-    draw(318, 89, 15, 49, "#104468"), draw(319, 90, 1, 47, "#5595b2"),
-    draw(331, 90, 1, 47, "#082b47"), draw(328, 119, 1, 4, "#a0c3cc"));
-  for (const [x, w] of [[303, 12], [321, 9], [335, 12]]) {
-    out.push(draw(x, 91, w, 25, "#03182c"), draw(x + 1, 92, w - 2, 22, "#174a70"),
-      draw(x + 2, 93, 1, 19, "#92d9e4"), draw(x + 3, 96, 2, 3, "#b4e9ed55"),
-      draw(x + 5, 99, 2, 4, "#b4e9ed44"), draw(x + 2, 113, w - 4, 1, "#15394f"));
-  }
-  out.push(draw(302, 117, 15, 2, "#64a6bf"), draw(334, 117, 14, 2, "#64a6bf"),
-    draw(302, 132, 46, 2, "#b29d43"), draw(303, 135, 44, 1, "#28627e"),
-    draw(304, 139, 43, 5, "#082136"), draw(308, 144, 35, 4, "#06182b"),
-    draw(309, 148, 8, 4, "#020d1b"), draw(336, 148, 8, 4, "#020d1b"),
-    draw(323, 142, 10, 5, "#2b3c4e"), draw(326, 146, 5, 4, "#111f32"),
-    draw(327, 147, 3, 1, "#627383"),
-    draw(308, 136, 7, 1, "#052138").id("subway-train-cab-vent"),
-    draw(320, 136, 7, 1, "#052138"), draw(335, 136, 7, 1, "#052138"));
-  // Stepped circular lamps, not square yellow panels.
-  for (const x of [309, 341]) {
-    out.push(draw(x - 6, 120, 12, 12, "#f8c23912"),
-      draw(x - 4, 122, 8, 8, "#e2a52e"), draw(x - 3, 121, 6, 10, "#d49424"),
-      draw(x - 3, 123, 6, 6, "#ffdb6b"), draw(x - 2, 122, 4, 8, "#ffdb6b"),
-      draw(x - 2, 124, 4, 4, "#fff1bb"), draw(x - 1, 123, 2, 6, "#fff1bb"));
-  }
-  out.push(draw(302, 120, 46, 13, "#ffd34f0d").id("subway-train-headlight")
-    .loop("opacity", { from: 0.55, to: 0.85, period: 9000, easing: "ease-in-out" }));
-}
-
-function stationArch(draw, out, x, width, index) {
-  const center = x + width / 2, radius = width / 2;
-  const innerRadius = radius - 7;
-  // Four-point scan bands follow an ellipse instead of six large stair steps.
-  // Only the ring is shaded; its opening stays dark.
-  out.push(draw(x + 7, 74, width - 14, 61, index ? "#020d20" : "#0b1932"));
-  for (let y = 27; y < 75; y += 4) {
-    const outerHalf = radius * Math.sqrt(Math.max(0, 1 - ((74 - y - 2) / 47) ** 2));
-    const innerHalf = y + 2 < 33 ? 0
-      : innerRadius * Math.sqrt(Math.max(0, 1 - ((74 - y - 2) / 41) ** 2));
-    const left = Math.round(center - outerHalf), right = Math.round(center + outerHalf);
-    if (innerHalf < 1) {
-      out.push(draw(left, y, right - left, 4, "#3b4860"),
-        draw(left, y, right - left, 1, "#56627a"));
-    } else {
-      const innerLeft = Math.round(center - innerHalf), innerRight = Math.round(center + innerHalf);
-      out.push(draw(left, y, Math.max(1, innerLeft - left), 4, "#3b4860")
-        .id(`subway-arch-${index}-${y}`),
-        draw(innerRight, y, Math.max(1, right - innerRight), 4, "#293b55"),
-        draw(innerLeft, y, innerRight - innerLeft, 4, index ? "#020d20" : "#0b1932"),
-        draw(innerLeft - 1, y, 1, 4, index ? "#4c5f80" : "#8b725a"),
-        draw(innerRight, y, 1, 4, "#496080"));
-    }
-  }
-  for (const angle of [0.35, 0.8, 1.25, 1.9, 2.35, 2.8]) {
-    const jointX = Math.round(center + Math.cos(angle) * (radius - 3));
-    const jointY = Math.round(74 - Math.sin(angle) * 44);
-    out.push(draw(jointX, jointY, 1, 3, "#0c1a30"));
-  }
-  out.push(draw(center - 5, 27, 10, 7, "#4b5870").id(`subway-arch-keystone-${index}`),
-    draw(center - 5, 27, 10, 1, "#778095"));
-}
-
-export function subwayStation(width, height) {
+export function deskNook(width, height) {
   const sx = width / 365, sy = height / 180;
   const draw = (x, y, w, h, color) => r(Math.round(x * sx), Math.round(y * sy),
     Math.max(1, Math.round((x + w) * sx) - Math.round(x * sx)),
     Math.max(1, Math.round((y + h) * sy) - Math.round(y * sy)), color);
-  const out = [draw(0, 0, 365, 180, P.recess), draw(0, 20, 365, 114, "#09152d"),
-    draw(238, 32, 127, 119, "#020d20")];
-  // Restrained brick courses in the station, more visible than the workspace.
-  for (let row = 0; row < 10; row++) {
-    for (let column = 0; column < 10; column++) {
-      const x = column * 24 - (row % 2) * 12, y = 23 + row * 11;
-      // The opaque vault interior later covers these bricks completely.
-      if (x >= 43 && x + 23 <= 209 && y >= 76 && y + 10 <= 134) continue;
-      out.push(draw(Math.max(0, x), y, x < 0 ? 11 : 23, 1, "#19315a"),
-        draw(Math.max(0, x), y, 1, 10, "#13264a"));
+  const out = [workspaceArchitecture(width, height),
+    draw(0, 0, 365, 8, "#111d35"), draw(0, 1, 365, 1, "#49416b"),
+    draw(0, 5, 365, 2, "#304166"), draw(0, 8, 365, 2, "#020d1c"),
+    draw(0, 164, 365, 16, "#101e32").id("nook-floor"),
+    draw(0, 164, 365, 1, "#314260"), draw(0, 173, 365, 2, "#071526")];
+  for (let x = 40; x < 365; x += 61) out.push(draw(x, 165, 1, 8, "#071526"));
+  // Purple floor strips bookend the desk, with just two wide glow bands.
+  for (const [x, w] of [[0, 24], [266, 51]]) {
+    out.push(draw(x, 157, w, 7, "#b64dff16"), draw(x, 161, w, 2, "#a845e0"),
+      draw(x, 161, w, 1, "#e598ff"));
+  }
+  nookIvy(draw, out);
+  nookPortrait((x, y, w, h, color) => draw(x - 27, y - 5, w, h, color), out);
+  nookSign(draw, out);
+  // Lamp light is a small, steady stepped cone, not a per-pixel animation.
+  for (const [band, alpha] of ["30", "2a", "24", "20", "1a", "14"].entries()) {
+    out.push(draw(48 - band * 2, 91 + band * 9, 22 + band * 7, 9, "#ffc244" + alpha));
+  }
+  // Articulated desk lamp: warm arm, purple shade, rounded stepped bulb.
+  out.push(draw(7, 140, 39, 5, "#171b37").id("nook-lamp"),
+    draw(10, 138, 31, 3, "#5c3e66"), draw(15, 138, 20, 2, "#e6a43c"),
+    draw(16, 96, 3, 42, "#6c4139"), draw(17, 98, 1, 39, "#c4853e"),
+    draw(13, 93, 9, 8, "#3c2b61"), draw(15, 95, 5, 4, "#161b38"));
+  for (let step = 0; step < 7; step++) {
+    out.push(draw(19 + step * 4, 93 - step * 4, 6, 5, "#3a2c58"),
+      draw(20 + step * 4, 95 - step * 4, 5, 2, "#ca8142"));
+  }
+  out.push(draw(46, 64, 8, 8, "#31254e"), draw(51, 66, 9, 5, "#604084"),
+    draw(50, 70, 18, 6, "#4f3677"), draw(48, 76, 24, 7, "#65438d"),
+    draw(47, 83, 29, 4, "#795394"), draw(49, 87, 27, 3, "#f2bc43"),
+    draw(54, 89, 16, 3, "#ffdc65"), draw(58, 89, 9, 4, "#fff0a1"));
+  // Keep one shallow background shelf above the larger foreground plant.
+  out.push(draw(286, 76, 79, 4, "#8d492d").id("nook-shelves"), draw(286, 76, 79, 1, "#db9250"),
+    draw(300, 62, 6, 13, "#79658f"), draw(309, 60, 7, 15, "#a86234"),
+    draw(319, 61, 7, 14, "#c57c2d"), draw(329, 58, 7, 17, "#297455"),
+    draw(339, 62, 6, 13, "#a94359"), draw(311, 63, 2, 4, "#edc368"));
+  nookCharacter(draw, out);
+  out.push(draw(70, 126, 18, 18, "#a18bb7").id("nook-mug"), draw(70, 125, 18, 2, "#fff0bc"),
+    draw(71, 128, 12, 15, "#ede8d5"), draw(65, 129, 5, 12, "#e8d99d"),
+    draw(67, 131, 3, 8, "#19223a"), draw(75, 132, 8, 7, "#7951ae"),
+    draw(77, 134, 4, 2, "#e0c8f4"), draw(74, 139, 3, 2, "#7951ae"),
+    draw(81, 139, 3, 2, "#7951ae"));
+  const steam = [draw(2, 0, 2, 4, "#ead8b488"), draw(0, 4, 3, 3, "#ead8b488"),
+    draw(2, 7, 2, 4, "#ead8b488")];
+  out.push(div().absolute().left(Math.round(76 * sx)).top(Math.round(111 * sy))
+    .w(Math.round(5 * sx)).h(Math.round(11 * sy)).children(steam).id("nook-steam")
+      .loop("opacity", { from: 0.15, to: 0.65, period: 5200, easing: "ease-in-out" }),
+    draw(238, 135, 37, 9, "#553369").id("nook-books"), draw(238, 135, 34, 2, "#a04880"),
+    draw(240, 138, 24, 4, "#ffe4a3"), draw(265, 137, 8, 6, "#6c4384"),
+    draw(241, 125, 34, 8, "#68427c"), draw(240, 125, 32, 2, "#b35687"),
+    draw(243, 128, 22, 4, "#ffe4a3"), draw(265, 127, 7, 5, "#8c4d87"),
+    draw(289, 120, 22, 24, "#bd6023").id("nook-plant"), draw(290, 123, 17, 18, "#ed8d22"),
+    draw(292, 125, 5, 13, "#ffb42d"), draw(305, 125, 4, 18, "#a74b25"),
+    draw(286, 118, 28, 7, "#ed8a24"), draw(288, 118, 23, 2, "#ffbc38"),
+    draw(298, 88, 2, 31, "#2c6b32"), draw(301, 90, 2, 29, "#418a35"));
+  // Four broad, stepped fronds give the plant a silhouette rather than tiny veins.
+  for (const [x, y, direction] of [[298, 92, -1], [302, 98, 1], [296, 107, -1], [301, 86, 1]]) {
+    for (let step = 0; step < 4; step++) {
+      const left = x + direction * step * 5;
+      out.push(draw(left, y - step * 3, step === 3 ? 7 : 13, 7, step < 2 ? "#398f30" : "#56a82c"),
+        draw(left + 1, y - step * 3, 6, 2, "#84bd30"));
     }
   }
-  for (const [index, [x, width]] of [[23, 204], [230, 135]].entries()) {
-    stationArch(draw, out, x, width, index);
-  }
-  stationTunnel(draw, out);
-  // Brickwork within the left vault, shaded by the sign and warm hanging lamps.
-  out.push(draw(43, 76, 166, 58, "#0e1931"), draw(69, 87, 130, 45, "#46244e12"),
-    draw(85, 103, 103, 30, "#65305f12"), draw(68, 45, 124, 39, "#2374ac0a"));
-  for (let row = 0; row < 5; row++) {
-    for (let column = 0; column < 7; column++) {
-      const x = 45 + column * 23 + (row % 2) * 9;
-      if (x + 21 > 208) continue;
-      out.push(draw(x, 79 + row * 11, 21, 1, "#29305270"),
-        draw(x, 79 + row * 11, 1, 10, "#252c4b66"));
+  // Warm arcade cube replaces the tiny radio from the first reference.
+  out.push(draw(325, 115, 31, 29, "#ae752c").id("nook-arcade-light"),
+    draw(326, 116, 29, 25, "#f3b73c"), draw(328, 118, 25, 21, "#ffe075"),
+    draw(328, 118, 2, 20, "#fff0a0"), draw(326, 141, 29, 3, "#694277"),
+    draw(325, 115, 31, 1, "#ffd76d"));
+  for (const [row, pixels] of ["10001", "01110", "11111", "10101", "10001"].entries()) {
+    for (let column = 0; column < pixels.length; column++) {
+      if (pixels[column] === "1") out.push(draw(335 + column * 2, 122 + row * 2, 2, 2, "#965034"));
     }
   }
-  out.push(draw(0, 134, 365, 46, "#172d43"));
-  for (const [y, h, color] of [[137, 7, "#1b3345"], [144, 8, "#253b49"], [152, 10, "#263b48"], [162, 18, "#203448"]]) {
-    out.push(draw(0, y, 365, h, color));
-  }
-  // Floor joints and restrained, warm pools of reflected lamp light.
-  for (const y of [145, 156, 169, 179]) out.push(draw(0, y, 365, 1, "#07172a"));
-  for (let x = 0; x < 365; x += 42) out.push(draw(x, 135, 1, 45, "#102135"));
-  for (const x of [57, 192]) {
-    out.push(draw(x, 146, 24, 30, "#db8a2720"), draw(x + 6, 148, 11, 27, "#ffc94a22"),
-      draw(x - 4, 171, 32, 1, "#d39a4060"));
-  }
-  // Mask only the track bed beyond the diagonal platform edge. The original
-  // paving remains visible all the way to that edge, including the old stripe.
-  for (let y = 137; y < 180; y += 2) {
-    const edge = 250 + Math.round((y - 137) * 1.85);
-    out.push(draw(edge, y, 365 - edge, Math.min(2, 180 - y), "#020d1c"));
-  }
-  for (const y of [151, 163, 176]) {
-    const x = 243 + Math.round((y - 137) * 1.85);
-    out.push(draw(x + 9, y, Math.max(1, 365 - x - 9), 2, "#101a28").id(`subway-track-sleeper-${y}`));
-  }
-  for (let y = 137; y < 180; y += 2) {
-    const x = 243 + Math.round((y - 137) * 1.85);
-    out.push(draw(x + 10, y, 2, 2, "#58778d"));
-    if (x + 33 < 365) out.push(draw(x + 32, y, 2, 2, "#42617b"));
-  }
-  stationTrain(draw, out);
-  // Repeating wooden bench slats share one horizontal run per course.
-  out.push(draw(61, 129, 119, 16, "#4b321f").id("subway-bench"));
-  for (const y of [130, 134, 138]) out.push(draw(62, y, 117, 3, "#c17b28"), draw(63, y, 115, 1, "#f4b64a"));
-  out.push(draw(59, 146, 124, 5, "#dda13a"), draw(60, 150, 122, 2, "#673d20"),
-    draw(64, 151, 3, 12, "#102033"), draw(173, 151, 3, 12, "#102033"),
-    draw(59, 141, 4, 13, "#223048"), draw(179, 141, 4, 13, "#223048"),
-    draw(69, 123, 2, 23, "#26334a"), draw(170, 123, 2, 23, "#26334a"));
-  // Foreground columns and their block plinths.
-  for (const [index, x] of [23, 213].entries()) {
-    out.push(draw(x, 73, 19, 86, "#273850").id(`subway-pillar-${index}`),
-      draw(x + 19, 77, 4, 81, "#020d1c44"),
-      draw(x + 1, 75, 2, 81, "#697084"), draw(x + 3, 75, 11, 81, "#37465c"),
-      draw(x + 14, 75, 3, 81, "#27364d"), draw(x + 17, 75, 2, 81, "#102035"),
-      draw(x + 5, 111, 1, 45, "#98857c33"),
-      draw(x + 3, 139, 12, 1, "#15243b"), draw(x - 3, 70, 25, 5, "#4a5169"),
-      draw(x - 4, 69, 27, 2, "#646b7e"), draw(x - 2, 74, 23, 3, "#293950"),
-      draw(x - 4, 158, 27, 8, "#303c53"), draw(x - 4, 158, 27, 1, "#6a6c77"),
-      draw(x - 3, 159, 2, 6, "#565d70"), draw(x + 20, 159, 3, 6, "#14243a"),
-      draw(x - 4, 165, 27, 1, "#0a182c"),
-      draw(x + 3, 84, 12, 25, "#0a1a30"), draw(x + 4, 85, 10, 23, "#367697"),
-      draw(x + 5, 87, 8, 18, x < 100 ? "#d28a46" : "#805fb0"),
-      draw(x + 7, 90, 4, 8, x < 100 ? "#f4d19a" : "#b399dc"));
-  }
-  // Small fox print at the entrance, picked out within the blue poster frame.
-  out.push(draw(29, 91, 7, 8, "#ef9b4c"), draw(29, 89, 2, 3, "#ef9b4c"),
-    draw(34, 89, 2, 3, "#ef9b4c"), draw(30, 95, 5, 4, "#ffe3b4"),
-    draw(30, 93, 1, 1, "#17253b"), draw(34, 93, 1, 1, "#17253b"),
-    draw(32, 96, 1, 1, "#17253b"), draw(29, 100, 7, 4, "#9c502f"));
-  stationSign(draw, out);
-  stationEngineer(draw, out);
-  // Hanging lamps stay steady; the reflections, not each pixel, shimmer.
-  for (const [x, y] of [[68, 37], [196, 42], [345, 43]]) {
-    out.push(draw(x, 17, 1, y - 17, "#a07838"),
-      draw(x - 14, y + 5, 28, 12, "#ed9a1518"), draw(x - 9, y + 7, 18, 8, "#ffc34124"),
-      draw(x - 12, y, 25, 4, "#6e451c"), draw(x - 8, y - 4, 17, 4, "#946329"),
-      draw(x - 10, y + 4, 21, 3, "#ffc747"), draw(x - 5, y + 7, 11, 2, "#fff0ab"));
-  }
-  // Beam connects the workspace wall to the station vault.
-  out.push(draw(0, 0, 365, 19, "#07172d"), draw(0, 0, 365, 1, "#5b4e8e"),
-    draw(0, 3, 365, 3, "#122e50"), draw(0, 7, 365, 6, "#10213b"),
-    draw(0, 14, 365, 3, "#213a5a"), draw(0, 17, 365, 2, "#030d1e"),
-    draw(44, 3, 41, 1, "#8356b3"), draw(131, 3, 91, 1, "#3385aa"),
-    draw(295, 3, 44, 1, "#8356b3"));
-  for (let x = 10; x < 365; x += 20) out.push(draw(x, 7, 1, 6, "#27415d"));
-  out.push(draw(58, 169, 45, 1, "#ffca472b").id("subway-floor-shimmer")
-    .loop("opacity", { from: 0.3, to: 0.65, period: 7100, easing: "ease-in-out" }));
-  return div().id("pixel-hq-subway").relative().w(width).h(height).flex_none().overflow_hidden().children(out);
+  // One substantial wood slab, with warm top, plum front and dark underside.
+  out.push(draw(0, 145, 365, 9, "#6b3544").id("nook-desk"), draw(0, 145, 365, 3, "#f6b53d"),
+    draw(0, 148, 365, 1, "#b97536"), draw(0, 154, 365, 3, "#080e23"),
+    draw(7, 157, 6, 15, "#694051"), draw(7, 157, 2, 15, "#946249"),
+    draw(352, 157, 6, 15, "#694051"), draw(352, 157, 2, 15, "#946249"),
+    draw(14, 165, 337, 2, "#4b2b6444"));
+  return div().id("pixel-hq-desk-nook").relative().w(width).h(height).flex_none().overflow_hidden().children(out);
 }

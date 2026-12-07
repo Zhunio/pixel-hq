@@ -234,7 +234,7 @@ test("space directory headings follow the same terminal font scale as session ti
   }
 });
 
-test("sidebar scenery stays behind unchanged navigation and the station stays outside its scroll area", async () => {
+test("sidebar scenery stays behind unchanged navigation and the desk nook stays outside its scroll area", async () => {
   const { view, host, commands } = await spacesSidebar();
   host.layout = () => ({ id: "sidebar", size: { px: 365 } });
   host.spaces = () => [];
@@ -246,9 +246,9 @@ test("sidebar scenery stays behind unchanged navigation and the station stays ou
   const rendered = view.render();
   assert.equal(rendered.nodes[0].identifier, "workspace-architecture", "scenery paints before navigation");
   const scroll = rendered.nodes.find(node => node.identifier === "night-owl-workspace-scroll");
-  const station = rendered.nodes.find(node => node.identifier === "pixel-hq-subway");
+  const nook = rendered.nodes.find(node => node.identifier === "pixel-hq-desk-nook");
   assert.ok(scroll.nodes.includes(existingRow), "original navigation element is reused intact");
-  assert.ok(station && !scroll.nodes.includes(station), "station is a fixed sibling, not part of scrolling content");
+  assert.ok(nook && !scroll.nodes.includes(nook), "desk nook is a fixed sibling, not part of scrolling content");
   existingRow.events.click();
   assert.deepEqual(commands.at(-1), ["space.select", { id: "space" }]);
   const add = rendered.nodes.flatMap(node => node.nodes ?? []).find(node => node.identifier === "space-new");
@@ -256,9 +256,9 @@ test("sidebar scenery stays behind unchanged navigation and the station stays ou
   assert.deepEqual(commands.at(-1), ["space.new"]);
   const artworkUpdates = [];
   view.architecture = { set_props: size => artworkUpdates.push(["wall", size]) };
-  view.stationArtwork = { set_props: size => artworkUpdates.push(["station", size]) };
+  view.nookArtwork = { set_props: size => artworkUpdates.push(["nook", size]) };
   const retained = view.render();
-  assert.ok(retained.nodes.includes(view.architecture) && retained.nodes.includes(view.stationArtwork),
+  assert.ok(retained.nodes.includes(view.architecture) && retained.nodes.includes(view.nookArtwork),
     "navigation mounts retained art instead of rebuilding its rectangles");
   retained.events.size({ width: 300, height: 700 }, { notify() {} });
   assert.equal(artworkUpdates.length, 2);
@@ -266,7 +266,7 @@ test("sidebar scenery stays behind unchanged navigation and the station stays ou
   assert.equal(artworkUpdates[1][1].height, 147);
   host.layout = () => ({ id: "sidebar", size: { px: 44 } });
   const collapsed = identifiers([view.render()]);
-  assert.ok(!collapsed.includes("pixel-hq-subway") && !collapsed.includes("workspace-architecture"),
+  assert.ok(!collapsed.includes("pixel-hq-desk-nook") && !collapsed.includes("workspace-architecture"),
     "collapsed rail prioritizes its existing navigation");
 });
 
