@@ -87,17 +87,18 @@ function nodes(node) {
   return typeof node === "object" && node !== null ? [node, ...node.kids.flatMap(nodes)] : [];
 }
 
-test("three rooftop beacons blink slowly in every phase without depending on workspace activity", async () => {
+test("up to three occupied windows blink together with their warm cores, without rooftop additions", async () => {
   const { scene } = await officeScene();
   for (const hour of [6, 12, 18, 23]) {
     const rendered = nodes(scene(365, 660, { now: new Date(2026, 11, 6, hour) }));
-    const beacons = rendered.filter(node => String(node.style.id).startsWith("office-rooftop-beacon-"));
-    assert.deepEqual(beacons.map(node => node.style.id),
-      ["office-rooftop-beacon-3", "office-rooftop-beacon-8", "office-rooftop-beacon-9"]);
+    assert.ok(!rendered.some(node => String(node.style.id).startsWith("office-rooftop-beacon-")));
+    const beacons = rendered.filter(node => String(node.style.id).startsWith("office-window-blink-"));
+    assert.ok(beacons.length <= 3);
+    if (hour === 23) assert.deepEqual(beacons.map(node => node.style.id),
+      ["office-window-blink-3", "office-window-blink-8", "office-window-blink-9"]);
     for (const beacon of beacons) {
-      assert.equal(beacon.style.w, 1);
-      assert.equal(beacon.style.h, 1);
-      assert.equal(beacon.style.bg, "#ff757f");
+      assert.ok(String(beacon.kids[0].style.id).startsWith("office-city-light-"));
+      assert.equal(beacon.kids.length, 2, "pane and inset warm core fade together");
       assert.equal(beacon.motion.length, 1);
       assert.equal(beacon.motion[0].property, "opacity");
       assert.ok(beacon.motion[0].period >= 3200);

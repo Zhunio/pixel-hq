@@ -627,6 +627,7 @@ function pixelOfficeBuilding(out, building, A, phase, space, blockedColor, index
   const cellW = Math.max(1, w - 4) / columns, cellH = Math.max(1, h - top - 4) / floors;
   const windowW = Math.max(1, Math.min(3, Math.floor(cellW) - 2));
   const windowH = Math.max(1, Math.min(6, Math.floor(cellH) - 3));
+  let blinkingWindowAdded = false;
   for (let column = 0; column < columns; column++) {
     const left = 2 + Math.round((column + 0.5) * cellW - windowW / 2);
     for (let floor = 0; floor < floors; floor++) {
@@ -640,18 +641,21 @@ function pixelOfficeBuilding(out, building, A, phase, space, blockedColor, index
         .id(`office-city-recess-${index}-${column}-${floor}`));
       const light = r(left, y, windowW, windowH, lit ? A.hotWindow : A.unlit)
         .id(`office-city-light-${index}-${column}-${floor}`);
-      pixels.push(lit && status === "working" && (floor + column * 3 + i) % 17 === 0
-        ? light.loop("opacity", { from: 0.72, to: 1, period: 5900 + i * 251, easing: "ease-in-out" })
-        : light);
+      const windowPixels = [light];
       if (lit && windowW >= 2 && windowH >= 3) {
-        pixels.push(r(left + 1, y + 1, windowW - 1, windowH - 2, A.window));
+        windowPixels.push(r(left + 1, y + 1, windowW - 1, windowH - 2, A.window));
+      }
+      // At most one occupied window on each of three towers. Fade the warm
+      // pane and its core together so the whole window visibly goes dark.
+      if (lit && !blinkingWindowAdded && (index === 3 || index === 8 || index === 9)) {
+        pixels.push(div().absolute().left(0).top(0).w(w).h(h)
+          .id(`office-window-blink-${index}`).children(windowPixels)
+          .loop("opacity", { from: 0.08, to: 1, period: 4200 + index * 370, easing: "ease-in-out" }));
+        blinkingWindowAdded = true;
+      } else {
+        pixels.push(...windowPixels);
       }
     }
-  }
-  // Three tiny aviation lights; native opacity only, no redraw timer.
-  if (index === 3 || index === 8 || index === 9) {
-    pixels.push(r(mid, 0, 1, 1, "#ff757f").id(`office-rooftop-beacon-${index}`)
-      .loop("opacity", { from: 0.12, to: 0.9, period: 3200 + index * 370, easing: "ease-in-out" }));
   }
   if (space?.active) pixels.push(r(0, top, w, 1, "#82aaff"));
   if (status === "blocked") {
