@@ -188,6 +188,10 @@ export function deskNook(width, height) {
     Math.max(1, Math.round((y + h) * scale) - Math.round(y * scale)), color);
   const draw = (...args) => rect(...args, left, top);
   const pixel = (...args) => rect(...args, 0, 0);
+  // Correct the foreground's squat proportions, not the room's dimensions.
+  const workstationHeightScale = 1.2;
+  const workstationDraw = (x, y, w, h, color) =>
+    draw(x, 132 + (y - 132) * workstationHeightScale, w, h * workstationHeightScale, color);
   const floor = height - Math.max(1, Math.round(8 * scale));
   const plinth = height - Math.max(1, Math.round(16 * scale));
   const out = [workspaceArchitecture(width, height),
@@ -202,9 +206,9 @@ export function deskNook(width, height) {
     draw(80, 26, 45, 32, "#49346a16"), draw(138, 20, 150, 34, "#7b358d0d")];
   for (let x = 40; x < 365; x += 61) out.push(draw(x, 125, 1, 5, "#071526"));
   nookIvy((x, y, w, h, color) => pixel(x * 0.7, y * 0.7, w * 0.7, h * 0.7, color), out);
-  nookPortrait((x, y, w, h, color) => draw(67 + (x - 94) * 0.6, 27 + (y - 27) * 0.6, w * 0.6, h * 0.6, color), out);
+  nookPortrait((x, y, w, h, color) => draw(67 + (x - 94) * 0.6, 13 + (y - 27) * 0.6, w * 0.6, h * 0.6, color), out);
   nookSign((x, y, w, h, color) => draw(160 + (x - 185) * 0.75, 19 + (y - 20) * 0.75, w * 0.75, h * 0.75, color), out);
-  const lampDraw = (x, y, w, h, color) => draw(65 + (x - 16) * 0.7, 109 + (y - 140) * 0.7, w * 0.7, h * 0.7, color);
+  const lampDraw = (x, y, w, h, color) => workstationDraw(65 + (x - 16) * 0.7, 109 + (y - 140) * 0.7, w * 0.7, h * 0.7, color);
   // Lamp light is a small, steady stepped cone, not a per-pixel animation.
   for (const [band, alpha] of ["30", "2a", "24", "20", "1a", "14"].entries()) {
     out.push(lampDraw(48 - band * 2, 91 + band * 9, 22 + band * 7, 9, "#ffc244" + alpha));
@@ -230,40 +234,42 @@ export function deskNook(width, height) {
     draw(327, 46, 10, 8, "#b57b47"), draw(326, 44, 12, 3, "#d0a163"),
     draw(329, 36, 3, 8, "#468636"), draw(332, 34, 2, 10, "#64a13d"),
     draw(334, 37, 3, 7, "#3c792f"), draw(326, 38, 3, 5, "#69a441"));
-  nookCharacter((x, y, w, h, color) => draw(143 + (x - 109) * 0.7, 69 + (y - 80) * 0.7, w * 0.7, h * 0.7, color), out);
-  nookLaptop((x, y, w, h, color) => draw(174 + (x - 165) * 0.72, 85 + (y - 103) * 0.72, w * 0.72, h * 0.72, color), out);
-  out.push(draw(99, 101, 13, 12, "#a18bb7").id("nook-mug"), draw(99, 100, 13, 2, "#fff0bc"),
-    draw(100, 103, 9, 9, "#ede8d5"), draw(95, 103, 4, 8, "#e8d99d"),
-    draw(97, 105, 2, 4, "#19223a"), draw(102, 104, 6, 5, "#7951ae"),
-    draw(104, 105, 2, 2, "#e0c8f4"), draw(101, 109, 2, 1, "#7951ae"),
-    draw(107, 109, 2, 1, "#7951ae"));
-  const steam = [pixel(2, 0, 2, 4, "#ead8b488"), pixel(0, 4, 3, 3, "#ead8b488"),
-    pixel(2, 7, 2, 4, "#ead8b488")];
-  out.push(div().absolute().left(left + Math.round(103 * scale)).top(top + Math.round(88 * scale))
-    .w(Math.round(5 * scale)).h(Math.round(11 * scale)).children(steam).id("nook-steam")
+  nookCharacter((x, y, w, h, color) => workstationDraw(143 + (x - 109) * 0.7, 69 + (y - 80) * 0.7, w * 0.7, h * 0.7, color), out);
+  nookLaptop((x, y, w, h, color) => workstationDraw(174 + (x - 165) * 0.72, 85 + (y - 103) * 0.72, w * 0.72, h * 0.72, color), out);
+  out.push(workstationDraw(99, 101, 13, 12, "#a18bb7").id("nook-mug"), workstationDraw(99, 100, 13, 2, "#fff0bc"),
+    workstationDraw(100, 103, 9, 9, "#ede8d5"), workstationDraw(95, 103, 4, 8, "#e8d99d"),
+    workstationDraw(97, 105, 2, 4, "#19223a"), workstationDraw(102, 104, 6, 5, "#7951ae"),
+    workstationDraw(104, 105, 2, 2, "#e0c8f4"), workstationDraw(101, 109, 2, 1, "#7951ae"),
+    workstationDraw(107, 109, 2, 1, "#7951ae"));
+  const steamPixel = (x, y, w, h, color) => pixel(x, y * workstationHeightScale, w, h * workstationHeightScale, color);
+  const steam = [steamPixel(2, 0, 2, 4, "#ead8b488"), steamPixel(0, 4, 3, 3, "#ead8b488"),
+    steamPixel(2, 7, 2, 4, "#ead8b488")];
+  out.push(div().absolute().left(left + Math.round(103 * scale))
+    .top(top + Math.round((132 + (88 - 132) * workstationHeightScale) * scale))
+    .w(Math.round(5 * scale)).h(Math.round(11 * workstationHeightScale * scale)).children(steam).id("nook-steam")
       .loop("opacity", { from: 0.15, to: 0.65, period: 5200, easing: "ease-in-out" }),
-    draw(234, 102, 17, 11, "#9a7e50").id("nook-plant"), draw(235, 103, 13, 9, "#c2a571"),
-    draw(236, 104, 3, 7, "#debf84"), draw(248, 104, 2, 9, "#826e4b"),
-    draw(232, 100, 21, 3, "#cbb07e"), draw(233, 100, 19, 1, "#f0d299"),
-    draw(241, 79, 2, 21, "#2c6b32"), draw(243, 83, 1, 17, "#418a35"));
+    workstationDraw(234, 102, 17, 11, "#9a7e50").id("nook-plant"), workstationDraw(235, 103, 13, 9, "#c2a571"),
+    workstationDraw(236, 104, 3, 7, "#debf84"), workstationDraw(248, 104, 2, 9, "#826e4b"),
+    workstationDraw(232, 100, 21, 3, "#cbb07e"), workstationDraw(233, 100, 19, 1, "#f0d299"),
+    workstationDraw(241, 79, 2, 21, "#2c6b32"), workstationDraw(243, 83, 1, 17, "#418a35"));
   // Four broad, stepped fronds give the plant a silhouette rather than tiny veins.
   for (const [x, y, direction] of [[239, 83, -1], [244, 84, 1], [240, 93, -1], [242, 76, 1]]) {
     for (let step = 0; step < 4; step++) {
       const leafX = x + direction * step * 6;
-      out.push(draw(leafX, y - step * 2, step === 3 ? 6 : 11, 5, step < 1 ? "#398f30" : "#56a82c"),
-        draw(leafX + 1, y - step * 2, 5, 1, "#84bd30"));
+      out.push(workstationDraw(leafX, y - step * 2, step === 3 ? 6 : 11, 5, step < 1 ? "#398f30" : "#56a82c"),
+        workstationDraw(leafX + 1, y - step * 2, 5, 1, "#84bd30"));
     }
   }
   // Wooden apron, black underframe and black legs are separate depth layers.
-  out.push(draw(57, 116, 218, 5, "#02081788"),
-    draw(58, 113, 216, 6, "#65474a").id("nook-desk"), draw(58, 113, 216, 1, "#b78b70"),
-    draw(59, 114, 214, 3, "#8c6253"), draw(59, 117, 214, 1, "#76505a"),
-    draw(58, 119, 216, 6, "#030b16").id("nook-desk-underframe"),
-    draw(75, 125, 6, 6, "#050d18").id("nook-desk-leg-back-left"),
-    draw(249, 125, 6, 6, "#050d18").id("nook-desk-leg-back-right"),
-    draw(63, 125, 7, 7, "#040b15").id("nook-desk-leg-left"),
-    draw(63, 125, 1, 7, "#242436"),
-    draw(261, 125, 7, 7, "#040b15").id("nook-desk-leg-right"),
-    draw(261, 125, 1, 7, "#242436"));
+  out.push(workstationDraw(57, 116, 218, 5, "#02081788"),
+    workstationDraw(58, 113, 216, 6, "#65474a").id("nook-desk"), workstationDraw(58, 113, 216, 1, "#b78b70"),
+    workstationDraw(59, 114, 214, 3, "#8c6253"), workstationDraw(59, 117, 214, 1, "#76505a"),
+    workstationDraw(58, 119, 216, 6, "#030b16").id("nook-desk-underframe"),
+    workstationDraw(75, 125, 6, 6, "#050d18").id("nook-desk-leg-back-left"),
+    workstationDraw(249, 125, 6, 6, "#050d18").id("nook-desk-leg-back-right"),
+    workstationDraw(63, 125, 7, 7, "#040b15").id("nook-desk-leg-left"),
+    workstationDraw(63, 125, 1, 7, "#242436"),
+    workstationDraw(261, 125, 7, 7, "#040b15").id("nook-desk-leg-right"),
+    workstationDraw(261, 125, 1, 7, "#242436"));
   return div().id("pixel-hq-desk-nook").relative().w(width).h(height).flex_none().overflow_hidden().children(out);
 }

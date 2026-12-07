@@ -2,7 +2,7 @@
 
 `sidebar.png` shows the real, full sidebar. `desk-nook.png` shows the new
 bottom artwork and original footer. `comparison.png` places the previous
-lower-ceiling desk beside the taller room. Captures are review artifacts,
+previous squat workstation beside the taller foreground. Captures are review artifacts,
 not images used by the renderer.
 
 ## Reference adaptation
@@ -12,14 +12,17 @@ headphone-wearing character, plain zip hoodie, smaller sloping laptop, articulat
 lamp, mug, beige plant pot, fox portrait, shelf, neon sign and trailing ivy.
 The arcade cube is removed; upright books and a small plant share the shelf.
 
-The desk is 216px wide on a 365px reference canvas. Its six-point wooden apron,
-equally thick black underframe and four substantial black legs are distinct layers.
+The desk is 216px wide on a 365px reference canvas. Its wooden apron,
+equally thick authored black underframe and four substantial black legs are distinct layers.
 The front pair is seven points wide and the rear pair six points wide. A raised masonry
 plinth behind the table hides the seated lower body and contrasts with its legs.
 These positions and colors are protected by behavioral geometry tests.
-The composition uses one scale for both axes. At 365px the room is now 168px
-high instead of 131px: the extra space is ceiling masonry above the scene,
-not vertical or horizontal stretching of the furniture and character.
+Viewport resizing uses one scale for both axes. The workstation's authored
+vertical proportions are now 20% taller at the same width, anchored at its feet:
+this changes the person, laptop, desk, lamp, mug and plant rather than adding
+empty ceiling. Wall decorations retain their proportions; the portrait moves
+up slightly to clear the taller lamp. The room remains 168px high at 365px.
+The wood and black layers each occupy roughly 7–8 snapped native pixels.
 
 The composition is implemented with native rectangles and merged letter runs.
 Silhouettes, leaf shapes and lighting are deliberately simpler than the
@@ -36,9 +39,10 @@ The neon outline stays steady. Only laptop glow and mug steam animate.
 
 ## Validation
 
-100 JavaScript tests pass. The replacement tests remove obsolete
+101 JavaScript tests pass. The replacement tests remove obsolete
 train, tunnel, arch and platform checks in favor of desk composition, floor,
-responsive geometry, fixed aspect ratio, table-depth, added-ceiling and element-budget checks.
+responsive geometry, fixed viewport aspect ratio, table-depth, foreground proportions,
+added-ceiling and element-budget checks.
 
 Herdr's Spaces mod check passes. Actual captures were inspected at 300px,
 365px and 480px, plus the collapsed 44px rail. The nook stays above the footer

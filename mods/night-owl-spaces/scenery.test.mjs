@@ -134,34 +134,35 @@ test("the reference's compact table and character do not stretch in wider sideba
     const desk = rendered.find(node => node.style.id === "nook-desk").style;
     const face = rendered.find(node => node.style.id === "nook-character-face").style;
     assert.ok(desk.w <= 217, "table is compact, not stretched to fill the sidebar");
-    assert.ok(Math.abs(face.w / 32 - face.h / 31) <= 0.04, "both face axes use one scale, allowing pixel rounding");
-    assert.ok(desk.h <= 6, "tabletop stays slim");
+    assert.ok(Math.abs(face.w / 22 - face.h / 26) <= 0.06, "revised taller face proportions survive resizing");
+    assert.ok(desk.h <= 8, "tabletop stays bounded");
   }
   const reference = nodes(deskNook(365, 132));
   const rect = id => {
     const s = reference.find(node => node.style.id === id).style;
     return [s.left, s.top, s.w, s.h];
   };
-  assert.deepEqual(rect("nook-desk"), [58, 113, 216, 6], "desk matches reference size and placement");
-  assert.deepEqual(rect("nook-character-face"), [143, 69, 22, 22]);
-  assert.deepEqual(rect("nook-laptop"), [174, 85, 48, 2]);
-  assert.deepEqual(rect("nook-plant"), [234, 102, 17, 11]);
+  assert.deepEqual(rect("nook-desk"), [58, 109, 216, 7], "desk keeps its width with revised vertical proportions");
+  assert.deepEqual(rect("nook-character-face"), [143, 56, 22, 26]);
+  assert.deepEqual(rect("nook-laptop"), [174, 76, 48, 2]);
+  assert.deepEqual(rect("nook-plant"), [234, 96, 17, 13]);
 });
 
 test("the wooden apron sits over a black underframe and legs against a raised masonry base", async () => {
   const { deskNook } = await scenery();
   const tree = deskNook(365, 132), rendered = nodes(tree);
   const byId = id => rendered.find(node => node.style.id === id).style;
-  assert.equal(byId("nook-desk").h, 6);
-  assert.deepEqual([byId("nook-desk-underframe").top, byId("nook-desk-underframe").h], [119, 6]);
-  assert.equal(byId("nook-desk-underframe").h, byId("nook-desk").h, "black slab matches the wooden slab's thickness");
+  assert.equal(byId("nook-desk").h, 7);
+  assert.deepEqual([byId("nook-desk-underframe").top, byId("nook-desk-underframe").h], [116, 8]);
+  assert.ok(Math.abs(byId("nook-desk-underframe").h - byId("nook-desk").h) <= 1,
+    "black and wooden slabs retain equal design thickness, allowing pixel rounding");
   assert.equal(byId("nook-desk-underframe").bg, "#030b16");
   const legs = rendered.filter(node => String(node.style.id).startsWith("nook-desk-leg-"));
   assert.equal(legs.length, 4, "two front and two rear legs");
   assert.ok(legs.every(node => node.style.w >= 6), "legs are substantial, not thin strokes");
   for (const id of ["nook-desk-leg-left", "nook-desk-leg-right"]) {
     assert.equal(byId(id).bg, "#040b15");
-    assert.equal(byId(id).top, 125);
+    assert.equal(byId(id).top, 124);
     assert.equal(byId(id).w, 7);
   }
   assert.equal(byId("nook-masonry-plinth").top, 116);
@@ -181,6 +182,20 @@ test("a taller ceiling adds wall above the scene without stretching the person o
     assert.equal(after.top - before.top, 36, `${id}: extra height is wall above, not stretched pixels`);
   }
   assert.equal(opaqueColorAt(tallTree, 180, 20), "#071b31", "new ceiling area is masonry, not stretched furniture");
+});
+
+test("the workstation itself is taller while its width, ceiling and floor stay fixed", async () => {
+  const { deskNook, sceneryLayout } = await scenery();
+  const rendered = nodes(deskNook(365, 132));
+  const shape = id => {
+    const s = rendered.find(node => node.style.id === id).style;
+    return [s.left, s.top, s.w, s.h];
+  };
+  assert.deepEqual(shape("nook-character-face"), [143, 56, 22, 26], "face gains height, not width");
+  assert.deepEqual(shape("nook-desk"), [58, 109, 216, 7], "desk stays narrow and gains depth");
+  assert.deepEqual(shape("nook-desk-leg-left"), [63, 124, 7, 8], "feet remain anchored at y=132");
+  assert.deepEqual(shape("nook-neon-sign"), [162, 21, 107, 21], "wall sign is not stretched with the workstation");
+  assert.equal(sceneryLayout(365, 700).nookHeight, 168, "no more extra ceiling");
 });
 
 test("the continuous architectural wall covers the full width without intercepting navigation", async () => {
