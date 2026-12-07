@@ -176,6 +176,125 @@ export function sceneLayout(W, H) {
     cooler: { x: cw, y: base - 54, w: 20, h: 54 }, plant: { x: 0, y: base - 84, w: 36, h: 84 } };
 }
 
+
+// Sidebar Rework: shared architectural geometry, four phase-specific palettes.
+// Decorative city shapes do not enter sceneLayout(). All space hotspots stay put.
+const OFFICE_ART = {
+  night: { wall:"#101e3b", mid:"#14284c", brick:"#1c3157", edge:"#304b7c",
+    sky:["#0b1936","#142b53","#214274","#35547e"], far:"#304a72", near:"#172847",
+    cloud:["#182d58","#294982","#4268a9"], glow:"#d8e4ff", glass:"#82aaff" },
+  dawn: { wall:"#101e3b", mid:"#14284c", brick:"#1c3157", edge:"#304b7c",
+    sky:["#3b315f","#654783","#b3638b","#eea176"], far:"#8b6386", near:"#39365d",
+    cloud:["#493d75","#79538e","#b576a5"], glow:"#ffd5a4", glass:"#e9a2c7" },
+  day: { wall:"#101e3b", mid:"#14284c", brick:"#1c3157", edge:"#304b7c",
+    sky:["#2468ae","#378ed0","#69b3e9","#a2d9f1"], far:"#72a5d4", near:"#345f95",
+    cloud:["#5c9ddc","#a6d6f4","#dff4ff"], glow:"#fff0b4", glass:"#aedcff" },
+  dusk: { wall:"#101e3b", mid:"#14284c", brick:"#1c3157", edge:"#304b7c",
+    sky:["#3c2d60","#754777","#b65a7e","#ed9775"], far:"#8c587e", near:"#342f58",
+    cloud:["#473768","#73517f","#b579a0"], glow:"#ffbe8e", glass:"#ef9bb8" },
+};
+
+// Fixed pixel mask. 0=transparent; 1=shadow; 2=body; 3=highlight.
+// The same silhouette is used by outdoor clouds and the decorative wall cloud.
+const CLOUD_PIXELS = [
+  "000000000111100000000000",
+  "000000011222211000000000",
+  "000000122222222110000000",
+  "000001222233222221110000",
+  "000112223333222222221100",
+  "001222233333332222222210",
+  "112222222333322222222221",
+  "122222222222222222222221",
+  "011222222222222222222210",
+  "000111222222222222211000",
+];
+
+function cloudPixels(out, x, y, scale, colors) {
+  for (let row=0; row<CLOUD_PIXELS.length; row++) {
+    const line=CLOUD_PIXELS[row];
+    let at=0;
+    while(at<line.length) {
+      const digit=line[at]; let end=at+1;
+      while(end<line.length && line[end]===digit) end++;
+      if(digit!=="0") out.push(r(x+at*scale,y+row*scale,(end-at)*scale,scale,colors[+digit-1]));
+      at=end;
+    }
+  }
+}
+function pixelOfficeWall(out, W, yH, A, wins) {
+  out.push(r(0,0,W,yH,A.wall),r(0,0,W,4,A.mid),r(0,yH-5,W,5,"#263f67"),
+    r(0,yH-6,W,1,A.edge));
+  // Subtle architectural masonry: straight joints with no redraw.
+  for(let yy=12;yy<yH-9;yy+=23) {
+    out.push(r(0,yy,W,1,"#162a4c"));
+    for(let xx=(Math.floor(yy/23)%2)*22;xx<W;xx+=44)
+      out.push(r(xx,yy-9,1,9,A.brick));
+  }
+  // Wall relief on the right, behind existing server/monitor objects.
+  const last=wins[wins.length-1];
+  const openX=last.x+last.w+12, available=W-openX-10;
+  if(available>=55 && yH>=110) {
+    const scale=Math.max(2,Math.min(4,Math.floor(available/26)));
+    cloudPixels(out,openX,Math.max(11,Math.round(yH*.17)),scale,
+      ["#172d57","#244577","#365d9f"]);
+  }
+}
+function pixelOfficeSky(out, wn, A, phase, index) {
+  const {x,y,w,h}=wn;
+  // 4 stacked bands: no gradient, preserving the reference pixel-art shading.
+  for(let i=0;i<4;i++) {
+    const y0=y+Math.floor(h*i/4), y1=y+Math.floor(h*(i+1)/4);
+    out.push(r(x,y0,w,y1-y0,A.sky[i]));
+  }
+  const cloudScale=Math.max(1,Math.floor(Math.min(w/53,h/35)));
+  // Two irregular cloud banks, safely clipped by the inset glass viewport.
+  const ww=w-4, hh=h-4;
+  const clouds=div().absolute().left(x+2).top(y+2).w(ww).h(hh).overflow_hidden();
+  const cloudY=Math.max(1,Math.floor(h*.20));
+  const cloud1=div().absolute().left(0).top(0).w(24*cloudScale).h(10*cloudScale)
+    .children(CLOUD_PIXELS.flatMap((line,row)=>{
+      const v=[];let at=0;
+      while(at<line.length){const c=line[at];let end=at+1;
+        while(end<line.length&&line[end]===c)end++;
+        if(c!=="0")v.push(r(at*cloudScale,row*cloudScale,(end-at)*cloudScale,cloudScale,A.cloud[+c-1]));
+        at=end;
+      }return v;
+    })).loop("left",{from:-24*cloudScale,to:ww,period:58000+index*9000,easing:"linear"});
+  // Native animation on a child only; window geometry never moves.
+  clouds.child(div().absolute().left(0).top(cloudY).w(ww).h(10*cloudScale).overflow_hidden().child(cloud1));
+  out.push(clouds);
+  // Faint second cloud silhouette is fixed and kept behind the foreground city.
+  if(w>=50 && h>=44) {
+    const sc=Math.max(1,Math.floor(Math.min(w/75,h/48)));
+    cloudPixels(out,x+Math.floor(w*.45),y+Math.floor(h*.35),sc,
+      [A.cloud[0]+"66",A.cloud[1]+"66",A.cloud[2]+"55"]);
+  }
+  // Distant blue silhouettes stay decorative, independent of clickable buildings.
+  for(let i=0;i<10;i++) {
+    const bw=Math.ceil(w/10), bx=x+i*bw;
+    const bh=Math.max(6,Math.floor(h*(.15+.17*rnd(i+wn.seed*51))));
+    out.push(r(bx,y+h-bh,Math.min(bw+1,x+w-bx),bh,A.far));
+    if(i%3===0&&bh>12)out.push(r(bx+2,y+h-bh-3,Math.max(1,bw-4),3,A.far));
+  }
+}
+function pixelOfficeFinish(out, wn, A) {
+  const {x,y,w,h}=wn, mx=x+Math.floor(w/2),my=y+Math.floor(h/2);
+  // Frames and architectural sills use one consistent palette at every hour.
+  out.push(r(x-5,y-5,w+10,h+10,"#080f20"),
+    r(x-4,y-4,w+8,h+8,"#21375e"),
+    r(x-2,y-2,w+4,h+4,"#0b1329"),
+    r(x-1,y-1,w+2,1,"#506d9b"),
+    r(x-1,y-1,1,h+2,"#38547f"),
+    r(mx-2,y,4,h,"#0a1125"),r(x,my-2,w,4,"#0a1125"),
+    r(mx-2,y,1,h,"#40567e"),r(x,my-2,w,1,"#40567e"),
+    r(x-8,y+h+4,w+16,5,"#101b36"),r(x-8,y+h+4,w+16,1,"#506a95"),
+    r(x+2,y+3,Math.max(3,Math.floor(w*.13)),1,A.glass+"44"));
+  if(w>=36 && h>=36) {
+    out.push(r(x+4,y+4,1,Math.floor(h*.25),A.glass+"23"),
+      r(x+mx-x+3,y+5,1,Math.floor(h*.18),A.glass+"20"));
+  }
+}
+
 // opts: { music, now (Date), spaces: [{ id, name, status, active }], needYou, load, shipped, droop }.
 // A boolean is the old signature (music playing).
 export function scene(W, H, opts = {}) {
@@ -188,13 +307,17 @@ export function scene(W, H, opts = {}) {
   const ph = phaseOf(now), P = PHASES[ph.name];
   const L = [];
 
-  // Back wall matches OpenCode's Night Owl message background.
-  L.push(r(0, 0, W, yH, "#051e32"));
+  const A = OFFICE_ART[ph.name];
+  pixelOfficeWall(L,W,yH,A,wins);
 
-  // Windows onto the city: the sky of the hour, stars at night, the sun or the moon crossing from the left window to the right.
+  // Living atmosphere — the skyline and window frames remain in place.
   for (const wn of wins) {
-    L.push(r(wn.x - 4, wn.y - 4, wn.w + 8, wn.h + 8, "#0c0e1c"), r(wn.x, wn.y, wn.w, wn.h, P.sky));
-    if (P.stars) for (let i = 0; i < 6; i++) L.push(r(wn.x + 6 + (i % 4) * snap(wn.w / 4), wn.y + 6 + snap(rnd(i + wn.seed) * wn.h * 0.3), U, U, "#f5e9b0").loop("opacity", { from: 0.2, to: 0.9, period: 1500 + i * 400, easing: "ease-in-out" }));
+    if(wn.w>0 && wn.h>0) pixelOfficeSky(L,wn,A,ph,wins.indexOf(wn));
+    if(P.stars) for(let i=0;i<5;i++) {
+      const sx=wn.x+4+Math.floor(rnd(i*7+wn.seed)*Math.max(1,wn.w-9));
+      const sy=wn.y+4+Math.floor(rnd(i*5+wn.seed)*Math.max(1,wn.h*.25));
+      L.push(r(sx,sy,2,2,"#e5ecff").loop("opacity",{from:.2,to:.9,period:2400+i*750,easing:"ease-in-out"}));
+    }
   }
   {
     const span = wins.reduce((n, wn) => n + wn.w - 20, 0);
@@ -225,10 +348,7 @@ export function scene(W, H, opts = {}) {
     if (st === "blocked") L.push(r(b.x + Math.floor(b.w / 2) - 2, b.y - 4, 4, 4, blockedColor).loop("opacity", { from: 0.15, to: 1, period: 480, easing: "linear" }));
     else if (st === "done") L.push(r(b.x + Math.floor(b.w / 2) - 2, b.y - 4, 4, 4, "#addb67"));
   }
-  for (const wn of wins) {
-    for (const f of [0.16, 0.5, 0.84]) for (let s = 0; s < wn.h / 4; s++) { const gx = wn.x + f * wn.w - s * 3; if (gx > wn.x + 2 && gx + 8 < wn.x + wn.w - 2) L.push(r(gx, wn.y + s * 4, 8, 4, "#ffffff0d")); }
-    L.push(r(wn.x + wn.w / 2 - 2, wn.y, 4, wn.h, "#0c0e1c"), r(wn.x, wn.y + wn.h / 2 - 2, wn.w, 4, "#0c0e1c"), r(wn.x - 8, wn.y + wn.h + 4, wn.w + 16, 5, "#7e86ad"));
-  }
+  for (const wn of wins) pixelOfficeFinish(L,wn,A);
 
   // The clock between the windows shows the time: an hour and a minute hand drawn in 2px steps.
   const hand = (len, ang, c, t) => {
