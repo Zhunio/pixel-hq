@@ -116,10 +116,14 @@ They use stock menus/overlays and shipped icon assets. Spaces uses
 `exec`/`hc` for Git and machine discovery. Worktree folders are ordinary Spaces:
 they keep Herdr's ordering and use the same rows without nesting or indentation.
 Native `.loop()`/`.frames()` animations draw the pixel artwork.
+`keys.json` holds the complete keybindings (`global`, `terminal` and
+`layout:night-owl-pixel` sections) and is the source of truth for them.
 
 ## Watch out
 
-Install only project files. Never copy the original machine's shared state,
+Install only project files. `keys.json` is the source of truth for keybindings:
+back up the person's `~/.config/herdr-app/keys.json`, then replace it with this
+repo's file (do not merge). Never copy the original machine's shared state,
 settings, cached sessions or credentials. A recent Herdr installation must
 provide the stock modules/icons. Mod imports cannot cross sibling folders.
 The original layout is not required, but existing Claude hooks may still
@@ -141,7 +145,8 @@ Never restore through a broadcast `tui.session.select` event.
 
 ## Done when
 
-Tests and all six Herdr mod checks pass. In the app, verify the office,
+Tests and all six Herdr mod checks pass. `~/.config/herdr-app/keys.json` is
+byte-identical to this repo's `keys.json`, and the previous file was backed up. In the app, verify the office,
 continuous rail, same tab/session order including a shell between agents,
 fold/unfold, selected session only, helper display, and aligned space counts.
 No duplicate miniature agent list should appear.

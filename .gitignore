@@ -16,7 +16,6 @@ frame/
 icons/
 layouts/.state/
 settings.json
-keys.json
 shared.json
 view.json
 window.json

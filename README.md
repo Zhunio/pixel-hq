@@ -1,148 +1,119 @@
 # PIXEL HQ
 
-Personal remix of [bnhan2710/pixel-hq](https://github.com/bnhan2710/pixel-hq),
-with Night Owl colors and Herdr's default workspace behavior.
+My Herdr setup: a pixel-art layout with Night Owl colors, plus my keybindings.
+It is a personal remix of [bnhan2710/pixel-hq](https://github.com/bnhan2710/pixel-hq).
 
-## What's included
+Layout name: **`night-owl-pixel`**.
 
-- An animated office above one unified Spaces tree.
-- Agent, shell and mod-tab sessions beneath each space, in tab-bar order.
-- OpenCode metadata for open Herdr terminals, without saved-history sidebar rows.
-- Pixel avatars, enlarged status symbols and rounded shell badges.
-- Compact room thumbnails, aligned counts and a native pixel-art desk nook.
-- Night Owl terminal colors, VictorMono Nerd Font, adjustable terminal text size and 10px horizontal / 2px vertical terminal padding.
-- Pixel pane headers with animated pets, uniform slate role badges and live status.
-- Powerline-style folder and Git branch segments within existing pane headers.
-- Night Owl notification cards, scoped to PIXEL HQ with native actions and dismissal.
-- Pixel HQ text stays fixed at its 12px-terminal sizes; Settings → Look → Terminal font size only changes terminal text.
+## What you get
 
-Layout name: **`night-owl-pixel`**. No music player, Pixel HQ updater or
-separate duplicated agent list. This is a source snapshot/remix, not a clone
-of upstream's Git history or an automatically updating GitHub fork.
+- An animated pixel office above one Spaces tree.
+- Each space lists its agent, shell and mod sessions in tab-bar order.
+- Pixel pane headers with pets, role badges, live status, folder and Git branch.
+- Night Owl colors for terminals and notification cards.
+- My keybindings, from `keys.json`.
+
+How it looks and behaves in detail: [RECIPE.md](RECIPE.md).
+
+## Requirements
+
+- A recent Herdr desktop app (tested with 0.1.20).
+- **VictorMono Nerd Font** (optional; Herdr falls back to JetBrains Mono).
 
 ## Install
-
-Requires a recent Herdr desktop app (built and tested against 0.1.20).
-Herdr supplies its stock modules/assets. There is no custom installer,
-Python requirement or npm dependency for the layout itself.
-Install **VictorMono Nerd Font** separately for the intended terminal typography;
-Herdr falls back to JetBrains Mono if it is unavailable.
 
 Ask your agent in Herdr:
 
 ```text
 Read ~/.config/herdr-app/AGENTS.md, then install the Herdr layout from
-https://github.com/Zhunio/pixel-hq. Read RECIPE.md and the files first. Preserve my other
-layouts, settings, keybindings and app state.
+https://github.com/Zhunio/pixel-hq. Read RECIPE.md and the files first. Replace my
+keys.json with the repo's keys.json after backing mine up. Preserve my other layouts,
+settings and app state.
 ```
 
-For local development, give the agent this repository's local path instead
-of the URL.
+The agent copies `layouts/`, `mods/`, `themes/` and `keys.json` into
+`~/.config/herdr-app/`, checks the mods and switches to the layout. It asks before
+overwriting any other file that differs.
 
-The agent copies `layouts/`, the six custom folders in `mods/`, and `themes/`
-into `~/.config/herdr-app/`, checks the modules, and switches layouts.
-It must not overwrite differing existing files without your approval.
-The optional `integrations/` are not part of layout installation.
+To install from a local clone, give the agent the folder path instead of the URL.
 
 ## Update
 
-Ask your agent:
+Herdr uses copies of these files, so `git pull` alone changes nothing in the app.
+After pulling, ask your agent:
 
 ```text
 Read ~/.config/herdr-app/AGENTS.md, then update my night-owl-pixel layout
-from https://github.com/Zhunio/pixel-hq. Back up and replace only this layout's files.
-Preserve my other layouts, settings, keybindings and app state.
+from https://github.com/Zhunio/pixel-hq. Back up and replace only this layout's files
+and keys.json. Preserve my other layouts, settings and app state.
 ```
 
-Herdr installs plain file copies; it does not automatically Git-pull the repo.
-No personal settings, keybindings, session state or original `company-*` modules are bundled.
-
-In Herdr's palette, switch to **PIXEL HQ**. Or:
+To switch to the layout by hand, pick **PIXEL HQ** in Herdr's palette, or run:
 
 ```sh
 herdr-app do layout.switch '{"name":"night-owl-pixel"}'
 ```
 
-On macOS, if `herdr-app` isn't on PATH, use your Herdr application's
-`Contents/MacOS/Herdr` binary. Edits under the installed mod folders hot reload.
-Edits in this source repo must be copied into the installed layout by your
-agent; there is no symlink or automatic sync.
+## Keybindings
 
-## Project structure
+`keys.json` in this repo is the source of truth. Install and update replace
+`~/.config/herdr-app/keys.json` with it; they never merge.
+
+- **To change a key,** edit this repo's `keys.json`, then run the update prompt.
+  Changes made in Herdr's own keys file or keyboard settings are lost on the next
+  update.
+- **New Herdr default shortcuts** don't arrive by themselves. Add them here by hand.
+- **After Herdr's reset key** (`ctrl-alt-shift-escape`), run the update prompt to
+  bring your keys back.
+
+## What's in this repo
 
 ```text
-layouts/       Personal layout JSON
-mods/          Six custom modules, assets and tests
-themes/        Herdr-compatible Night Owl palette
-integrations/  Claude reporter and native OpenCode notes
-licenses/      Third-party licenses and upstream notices
+layouts/       The layout
+mods/          Six custom mods, with their tests
+themes/        Night Owl colors
+keys.json      Keybindings (source of truth)
+integrations/  Optional agent reporters (not installed with the layout)
+licenses/      Third-party licenses
 ```
 
-Herdr-managed data is intentionally absent: no personal settings, shared state,
-window positions, machine configuration, terminal contents or credentials.
+No personal settings, app state or credentials are stored here.
 
 ## Optional agent integrations
 
-Native Herdr child-terminal helpers work without extra installation. Counts
-for an agent's internal helpers need its reporter to populate `agent.threads`.
-See [integrations/README.md](integrations/README.md). Installing the layout
-does not install agent hooks or change any agent configuration.
+The layout works without them. They add extra agent detail, such as helper counts.
+See [integrations/README.md](integrations/README.md). Installing the layout never
+changes your agent configuration.
 
-The sidebar lists open Herdr tabs and terminals, not saved OpenCode history.
-Closing a tab removes its conversation row immediately without deleting its
-saved conversation. Clicking an open conversation focuses its existing terminal.
-When available, native OpenCode API metadata supplies titles and helper counts.
-See the integration notes for metadata limits. OpenCode conversation switches
-stay in their existing terminal; this layout does not route them into new tabs.
+## Development
 
-The first nine top-level sessions across spaces show a small, icy pixel-cloud
-number badge at each avatar's upper-right, without changing avatars or status symbols. Numbers follow
-sidebar space/tab order (including folded spaces), not focus or status; opening,
-closing or reordering sessions can renumber them. Helpers do not consume numbers.
-To enable Option/Alt-number jumps, map `alt-1` through `alt-9` in the
-`layout:night-owl-pixel` section of `~/.config/herdr-app/keys.json` to
-`night-owl-spaces.session-select-1` through `night-owl-spaces.session-select-9`.
-These replace any tab-selection bindings on those keys only in PIXEL HQ and
-take precedence over Option-digit character entry there. Other keys stay unchanged.
-
-## Verify
-
-The typography baseline is a 12px terminal font: pane tags are 11px,
-space headings are 13px, and session/tab labels are 12.5px. Changing the
-terminal font size scales these proportions live, without changing app zoom.
-Sidebar text (including its brand and office labels) and tab-bar text use an
-additional 11/12 scale: at a 12px terminal setting, they look like their original
-11px versions. Terminal content and pane headers retain the full scale.
-Herdr's built-in dialogs and menus still use Herdr's own typography.
+Run the tests (needs Node.js):
 
 ```sh
 npm test
 ```
 
-Tests protect navigation, live state, responsive geometry and native-animation
-budgets. Artwork checks focus on visible behavior rather than source hashes or
-frozen pixel arrangements. Review visual changes with actual Herdr captures.
-
-Node.js is needed only for these development tests. Optional Claude reporter
-tests require Python 3: `npm run test:claude`.
-
-After installation, run:
+Claude reporter tests (needs Python 3):
 
 ```sh
-herdr-app check ~/.config/herdr-app/mods/night-owl-spaces
-herdr-app check ~/.config/herdr-app/mods/night-owl-agents
-herdr-app check ~/.config/herdr-app/mods/night-owl-pixel-tabs
-herdr-app check ~/.config/herdr-app/mods/night-owl-brand
-herdr-app check ~/.config/herdr-app/mods/night-owl-pane
+npm run test:claude
 ```
 
-Checks do not verify every deferred interaction: also inspect the layout in
-Herdr. Existing Spaces Git/machine discovery uses local programs and can run
-during a check.
+After installing, check each mod in Herdr:
+
+```sh
+for mod in night-owl-agents night-owl-brand night-owl-pane night-owl-pixel-tabs night-owl-spaces night-owl-toast; do
+  herdr-app check ~/.config/herdr-app/mods/$mod
+done
+```
+
+Checks don't cover every interaction, so also look at the layout in Herdr.
+Edits in `~/.config/herdr-app/mods/` reload live; edits in this repo need the
+update prompt. On macOS, if `herdr-app` isn't on PATH, use
+`Herdr.app/Contents/MacOS/Herdr`.
 
 ## Credits
 
-Pixel HQ is by **bnhan2710**, MIT. Derived Herdr layout/tab/sidebar behavior
-is Apache-2.0. Pond Agents ancestry and the Night Owl palette are credited in
-[NOTICE.md](NOTICE.md). The original comparison layout remains outside this
-package; it is not needed at runtime.
+Pixel HQ is by **bnhan2710** (MIT). Derived Herdr layout, tab and sidebar
+behavior is Apache-2.0. Other credits, including the Night Owl palette, are in
+[NOTICE.md](NOTICE.md).
