@@ -154,20 +154,37 @@ export function phaseOf(date) {
 }
 
 // Hand-placed foreground architecture from the approved panorama. Each entry
-// keeps its workspace index: x/width/height fractions, roof shape, facade style.
+// keeps its workspace index: x/width/height fractions, roof, facade, light
+// columns and floors. Window grids are authored per tower, not pixel-density loops.
 const OFFICE_TOWERS = [
-  [0.015, 0.075, 0.40, "crown", 0],
-  [0.100, 0.055, 0.25, "flat", 1],
-  [0.160, 0.085, 0.33, "terrace", 2],
-  [0.270, 0.070, 0.61, "spire", 0],
-  [0.345, 0.075, 0.09, "flat", 2],
-  [0.430, 0.065, 0.27, "setback", 1],
-  [0.500, 0.075, 0.53, "crown", 0],
-  [0.575, 0.090, 0.35, "terrace", 2],
-  [0.680, 0.080, 0.67, "antenna", 0],
-  [0.790, 0.065, 0.34, "setback", 1],
-  [0.840, 0.075, 0.21, "flat", 2],
-  [0.920, 0.070, 0.46, "crown", 0],
+  [0.015, 0.075, 0.47, "crown", 0, 3, 6],
+  [0.100, 0.055, 0.28, "flat", 1, 2, 3],
+  [0.160, 0.085, 0.38, "terrace", 2, 2, 5],
+  [0.270, 0.070, 0.70, "spire", 0, 3, 7],
+  [0.345, 0.075, 0.10, "flat", 2, 2, 1],
+  [0.430, 0.065, 0.30, "setback", 1, 2, 3],
+  [0.500, 0.075, 0.60, "crown", 0, 3, 6],
+  [0.575, 0.090, 0.39, "terrace", 2, 2, 4],
+  [0.680, 0.080, 0.73, "antenna", 0, 3, 9],
+  [0.790, 0.065, 0.37, "setback", 1, 2, 4],
+  [0.840, 0.075, 0.24, "flat", 2, 3, 3],
+  [0.920, 0.070, 0.53, "crown", 0, 3, 6],
+];
+
+// Occupancy is composed in rows, not scattered independently across the facade.
+const OFFICE_FACADE_LIGHTS = [
+  ["111", "101", "110", "011", "101", "111"],
+  ["11", "01", "10"],
+  ["11", "10", "01", "11", "10"],
+  ["111", "101", "011", "110", "101", "001", "111"],
+  ["11"],
+  ["10", "11", "01"],
+  ["111", "110", "011", "101", "010", "111"],
+  ["11", "01", "10", "11"],
+  ["111", "001", "110", "011", "101", "110", "101", "000", "111"],
+  ["11", "10", "01", "11"],
+  ["111", "010", "101"],
+  ["111", "101", "011", "110", "001", "111"],
 ];
 
 // Rear silhouettes are independently composed, not repeats of the foreground.
@@ -209,11 +226,11 @@ export function sceneLayout(W, H) {
   const winY = snap(yH * 0.10), winH = snap(yH * 0.62);
   const wins = [{ x: x0, y: winY, w: Math.max(32, cw + 20 - x0), h: winH, seed: 1, moon: true }];
   const buildings = wins.flatMap((wn) => {
-    return OFFICE_TOWERS.map(([left, width, height, roof, facade], i) => {
+    return OFFICE_TOWERS.map(([left, width, height, roof, facade, windowColumns, windowFloors], i) => {
       const bh = Math.max(8, Math.round(wn.h * height));
       const roofH = roof === "spire" ? Math.max(6, Math.round(bh * 0.28)) : roof === "antenna" ? 7 : 4;
       return { x: wn.x + Math.round(wn.w * left), y: wn.y + wn.h - bh,
-        w: Math.max(3, Math.round(wn.w * width)), h: bh, i, seed: wn.seed, roof, roofH, facade };
+        w: Math.max(3, Math.round(wn.w * width)), h: bh, i, seed: wn.seed, roof, roofH, facade, windowColumns, windowFloors };
     });
   });
   const sill = winY + winH + 4, bx = x0 + 12, bw = cw - 8 - bx, bh = 14;
@@ -231,8 +248,8 @@ const OFFICE_ART = {
     sky: ["#4757b2", "#4e59b6", "#555cba", "#5c5ebe", "#6360c2", "#6c61c4", "#7462c6", "#7d64c7",
       "#8665c9", "#9068c9", "#9a6ac9", "#a36dc9", "#ad70c9", "#b874c6", "#c278c2", "#cc7dbf",
       "#d781bc", "#de88b6", "#e68fb0", "#ee96ab", "#f59da5", "#f8a89f", "#fab298", "#fcbc92", "#ffc78c"],
-    far: "#79577f", middle: "#4c4574", face: "#35345e", side: "#242849", edge: "#65517c",
-    window: "#ffe291", hotWindow: "#f6ae65", unlit: "#58537f", roof: "#c6a1ad",
+    far: "#79577f", middle: "#4c4574", face: "#253451", side: "#19233f", edge: "#5a5b8d",
+    window: "#ffe49a", hotWindow: "#edb06b", unlit: "#52618a", roof: "#d2b4ae",
     cloud: ["#292460", "#33276a", "#49377f", "#654891", "#845ea9", "#a773ba", "#d58fc1", "#f2b286"],
     cloudRim: "#ffe09a",
     glass: "#e1bbff",
@@ -241,8 +258,8 @@ const OFFICE_ART = {
     sky: ["#0758b7", "#0760be", "#0867c6", "#086ece", "#0876d5", "#0b7dda", "#0e84df", "#128ce4",
       "#1593e9", "#1b98eb", "#219eec", "#27a4ee", "#2da9f0", "#35aef1", "#3cb2f2", "#44b6f3",
       "#4cbbf4", "#56c0f4", "#5fc4f5", "#68c9f6", "#72cef6", "#7dd2f6", "#88d6f7", "#92dbf8", "#9ddff8"],
-    far: "#6e9ecb", middle: "#4879ad", face: "#2d5584", side: "#203c65", edge: "#5683b5",
-    window: "#a8d8f2", hotWindow: "#d3eaf8", unlit: "#3b71a2", roof: "#a3cce4",
+    far: "#6e9ecb", middle: "#4879ad", face: "#173b66", side: "#0b2648", edge: "#3b6d9b",
+    window: "#9bd4ef", hotWindow: "#d7eff9", unlit: "#4b85b3", roof: "#a1cce6",
     cloud: ["#1c326b", "#203c80", "#274992", "#2e5aa9", "#3b73bf", "#4b8bd2", "#65a8e6", "#84c9f5"],
     windowCloud: ["#285d9e", "#326eaf", "#3e82c2", "#4995d5", "#58a6e4", "#6db9ee", "#a2d9f5", "#e0f5ff"],
     glass: "#c5eaff",
@@ -251,8 +268,8 @@ const OFFICE_ART = {
     sky: ["#1d276d", "#232974", "#292a7b", "#2f2c82", "#352e89", "#3e318e", "#463493", "#4e3898",
       "#573b9d", "#623e9f", "#6d40a2", "#7843a4", "#8346a6", "#8e4aa3", "#984ea0", "#a2539e",
       "#ad579b", "#b8609a", "#c36898", "#ce7096", "#d97995", "#e08291", "#e68a8c", "#ed9288", "#f49b84"],
-    far: "#70496c", middle: "#45365d", face: "#302b50", side: "#20223f", edge: "#59416c",
-    window: "#ffdb86", hotWindow: "#ffa851", unlit: "#51426a", roof: "#b29bb8",
+    far: "#70496c", middle: "#45365d", face: "#182b4d", side: "#111c36", edge: "#4b4d80",
+    window: "#ffd45c", hotWindow: "#f39b35", unlit: "#3f5278", roof: "#b8a5b8",
     cloud: ["#242052", "#2b225e", "#422c79", "#62388c", "#81489f", "#a05db1", "#c780bb", "#ed9ba5"],
     cloudRim: "#ffbf93",
     glass: "#c9a3ee",
@@ -261,8 +278,8 @@ const OFFICE_ART = {
     sky: ["#01152d", "#011630", "#021834", "#021a37", "#021b3a", "#021d3f", "#031f44", "#042148",
       "#04234d", "#042653", "#052a5a", "#062d60", "#063066", "#07346e", "#083976", "#093e7d",
       "#0a4285", "#0c478b", "#0e4c92", "#115298", "#13579e", "#155aa3", "#175ea8", "#1962ae", "#1b65b3"],
-    far: "#255b92", middle: "#164071", face: "#102d56", side: "#061b34", edge: "#27517f",
-    window: "#ffe18a", hotWindow: "#ffa846", unlit: "#24466d", roof: "#7897c8",
+    far: "#255b92", middle: "#164071", face: "#0b2347", side: "#04162f", edge: "#315b8e",
+    window: "#ffdf59", hotWindow: "#f4a033", unlit: "#244970", roof: "#95b5d6",
     cloud: ["#182b5b", "#20376f", "#29427f", "#334e8d", "#3f5e9b", "#4d71aa", "#5b83b9", "#7098cb"],
     windowCloud: ["#142345", "#192b4d", "#1c3158", "#203a64", "#254270", "#284877", "#2c4e80", "#42689b"],
     glass: "#619ce6",
@@ -491,9 +508,11 @@ function pixelOfficeSky(out, wn, A, phase, index) {
       if (spire) {
         out.push(r(x + Math.floor(width / 2), y - 5, 1, 5, layer ? A.middle : A.far));
       }
-      if (layer) {
-        for (let floor = y + 4; floor < h; floor += 5) {
-          out.push(r(x + 2, floor, 1, 2, A.edge + "88"));
+      if (layer && width >= 4) {
+        // A few larger, subdued rear windows instead of dense tiny pinstripes.
+        for (const floor of [0.30, 0.58, 0.82]) {
+          out.push(r(x + 2, y + Math.round(height * floor), 2, 3,
+            phase.name === "day" ? A.unlit + "99" : A.window + "66"));
         }
       }
     }
@@ -566,24 +585,30 @@ function pixelOfficeBuilding(out, building, A, phase, space, blockedColor, index
     pixels.push(r(2, top - 3, Math.max(1, w - 4), 2, A.edge),
       r(mid, 0, 1, 2, A.side), r(0, top - 1, w, 1, A.roof));
   }
-  for (let column = 3; column < w - 2; column += building.facade === 1 ? 5 : 4) {
-    pixels.push(r(column, top + 2, 1, Math.max(1, h - top - 2), A.edge + "88"));
-  }
-
-  for (let floor = top + 4; floor < h - 3; floor += building.facade === 1 ? 5 : 6) {
-    if (building.facade === 2) {
-      pixels.push(r(1, floor + 2, Math.max(1, w - 2), 1, A.edge + "33"));
-    }
-    for (let column = 2; column < w - 2; column += building.facade === 1 ? 4 : 5) {
-      const seed = rnd(floor * 7 + column * 13 + i * 29 + building.seed);
-      const lit = seed > (phase.name === "day" ? 0.93 : status === "working" ? 0.22 : phase.name === "dawn" ? 0.48 : 0.36);
-      const windowW = building.facade === 1 ? 1 : 2, windowH = building.facade === 0 ? 3 : 2;
-      const light = r(column, floor, windowW, windowH, lit ? A.window : A.unlit);
-      pixels.push(lit && seed > 0.94
-        ? light.loop("opacity", { from: 0.60, to: 1, period: 3900 + (i * 251 + floor * 137) % 3200, easing: "ease-in-out" })
+  // Reserve masonry first. Small sidebars lose bays before they lose the gaps.
+  const columns = Math.min(building.windowColumns, Math.max(1, Math.floor((w - 4) / 4)));
+  const floors = Math.min(building.windowFloors, Math.max(1, Math.floor((h - top - 4) / 6)));
+  const cellW = Math.max(1, w - 4) / columns, cellH = Math.max(1, h - top - 4) / floors;
+  const windowW = Math.max(1, Math.min(3, Math.floor(cellW) - 2));
+  const windowH = Math.max(1, Math.min(6, Math.floor(cellH) - 3));
+  for (let column = 0; column < columns; column++) {
+    const left = 2 + Math.round((column + 0.5) * cellW - windowW / 2);
+    for (let floor = 0; floor < floors; floor++) {
+      const y = top + 2 + Math.round((floor + 0.5) * cellH - windowH / 2);
+      const occupied = OFFICE_FACADE_LIGHTS[index][floor]?.[column] === "1";
+      const lit = occupied && (phase.name === "day" ? (floor * 3 + column + i) % 19 === 0
+        : phase.name !== "dawn" || (floor + column + i) % 3 !== 0);
+      // Each bay has its own dark lintel, sill and side reveal. They do not
+      // connect into continuous glass strips between floors.
+      pixels.push(r(left - 1, y - 1, windowW + 1, windowH + 2, A.side)
+        .id(`office-city-recess-${index}-${column}-${floor}`));
+      const light = r(left, y, windowW, windowH, lit ? A.hotWindow : A.unlit)
+        .id(`office-city-light-${index}-${column}-${floor}`);
+      pixels.push(lit && status === "working" && (floor + column * 3 + i) % 17 === 0
+        ? light.loop("opacity", { from: 0.72, to: 1, period: 5900 + i * 251, easing: "ease-in-out" })
         : light);
-      if (lit && seed > 0.50) {
-        pixels.push(r(column, floor + windowH - 1, windowW, 1, A.hotWindow));
+      if (lit && windowW >= 2 && windowH >= 3) {
+        pixels.push(r(left + 1, y + 1, windowW - 1, windowH - 2, A.window));
       }
     }
   }

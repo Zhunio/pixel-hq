@@ -83,6 +83,18 @@ function nodes(node) {
   return typeof node === "object" && node !== null ? [node, ...node.kids.flatMap(nodes)] : [];
 }
 
+test("everything outside building artwork stays identical to checkpoint 9d24d37", async () => {
+  const source = await readFile(new URL("./scene.js", import.meta.url), "utf8");
+  const surroundings = source
+    .replace(/\/\/ Hand-placed foreground architecture[\s\S]*?(?=\/\/ Rear silhouettes)/, "")
+    .replace(/  const buildings = wins\.flatMap[\s\S]*?(?=  const sill)/, "")
+    .replace(/(?:face|side|edge|window|hotWindow|unlit|roof): "#[\da-f]+",? ?/g, "")
+    .replace(/  \/\/ Two stable depth layers[\s\S]*?(?=\nfunction pixelOfficeCelestial)/, "")
+    .replace(/function pixelOfficeBuilding[\s\S]*?(?=function pixelOfficeReflections)/, "");
+  assert.equal(createHash("sha256").update(surroundings).digest("hex"),
+    "67c01428eac8362d441fae4edb615cf8e7250cf846f9e016f447483374d94c80");
+});
+
 // Follow native child paint order and clipping. Ignore translucent decoration
 // when asking which opaque surface is visible; a filled frame must fail here.
 function opaqueColorAt(node, x, y) {
@@ -203,6 +215,80 @@ test("building beacons retain theme colors and glass uses restrained native anim
     node.motion.some(motion => motion.property === "opacity" && motion.period >= 11000)).length, 1);
   const source = await readFile(new URL("./scene.js", import.meta.url), "utf8");
   assert.doesNotMatch(source, /setInterval|setTimeout|requestAnimationFrame|<canvas/i);
+});
+
+test("the city uses fewer, larger warm light panels than the panoramic checkpoint", async t => {
+  const { scene, sceneLayout } = await officeScene();
+  for (const [width, previousCount] of [[351, 200], [365, 205]]) {
+    const now = new Date(2026, 11, 6, 3, 30);
+    const rendered = nodes(scene(width, 190 / 0.3, { now }));
+    const panels = rendered.filter(node => String(node.style.id).startsWith("office-city-light-"));
+    assert.ok(panels.length < previousCount, `${width}px: fewer foreground panes than the checkpoint`);
+    assert.ok(panels.every(node => node.style.w >= 2), "light panels are at least two native pixels wide");
+    const mainPanels = panels.filter(node => !String(node.style.id).startsWith("office-city-light-4-"));
+    assert.ok(mainPanels.every(node => node.style.h >= 3), "main tower lights are tall panes, not pinpricks");
+    assert.ok(panels.some(node => node.style.w === 3 && node.style.h === 6), "prominent towers have tall 3x6 panes");
+    assert.ok(rendered.some(node => node.style.bg === "#ffdf59"), "night panes have warm yellow cores");
+    assert.ok(panels.some(node => node.style.bg === "#f4a033"), "lit panes have amber surrounds");
+    assert.ok(panels.filter(node => node.motion.length).length < 10, "only occasional panes pulse");
+    const towers = sceneLayout(width, 190 / 0.3).buildings;
+    assert.ok(towers[8].h > towers[3].h && towers[3].h > towers[0].h, "antenna, spire and left tower have distinct heights");
+    t.diagnostic(`${width}px foreground panes: ${previousCount} -> ${panels.length}`);
+  }
+});
+
+test("facade panes preserve horizontal mullions and dark floor gaps instead of touching", async () => {
+  const { scene } = await officeScene();
+  for (const width of [220, 351, 365, 600]) {
+    const rendered = nodes(scene(width, 190 / 0.3, { now: new Date(2026, 11, 6, 3, 30) }));
+    for (let index = 0; index < 12; index++) {
+      const panes = rendered.filter(node => String(node.style.id).startsWith(`office-city-light-${index}-`));
+      const columns = new Map(), floors = new Map();
+      for (const pane of panes) {
+        const [, column, floor] = /-(\d+)-(\d+)$/.exec(pane.style.id);
+        if (!columns.has(column)) columns.set(column, []);
+        if (!floors.has(floor)) floors.set(floor, []);
+        columns.get(column).push(pane.style);
+        floors.get(floor).push(pane.style);
+        const recess = rendered.find(node => node.style.id === `office-city-recess-${index}-${column}-${floor}`);
+        assert.equal(recess.style.left, pane.style.left - 1, "dark side reveal");
+        assert.equal(recess.style.top, pane.style.top - 1, "dark lintel");
+        assert.equal(recess.style.h, pane.style.h + 2, "dark sill below the glass");
+        assert.notEqual(recess.style.bg, pane.style.bg, "recess remains distinct from the pane");
+      }
+      for (const floor of floors.values()) {
+        floor.sort((a, b) => a.left - b.left);
+        for (let i = 1; i < floor.length; i++) {
+          assert.ok(floor[i].left - (floor[i - 1].left + floor[i - 1].w) >= 2,
+            `${width}px tower ${index}: at least two dark pixels between columns`);
+        }
+      }
+      for (const column of columns.values()) {
+        column.sort((a, b) => a.top - b.top);
+        for (let i = 1; i < column.length; i++) {
+          assert.ok(column[i].top - (column[i - 1].top + column[i - 1].h) >= 3,
+            `${width}px tower ${index}: at least three dark pixels between floors`);
+        }
+      }
+    }
+  }
+});
+
+test("the tall office tower follows the reference's lit/unlit arrangement with inset warm cores", async () => {
+  const { scene } = await officeScene();
+  const rendered = nodes(scene(365, 190 / 0.3, { now: new Date(2026, 11, 6, 3, 30) }));
+  const tower = rendered.find(node => node.style.id === "office-building-8");
+  const pattern = [];
+  for (let row = 0; row < 9; row++) {
+    pattern.push(Array.from({ length: 3 }, (_, column) => {
+      const pane = nodes(tower).find(node => node.style.id === `office-city-light-8-${column}-${row}`);
+      assert.ok(pane, `reference pane ${column},${row} exists`);
+      return pane.style.bg === "#f4a033" ? "1" : "0";
+    }).join(""));
+  }
+  assert.deepEqual(pattern, ["111", "001", "110", "011", "101", "110", "101", "000", "111"]);
+  assert.ok(nodes(tower).some(node => node.style.bg === "#ffdf59" && node.style.w < 3),
+    "lit interiors sit inside the amber well, rather than filling the entire cell");
 });
 
 test("sculpted clouds keep the wall blue while outdoor clouds receive time-of-day lighting", async () => {
