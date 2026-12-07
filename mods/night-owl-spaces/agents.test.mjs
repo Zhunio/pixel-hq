@@ -263,7 +263,7 @@ test("sidebar scenery stays behind unchanged navigation and the desk nook stays 
   retained.events.size({ width: 300, height: 700 }, { notify() {} });
   assert.equal(artworkUpdates.length, 2);
   assert.ok(artworkUpdates.every(([, size]) => size.width === 300));
-  assert.equal(artworkUpdates[1][1].height, 147);
+  assert.equal(artworkUpdates[1][1].height, 108);
   host.layout = () => ({ id: "sidebar", size: { px: 44 } });
   const collapsed = identifiers([view.render()]);
   assert.ok(!collapsed.includes("pixel-hq-desk-nook") && !collapsed.includes("workspace-architecture"),

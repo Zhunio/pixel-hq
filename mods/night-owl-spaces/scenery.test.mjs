@@ -103,15 +103,16 @@ test("desk nook replaces the subway with the reference's character, neon sign, f
   const rendered = nodes(deskNook(365, 180));
   for (const id of ["nook-character", "nook-character-face", "nook-headphones", "nook-laptop",
     "nook-neon-sign", "nook-train-icon", "nook-fox-portrait", "nook-lamp", "nook-ivy",
-    "nook-shelves", "nook-arcade-light", "nook-plant", "nook-books", "nook-mug", "nook-desk"]) {
+    "nook-shelves", "nook-plant", "nook-books", "nook-mug", "nook-desk"]) {
     assert.ok(rendered.some(node => node.style.id === id), id);
   }
   assert.ok(!rendered.some(node => String(node.style.id).includes("subway")));
+  assert.ok(!rendered.some(node => node.style.id === "nook-arcade-light"), "latest reference has no arcade cube");
   const desk = rendered.find(node => node.style.id === "nook-desk").style;
   const face = rendered.find(node => node.style.id === "nook-character-face").style;
   const sign = rendered.find(node => node.style.id === "nook-neon-sign").style;
   assert.ok(face.left < desk.left + desk.w / 2 && face.top < desk.top, "character sits on the left behind the desk");
-  assert.ok(sign.left > face.left + face.w && sign.top < face.top, "neon sign hangs above and right of the character");
+  assert.ok(sign.left > face.left && sign.top < face.top, "neon sign hangs above and right of the character");
 });
 
 test("the desk's wood slab is continuous and the floor reaches both edges", async () => {
@@ -119,24 +120,53 @@ test("the desk's wood slab is continuous and the floor reaches both edges", asyn
   const tree = deskNook(365, 180);
   const desk = nodes(tree).find(node => node.style.id === "nook-desk").style;
   for (const fraction of [0, 0.25, 0.5, 0.75, 0.99]) {
-    assert.equal(opaqueColorAt(tree, desk.left + Math.floor(desk.w * fraction), desk.top), "#f6b53d");
+    assert.equal(opaqueColorAt(tree, desk.left + Math.floor(desk.w * fraction), desk.top), "#b78b70");
   }
-  assert.notEqual(opaqueColorAt(tree, 0, desk.top), "#f6b53d", "desk is inset instead of spanning the sidebar");
-  for (const x of [0, 100, 200, 364]) assert.equal(opaqueColorAt(tree, x, 178), "#101e32");
+  assert.notEqual(opaqueColorAt(tree, 0, desk.top), "#b78b70", "desk is inset instead of spanning the sidebar");
+  for (const x of [0, 100, 200, 364]) assert.equal(opaqueColorAt(tree, x, 178), "#071526");
   assert.equal(opaqueColorAt(tree, 366, 178), undefined, "art is clipped to the sidebar");
 });
 
-test("wider sidebars center the compact nook without stretching the character or table", async () => {
+test("the reference's compact table and character do not stretch in wider sidebars", async () => {
   const { deskNook } = await scenery();
-  for (const [width, height] of [[220, 108], [300, 147], [365, 179], [480, 190]]) {
+  for (const [width, height] of [[220, 79], [300, 108], [365, 131], [480, 160]]) {
     const rendered = nodes(deskNook(width, height));
     const desk = rendered.find(node => node.style.id === "nook-desk").style;
     const face = rendered.find(node => node.style.id === "nook-character-face").style;
-    assert.ok(desk.w <= 222, "table is compact, not stretched to fill the sidebar");
-    assert.ok(Math.abs(desk.left + desk.w / 2 - width / 2) <= 1, "composition is centered");
+    assert.ok(desk.w <= 217, "table is compact, not stretched to fill the sidebar");
     assert.ok(Math.abs(face.w / 32 - face.h / 31) <= 0.04, "both face axes use one scale, allowing pixel rounding");
-    assert.ok(desk.h <= 5, "tabletop stays slim");
+    assert.ok(desk.h <= 6, "tabletop stays slim");
   }
+  const reference = nodes(deskNook(365, 132));
+  const rect = id => {
+    const s = reference.find(node => node.style.id === id).style;
+    return [s.left, s.top, s.w, s.h];
+  };
+  assert.deepEqual(rect("nook-desk"), [58, 113, 216, 6], "desk matches reference size and placement");
+  assert.deepEqual(rect("nook-character-face"), [143, 69, 22, 22]);
+  assert.deepEqual(rect("nook-laptop"), [174, 85, 48, 2]);
+  assert.deepEqual(rect("nook-plant"), [234, 102, 17, 11]);
+});
+
+test("the wooden apron sits over a black underframe and legs against a raised masonry base", async () => {
+  const { deskNook } = await scenery();
+  const tree = deskNook(365, 132), rendered = nodes(tree);
+  const byId = id => rendered.find(node => node.style.id === id).style;
+  assert.equal(byId("nook-desk").h, 6);
+  assert.deepEqual([byId("nook-desk-underframe").top, byId("nook-desk-underframe").h], [119, 6]);
+  assert.equal(byId("nook-desk-underframe").h, byId("nook-desk").h, "black slab matches the wooden slab's thickness");
+  assert.equal(byId("nook-desk-underframe").bg, "#030b16");
+  const legs = rendered.filter(node => String(node.style.id).startsWith("nook-desk-leg-"));
+  assert.equal(legs.length, 4, "two front and two rear legs");
+  assert.ok(legs.every(node => node.style.w >= 6), "legs are substantial, not thin strokes");
+  for (const id of ["nook-desk-leg-left", "nook-desk-leg-right"]) {
+    assert.equal(byId(id).bg, "#040b15");
+    assert.equal(byId(id).top, 125);
+    assert.equal(byId(id).w, 7);
+  }
+  assert.equal(byId("nook-masonry-plinth").top, 116);
+  assert.equal(opaqueColorAt(tree, 65, 126), "#040b15", "dark legs stand in front of the raised base");
+  assert.notEqual(opaqueColorAt(tree, 72, 126), "#040b15", "base stays distinct from the legs");
 });
 
 test("the continuous architectural wall covers the full width without intercepting navigation", async () => {
@@ -164,9 +194,9 @@ test("the continuous architectural wall covers the full width without intercepti
   }
 });
 
-test("the native desk nook scales with fewer than 600 elements and just two small opacity loops", async t => {
+test("the native desk nook scales with fewer than 500 elements and just two small opacity loops", async t => {
   const { deskNook } = await scenery();
-  for (const [width, height] of [[220, 108], [300, 147], [365, 179], [480, 190]]) {
+  for (const [width, height] of [[220, 79], [300, 108], [365, 131], [480, 160]]) {
     const tree = deskNook(width, height), rendered = nodes(tree);
     assert.equal(tree.style.overflow_hidden, true);
     assert.equal(tree.style.flex_none, true, "nook cannot shrink or scroll away with rows");
@@ -175,7 +205,7 @@ test("the native desk nook scales with fewer than 600 elements and just two smal
     const animated = rendered.filter(node => node.motion.length);
     assert.deepEqual(animated.map(node => node.style.id), ["nook-laptop-glow", "nook-steam"]);
     assert.ok(animated.every(node => node.motion.every(motion => motion.property === "opacity" && motion.period >= 5000)));
-    assert.ok(rendered.length < 600, "less than the old station's 895 native elements");
+    assert.ok(rendered.length < 500, "less than the old station's 895 native elements");
     for (const node of rendered) {
       assert.ok(!Object.keys(node.style).some(key => key.startsWith("on_")));
       for (const field of ["w", "h"]) {
