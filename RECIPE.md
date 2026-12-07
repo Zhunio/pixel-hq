@@ -6,16 +6,15 @@ shell badges. The terminal workspace uses Night Owl colors.
 
 ## What you see
 
-All text sizes below describe the saved baseline at a 12px terminal font.
-Pixel HQ labels scale by `settings().font_size / 12`, preserving each label's
-relative size. The setting is read live on render; no restart, polling, or
-settings-file writes are needed. App zoom remains independent and is applied
-by Herdr only once. Badge heights and their Powerline edges follow the same
-scale. Pixel-art rectangles and the clipped glyphs used to draw loader
-stencils remain fixed; they are artwork, not readable labels.
+All text sizes below are a fixed snapshot taken at a 12px terminal font.
+Pixel HQ labels, badge heights and their Powerline edges do not follow
+`settings().font_size`: changing the terminal font size resizes terminal text
+only. App zoom remains independent and is applied by Herdr only once.
+Pixel-art rectangles and the clipped glyphs used to draw loader stencils are
+also fixed; they are artwork, not readable labels.
 Sidebar typography (Spaces, brand/footer and office labels) and tab-bar text
-have an additional 11/12 multiplier, so at the 12px terminal setting they look
-like the original 11px size. Pane headers and terminal content are unaffected.
+use an 11/12 multiplier on each baseline, matching the original 11px look.
+Pane headers use their baselines unchanged.
 
 A 365px left sidebar: a 46px Pixel HQ brand header, a resizable 190px office
 block, the remaining space filled by the Spaces tree, and a 62px footer.
@@ -101,8 +100,8 @@ The pane header has its own upstream-derived pixel renderer and SVG controls,
 so installing the original Pixel HQ is not required.
 Mods read Herdr's live spaces, panes, agents, terminals, machines and theme.
 Each custom mod includes its own small `typography.js` so it remains independently
-installable without forbidden sibling-mod imports. It reads the effective terminal
-font size through `settings()` and falls back to the 12px baseline when unavailable.
+installable without forbidden sibling-mod imports. It returns the frozen 12px-snapshot
+size and deliberately does not read the terminal font size.
 They use stock menus/overlays and shipped icon assets. Spaces uses
 `exec`/`hc` for Git and machine discovery. Worktree folders are ordinary Spaces:
 they keep Herdr's ordering and use the same rows without nesting or indentation.

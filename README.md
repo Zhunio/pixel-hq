@@ -14,7 +14,7 @@ with Night Owl colors and Herdr's default workspace behavior.
 - Pixel pane headers with animated pets, uniform slate role badges and live status.
 - Powerline-style folder and Git branch segments within existing pane headers.
 - Night Owl notification cards, scoped to PIXEL HQ with native actions and dismissal.
-- Pixel HQ text scales proportionally with Settings → Look → Terminal font size.
+- Pixel HQ text stays fixed at its 12px-terminal sizes; Settings → Look → Terminal font size only changes terminal text.
 
 Layout name: **`night-owl-pixel`**. No music player, Pixel HQ updater or
 separate duplicated agent list. This is a source snapshot/remix, not a clone

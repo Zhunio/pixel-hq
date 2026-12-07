@@ -78,10 +78,10 @@ test("the active tab still fits the available bar and the strip can scroll", asy
   assert.deepEqual(strip.styles.overflow_x_scroll, []);
 });
 
-test("tab labels retain the 11px appearance at 12px and follow font changes without changing app zoom", async () => {
+test("tab labels keep the 11px appearance at every terminal font size", async () => {
   const fontSettings = { font_size: 12 };
   const { render } = await renderTabs(1600, { fontSettings });
-  for (const [size, expected] of [[12, 12.5], [18, 18.75], [8, 25 / 3], [12, 12.5]]) {
+  for (const [size, expected] of [[12, 12.5], [18, 12.5], [8, 12.5]]) {
     fontSettings.font_size = size;
     const tab = nodes(render()).find(node => node?.styles?.id?.[0] === "tab-current");
     assert.equal(tab.styles.text_size[0], expected * 11 / 12);

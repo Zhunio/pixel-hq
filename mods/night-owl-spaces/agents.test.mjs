@@ -96,11 +96,11 @@ const agent = (address, status, seq) => ({
   title: address, space: "space", space_name: "Home", program: { key: "opencode", name: "OpenCode" },
 });
 
-test("session titles and duration labels follow terminal font changes", async () => {
+test("session titles and duration labels stay fixed when the terminal font changes", async () => {
   const fontSettings = { font_size: 12 };
   const { view, theme } = await sidebar([{ ...agent("example", "working", 1), title: "Font scale example" }], [], "priority", fontSettings);
   const flatten = values => values.flatMap(node => [node, ...flatten(node?.nodes ?? [])]);
-  for (const [fontSize, titleSize, ageSize] of [[12, 12.5, 10.5], [18, 18.75, 15.75], [12, 12.5, 10.5]]) {
+  for (const [fontSize, titleSize, ageSize] of [[12, 12.5, 10.5], [18, 12.5, 10.5], [8, 12.5, 10.5]]) {
     fontSettings.font_size = fontSize;
     const rendered = flatten(view.rows(theme, false));
     const title = rendered.find(node => node?.nodes?.includes("Font scale example"));
@@ -221,12 +221,12 @@ async function spacesSidebar(list = [], paneList = [], fontSettings = { font_siz
   return { view, commands, host };
 }
 
-test("space directory headings follow the same terminal font scale as session titles", async () => {
+test("space directory headings stay fixed when the terminal font changes", async () => {
   const fontSettings = { font_size: 12 };
   const { view } = await spacesSidebar([], [], fontSettings);
   const flatten = node => [node, ...(node?.nodes ?? []).flatMap(flatten)];
   const row = { w: { id: "space", name: "pixel-hq", tabs: [] }, i: 0 };
-  for (const [fontSize, expected] of [[12, 13], [18, 19.5], [12, 13]]) {
+  for (const [fontSize, expected] of [[12, 13], [18, 13], [8, 13]]) {
     fontSettings.font_size = fontSize;
     const tree = view.station(row, { foreground: "#d6deeb", dim: "#7e93a8" }, "#8fa3f0");
     const title = flatten(tree).find(node => node?.identifier === "night-owl-space-title-space");

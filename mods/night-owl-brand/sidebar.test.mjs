@@ -75,10 +75,10 @@ async function sidebarButton(mode, width = 310, margin = true) {
     setFooter: value => { footer = value; } };
 }
 
-test("brand title and subtitle scale with the terminal font without changing their proportions", async () => {
+test("brand title and subtitle stay fixed when the terminal font changes", async () => {
   const { render, fontSettings } = await sidebarButton("hide");
   const find = (node, id) => node?.id === id ? node : node?.kids?.map(child => find(child, id)).find(Boolean);
-  for (const [fontSize, title, subtitle] of [[12, 13, 9.5], [18, 19.5, 14.25], [12, 13, 9.5]]) {
+  for (const [fontSize, title, subtitle] of [[12, 13, 9.5], [18, 13, 9.5], [8, 13, 9.5]]) {
     fontSettings.font_size = fontSize;
     const tree = render();
     assert.equal(find(tree, "night-owl-brand-title").textSize, title * 11 / 12);

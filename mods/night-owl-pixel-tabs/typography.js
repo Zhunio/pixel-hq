@@ -1,9 +1,7 @@
-import { settings } from "herdr";
-
-// The saved Pixel HQ appearance uses a 12px terminal font.
+// Pixel HQ text is frozen at its 12px-terminal snapshot, so changing the
+// terminal font size in Settings never resizes sidebar, office or tab text.
 // Mods are independently installable and cannot import sibling mod folders.
-// Tab-bar text matches the 11px appearance at a 12px terminal setting.
+// Sidebar and tab text are 11/12 of each baseline (the original 11px look).
 export function textSize(baseline) {
-  const fontSize = Number(settings()?.font_size);
-  return baseline * (Number.isFinite(fontSize) && fontSize > 0 ? fontSize : 12) / 12 * 11 / 12;
+  return baseline * 11 / 12;
 }

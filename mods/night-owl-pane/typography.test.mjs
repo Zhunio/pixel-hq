@@ -6,28 +6,17 @@ import vm from "node:vm";
 const mods = ["night-owl-pane", "night-owl-brand", "night-owl-pixel-tabs", "night-owl-spaces", "night-owl-agents"];
 
 for (const mod of mods) {
-  test(`${mod} follows live font settings with the sidebar/tab reduction and without double-applying zoom`, async () => {
-    const preferences = { font_size: 12, zoom: 1 };
+  test(`${mod} keeps text at the 12px-terminal snapshot regardless of terminal font size`, async () => {
+    const source = await readFile(new URL(`../${mod}/typography.js`, import.meta.url), "utf8");
+    assert.ok(!source.includes("settings"), "text size must not read live terminal settings");
     const context = vm.createContext({});
-    const module = new vm.SourceTextModule(await readFile(new URL(`../${mod}/typography.js`, import.meta.url), "utf8"), { context });
-    await module.link(() => new vm.SyntheticModule(["settings"], function() {
-      this.setExport("settings", () => preferences);
-    }, { context }));
+    const module = new vm.SourceTextModule(source, { context });
+    await module.link(() => { throw new Error("typography.js must not import anything"); });
     await module.evaluate();
     const { textSize } = module.namespace;
     const expected = value => mod === "night-owl-pane" ? value : value * 11 / 12;
     assert.equal(textSize(11), expected(11));
-    assert.equal(textSize(12), expected(12), "at 12px, sidebar and tabs match 11px while pane headers remain unchanged");
-    preferences.font_size = 18;
-    assert.equal(textSize(11), expected(16.5));
-    preferences.zoom = 1.5;
-    assert.equal(textSize(11), expected(16.5));
-    preferences.font_size = 8;
-    assert.equal(textSize(12), expected(8));
-    for (const invalid of [undefined, null, 0, -1, "invalid", Infinity]) {
-      preferences.font_size = invalid;
-      assert.equal(textSize(11), expected(11));
-    }
+    assert.equal(textSize(12), expected(12), "sidebar and tabs match 11px while pane headers remain unchanged");
   });
 }
 

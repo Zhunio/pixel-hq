@@ -225,11 +225,11 @@ test("directory and branch segments match the existing role tag size", async () 
   assert.deepEqual(role.style_text_size, [11]);
 });
 
-test("changing terminal font size rescales existing pane titles and all tags on the next render", async () => {
+test("changing terminal font size leaves pane titles, tags and tag heights unchanged", async () => {
   const { view, pane, cx, fontSettings } = await header(opencode, "working");
   pane.branch = "main";
   for (const [fontSize, titleSize, tagSize, tagHeight] of [
-    [12, 12, 11, 18], [18, 18, 16.5, 27], [8, 8, 22 / 3, 12], [12, 12, 11, 18],
+    [12, 12, 11, 18], [18, 12, 11, 18], [8, 12, 11, 18],
   ]) {
     fontSettings.font_size = fontSize;
     const rendered = nodes(view.render(cx));
