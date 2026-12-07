@@ -7,9 +7,11 @@ Comparison layout: `layouts/pixel-hq-night-owl.json` (unchanged).
 
 - Agent rows and avatars now live in `night-owl-spaces/agents.js` and
   `night-owl-spaces/avatars.js`. There is one agent renderer, not two lists.
-- `scene.js`: byte-for-byte copy of the existing office illustration.
+- `scene.js`: native panoramic office artwork with four local-time palettes.
+  Monitor/code, server/LED and cooler rendering and positioning are protected
+  by regression checks; the frame, city, desk furniture and pot are theme artwork.
 - `office.js` / `office-state.js`: office drawing inputs, local daily counters,
-  building navigation, clock tooltip, and the animated ticker. No music or
+  building navigation and the slim navy animated ticker. No music or
   dashboard launcher.
 - `activity.js`: existing `agent.threads`, `agent.jobs`, `agent.jobs_started`,
   `agent.jobs_long`, and real child-terminal reporting contract, for all agents.

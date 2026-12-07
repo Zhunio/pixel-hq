@@ -1,8 +1,7 @@
-// A pixel-art office at night, seen from the front: a slate wall with two city windows and a server rack in the corner, a filing cabinet and a water cooler,
-// a tiled floor lit by the windows. Everything snaps to a 4px grid and is built from rectangles; lights twinkle with native .loop().
+// The engineering office: one recessed panoramic city window, a live status
+// panel and a workstation. Native rectangles and loops, never image layers.
 import { div } from "gpui-kit";
 import { theme } from "herdr";
-import { textSize } from "./typography.js";
 
 const U = 4;
 const snap = (v) => Math.round(v / U) * U;
@@ -11,9 +10,9 @@ const rnd = (i) => { const v = Math.sin(i * 12.9898 + 78.233) * 43758.5453; retu
 
 function ellipse(cx, cy, rx, ry, c) {
   const out = [];
-  for (let dy = -ry; dy < ry; dy += U) {
-    const half = snap(rx * Math.sqrt(Math.max(0, 1 - ((dy + U / 2) / ry) ** 2)));
-    if (half > 0) out.push(r(cx - half, cy + dy, half * 2, U, c));
+  for (let dy = -ry; dy < ry; dy += 2) {
+    const half = Math.floor(rx * Math.sqrt(Math.max(0, 1 - ((dy + 1) / ry) ** 2)));
+    if (half > 0) out.push(r(cx - half, cy + dy, half * 2, 2, c));
   }
   return out;
 }
@@ -76,12 +75,18 @@ function ledWall(x, w, base, isMusicPlaying = false, load = 0) {
   const my = deskY - 11 - mh, sy = my + mh + 3;
   o.push(r(mx - 4, my - 6, mw + 8, mh + 12, "#82aaff0c"), // the screen's glow on the wall
     r(mx - 6, base, mw + 12, 2, "#0a0c1a66"),
-    // a modern desk: a slim light top, thin dark legs with feet, a cable tray, a hanging white drawer and a glowing LED strip underneath
-    r(mx - 5, deskY, mw + 10, 3, "#dfe3f2"), r(mx - 5, deskY, mw + 10, 1, "#f4f6fc"), r(mx - 5, deskY + 3, mw + 10, 1, "#9aa1c2"),
-    r(mx - 5, base - 3, mw + 10, 3, "#6fe0f01a"), r(mx - 2, deskY + 4, 2, base - deskY - 4, "#2a2e4a"), r(mx + mw, deskY + 4, 2, base - deskY - 4, "#2a2e4a"),
-    r(mx - 4, base - 1, 6, 1, "#2a2e4a"), r(mx + mw - 2, base - 1, 6, 1, "#2a2e4a"), r(mx + 1, deskY + 5, mw - 2, 2, "#1c2038"),
-    r(mx + mw - 16, deskY + 7, 14, 8, "#c9cee4"), r(mx + mw - 16, deskY + 7, 14, 1, "#e6e9f5"), r(mx + mw - 13, deskY + 10, 8, 1, "#7e86ad"), r(mx + mw - 13, deskY + 13, 8, 1, "#7e86ad"),
-    r(mx - 2, deskY + 4, mw + 4, 1, "#6fe0f0").loop("opacity", { from: 0.3, to: 1, period: 2600, easing: "ease-in-out" }), r(mx - 2, deskY + 4, mw + 4, 1, "#c4a0ff").loop("opacity", { from: 1, to: 0.3, period: 2600, easing: "ease-in-out" }),
+    // Editable furniture only; monitor geometry and all monitor drawing below
+    // are protected. The four-pixel top uses the existing deskY and footprint.
+    r(mx - 5, deskY + 4, mw + 10, base - deskY - 4, "#e6954510"),
+    r(mx - 5, deskY, mw + 10, 4, "#caa9a4").id("office-desk-top"), r(mx - 5, deskY, mw + 10, 1, "#fff0cf"),
+    r(mx - 5, deskY + 1, mw + 10, 1, "#efd6bd"), r(mx - 5, deskY + 3, mw + 10, 1, "#a9849e"),
+    r(mx - 3, deskY + 4, 4, base - deskY - 4, "#282640"), r(mx - 3, deskY + 4, 1, base - deskY - 4, "#9e7b8b"),
+    r(mx - 4, base - 1, 7, 1, "#1d2038"), r(mx + 2, deskY + 5, mw - 3, 2, "#161c34"),
+    r(mx + mw - 17, deskY + 4, 19, base - deskY - 4, "#25263e"),
+    r(mx + mw - 16, deskY + 5, 17, 5, "#9ca4be").id("office-desk-drawer-0"), r(mx + mw - 16, deskY + 5, 17, 1, "#d0cbdc"),
+    r(mx + mw - 16, deskY + 11, 17, 5, "#8994ae").id("office-desk-drawer-1"), r(mx + mw - 16, deskY + 11, 17, 1, "#c0c1d3"),
+    r(mx + mw - 10, deskY + 7, 6, 1, "#272e45"), r(mx + mw - 10, deskY + 13, 6, 1, "#272e45"),
+    r(mx, deskY + 4, Math.max(1, mw - 20), 1, "#ffc06c88"), r(mx - 5, base - 2, mw + 10, 2, "#f5a45812"),
     // the monitor: bezel with a light top edge, a neck and a foot
     r(mx - 3, my - 6, mw + 6, 2, "#ecc48d").loop("opacity", { from: 0.2, to: 1, period: 2600, easing: "ease-in-out" }), r(mx - 3, my - 6, mw + 6, 2, "#7fdbca").loop("opacity", { from: 1, to: 0.2, period: 2600, easing: "ease-in-out" }),
     r(mx - 3, my - 3, mw + 6, mh + 6, "#0a0c1a"), r(mx + Math.floor(mw / 2) - 1, my - 2, 2, 1, "#4a5090"), r(mx - 3, my - 3, mw + 6, 1, "#3a3f66"), r(mx, my, mw, mh, "#10143a"), r(mx, my + Math.floor(mh / 2), mw, Math.ceil(mh / 2), "#0e1233"),
@@ -91,9 +96,16 @@ function ledWall(x, w, base, isMusicPlaying = false, load = 0) {
     // status bar
     r(mx, my + mh - 4, mw, 4, "#1d2250"), r(mx + 2, my + mh - 3, 8, 2, "#82aaff"), flick(r(mx + 12, my + mh - 3, 6, 2, "#addb67"), 0.3, 800), r(mx + mw - 9, my + mh - 3, 6, 2, "#ffeb95"),
     // keyboard, mouse, mug with steam
-    r(mx + 3, deskY - 3, Math.min(mw - 16, 26), 3, "#2a2f4f"), r(mx + 3, deskY - 3, Math.min(mw - 16, 26), 1, "#ecc48d").loop("opacity", { from: 0.3, to: 1, period: 2600, easing: "ease-in-out" }), r(mx + 3, deskY - 3, Math.min(mw - 16, 26), 1, "#7fdbca").loop("opacity", { from: 1, to: 0.3, period: 2600, easing: "ease-in-out" }), r(mx + mw - 12, deskY - 2, 4, 2, "#aab4d6"),
-    r(mx + mw - 6, deskY - 5, 5, 5, "#e8e2d0"), r(mx + mw - 1, deskY - 4, 2, 3, "#e8e2d0"), r(mx + mw - 5, deskY - 5, 3, 1, "#6b4430"),
+    r(mx + 3, deskY - 3, Math.min(mw - 16, 26), 3, "#222740"),
+    r(mx + 3, deskY - 1, Math.min(mw - 16, 26), 1, "#b2a6bd"),
+    r(mx + mw - 12, deskY - 2, 4, 2, "#39405c"), r(mx + mw - 11, deskY - 2, 1, 1, "#b2adc0"),
+    r(mx + mw - 6, deskY - 5, 5, 5, "#eee5db"), r(mx + mw - 1, deskY - 4, 2, 3, "#eee5db"),
+    r(mx + mw - 5, deskY - 5, 3, 1, "#6b4430"), r(mx + mw - 4, deskY - 3, 1, 2, "#ee914e"),
+    r(mx + mw - 5, deskY - 2, 3, 1, "#ee914e"),
     r(mx + mw - 5, deskY - 9, 1, 3, "#d6deeb").loop("opacity", { from: 0, to: 0.7, period: 1600, easing: "ease-in-out" }), r(mx + mw - 3, deskY - 11, 1, 3, "#d6deeb").loop("opacity", { from: 0.6, to: 0, period: 1900, easing: "ease-in-out" }));
+  for (let key = 0; key < Math.min(8, Math.floor((mw - 16) / 3)); key++) {
+    o.push(r(mx + 4 + key * 3, deskY - 3, 2, 1, key % 3 ? "#e9d8b8" : "#a9bdd4"));
+  }
   // The monitor shows a worker processing data: code on top with the lines being run shimmering, and under it a live log (finished batches in green,
   // the current one blinking amber, the text flickering as it streams), a progress bar with a blinking frontier and a throughput meter.
   const edH = Math.floor((mh - 15) * 0.42), tY = my + 8 + edH + 2, tH = my + mh - 5 - tY;
@@ -133,12 +145,6 @@ function ledWall(x, w, base, isMusicPlaying = false, load = 0) {
 export const yHorizon = (H) => snap(snap(H) * 0.3); // where the wall ends and the floor begins
 
 // The time of day from the local clock: the sky, the city, the sun or the moon and the light on the floor follow it.
-const PHASES = {
-  night: { sky: "#0e1226", city: "#161b36", pool: "#ffffff07", stars: true, body: "#d9cf9a" },
-  dawn: { sky: "#3d2f5e", city: "#1f2342", pool: "#ffd9a00b", stars: false, body: "#f78c6c" },
-  day: { sky: "#4f86c6", city: "#2d3d6b", pool: "#ffffff12", stars: false, body: "#ffeb95" },
-  dusk: { sky: "#5a3358", city: "#22213f", pool: "#ffb38a0b", stars: false, body: "#f78c6c" },
-};
 export function phaseOf(date) {
   const h = date.getHours() + date.getMinutes() / 60;
   const name = h >= 5 && h < 7.5 ? "dawn" : h >= 7.5 && h < 17.5 ? "day" : h >= 17.5 && h < 20.5 ? "dusk" : "night";
@@ -147,35 +153,73 @@ export function phaseOf(date) {
   return { name, h, progress: Math.max(0, Math.min(1, progress)) };
 }
 
-// Where everything on the wall is, shared by the drawing and by the clickable spots over it (main.js).
+// Hand-placed foreground architecture from the approved panorama. Each entry
+// keeps its workspace index: x/width/height fractions, roof shape, facade style.
+const OFFICE_TOWERS = [
+  [0.015, 0.075, 0.40, "crown", 0],
+  [0.100, 0.055, 0.25, "flat", 1],
+  [0.160, 0.085, 0.33, "terrace", 2],
+  [0.270, 0.070, 0.61, "spire", 0],
+  [0.345, 0.075, 0.09, "flat", 2],
+  [0.430, 0.065, 0.27, "setback", 1],
+  [0.500, 0.075, 0.53, "crown", 0],
+  [0.575, 0.090, 0.35, "terrace", 2],
+  [0.680, 0.080, 0.67, "antenna", 0],
+  [0.790, 0.065, 0.34, "setback", 1],
+  [0.840, 0.075, 0.21, "flat", 2],
+  [0.920, 0.070, 0.46, "crown", 0],
+];
+
+// Rear silhouettes are independently composed, not repeats of the foreground.
+// Fractions remain fixed across phases and resizing; the last value is a spire.
+const OFFICE_CITY_DEPTH = [
+  [
+    [0.00, 0.035, 0.20, 1], [0.04, 0.04, 0.24, 0], [0.09, 0.03, 0.18, 0],
+    [0.14, 0.05, 0.29, 1], [0.21, 0.04, 0.23, 0], [0.25, 0.04, 0.32, 0],
+    [0.31, 0.03, 0.26, 1], [0.37, 0.05, 0.31, 0], [0.44, 0.035, 0.28, 0],
+    [0.49, 0.04, 0.34, 1], [0.55, 0.04, 0.24, 0], [0.60, 0.04, 0.29, 0],
+    [0.65, 0.045, 0.35, 1], [0.72, 0.04, 0.27, 0], [0.76, 0.03, 0.20, 0],
+    [0.81, 0.04, 0.31, 1], [0.87, 0.04, 0.27, 0], [0.94, 0.06, 0.25, 0],
+  ],
+  [
+    [0.00, 0.03, 0.30, 1], [0.08, 0.04, 0.24, 0], [0.13, 0.035, 0.44, 1],
+    [0.20, 0.04, 0.32, 0], [0.24, 0.03, 0.37, 1], [0.33, 0.04, 0.28, 0],
+    [0.38, 0.04, 0.37, 1], [0.45, 0.035, 0.45, 1], [0.55, 0.045, 0.39, 0],
+    [0.62, 0.04, 0.48, 1], [0.73, 0.04, 0.32, 0], [0.77, 0.03, 0.20, 0],
+    [0.82, 0.03, 0.31, 1], [0.87, 0.04, 0.37, 1], [0.96, 0.04, 0.29, 0],
+  ],
+];
+
+const OFFICE_STARS = [
+  [0.04, 0.10], [0.10, 0.06], [0.15, 0.15], [0.22, 0.07], [0.29, 0.13],
+  [0.34, 0.06], [0.39, 0.19], [0.45, 0.10], [0.52, 0.05], [0.56, 0.17],
+  [0.60, 0.12], [0.65, 0.06], [0.71, 0.18], [0.80, 0.08], [0.88, 0.06],
+  [0.93, 0.13], [0.08, 0.36], [0.36, 0.38], [0.42, 0.31], [0.49, 0.40],
+  [0.57, 0.34], [0.72, 0.40], [0.84, 0.38], [0.91, 0.31],
+];
+
+// Shared by drawing and clickable hotspots. Protected workstation coordinates
+// deliberately retain their original formulas.
 export function sceneLayout(W, H) {
   W = snap(W); H = snap(H);
   const yH = yHorizon(H), base = yH - 8;
   const rackW = Math.max(64, Math.min(110, snap(W * 0.27))), rackX = W - rackW - 10;
   const rackCab = rackW >= 64 ? snap(Math.min(28, rackW * 0.34)) : snap(rackW), rackTop = base - snap(Math.min(base - 8, 80));
-  const cw = rackX - 30, x0 = 38, usable = cw - 10 - x0;
-  const two = usable >= 100;
-  const gap = two ? Math.max(32, snap(usable * 0.26)) : 0;
-  const wA = two ? snap((usable - gap) / 2) : usable, wB = usable - wA - gap;
-  const winY = snap(yH * 0.1), winH = snap(yH * 0.58);
-  const wins = [{ x: x0, w: snap(wA), seed: 1, moon: true }, ...(two ? [{ x: x0 + wA + gap, w: snap(wB), seed: 4, moon: false }] : [])].map((o) => ({ ...o, y: winY, h: winH }));
+  const cw = rackX - 30, x0 = 24;
+  const winY = snap(yH * 0.10), winH = snap(yH * 0.62);
+  const wins = [{ x: x0, y: winY, w: Math.max(32, cw + 20 - x0), h: winH, seed: 1, moon: true }];
   const buildings = wins.flatMap((wn) => {
-    const bw = snap(wn.w / 6);
-    // Fixed tall/short/tall silhouettes from the approved two-window city.
-    // Geometry is shared by drawing and click targets, never by phase or status.
-    const heights = wn.seed === 1 ? [0.45, 0.41, 0.26, 0.18, 0.49, 0.34] : [0.28, 0.43, 0.46, 0.31, 0.51, 0.41];
-    return Array.from({ length: 6 }, (_, i) => {
-      const bh = Math.max(12, snap(wn.h * heights[i]));
-      return { x: wn.x + i * bw, y: wn.y + wn.h - bh, w: bw - 2, h: bh, i, seed: wn.seed };
+    return OFFICE_TOWERS.map(([left, width, height, roof, facade], i) => {
+      const bh = Math.max(8, Math.round(wn.h * height));
+      const roofH = roof === "spire" ? Math.max(6, Math.round(bh * 0.28)) : roof === "antenna" ? 7 : 4;
+      return { x: wn.x + Math.round(wn.w * left), y: wn.y + wn.h - bh,
+        w: Math.max(3, Math.round(wn.w * width)), h: bh, i, seed: wn.seed, roof, roofH, facade };
     });
   });
-  const cx = two ? x0 + wA + Math.floor(gap / 2) : snap(W * 0.5), cr = Math.min(14, Math.floor(gap / 2) - 2) || 14;
-  const rr = Math.max(8, cr);
-  const sign = gap >= 44 && base - 48 >= 88 ? { x: cx - 16, y: 48, w: 32, h: 32 } : null;
-  // The board: a dot-matrix strip on the wall under the windows, between the plant and the water cooler, when there is room.
-  const sill = winY + winH + 4, bx = x0 - 2, bw = cw - 8 - bx, bh = 16;
-  const board = base - sill >= 30 && bw >= 96 ? { x: bx, y: snap(sill + Math.max(6, (base - sill - bh) / 2 - 4)), w: bw, h: bh } : null;
-  return { W, H, yH, base, rackX, rackW, rackCab, rackTop, cw, wins, buildings, two, cx, cy: 26, rr, sign, board,
+  const sill = winY + winH + 4, bx = x0 + 12, bw = cw - 8 - bx, bh = 14;
+  const board = base - sill >= 24 && bw >= 96
+    ? { x: bx, y: snap(sill + Math.max(6, (base - sill - bh) / 2)), w: bw, h: bh } : null;
+  return { W, H, yH, base, rackX, rackW, rackCab, rackTop, cw, wins, buildings, board,
     cooler: { x: cw, y: base - 54, w: 20, h: 54 }, plant: { x: 0, y: base - 84, w: 36, h: 84 } };
 }
 
@@ -184,44 +228,44 @@ export function sceneLayout(W, H) {
 // All sky/city elements are children of a clipped window opening, never the wall.
 const OFFICE_ART = {
   dawn: {
-    sky: ["#292751", "#302a57", "#362e5d", "#3c3263", "#433569", "#4c396e", "#553c73", "#5e4078",
-      "#67447d", "#764a82", "#865087", "#95578c", "#a45d91", "#b06593", "#bc6d95", "#c97597",
-      "#d57d99", "#dd8996", "#e59593", "#eda190", "#f5ad8d", "#f8b68d", "#fabf8d", "#fcc88d", "#ffd18d"],
+    sky: ["#4757b2", "#4e59b6", "#555cba", "#5c5ebe", "#6360c2", "#6c61c4", "#7462c6", "#7d64c7",
+      "#8665c9", "#9068c9", "#9a6ac9", "#a36dc9", "#ad70c9", "#b874c6", "#c278c2", "#cc7dbf",
+      "#d781bc", "#de88b6", "#e68fb0", "#ee96ab", "#f59da5", "#f8a89f", "#fab298", "#fcbc92", "#ffc78c"],
     far: "#79577f", middle: "#4c4574", face: "#35345e", side: "#242849", edge: "#65517c",
-    window: "#f3bd78", unlit: "#58537f", roof: "#91708e",
-    cloud: ["#292460", "#33276a", "#3d2c77", "#4a3585", "#563e94", "#644ba2", "#7057ae", "#8365bd"],
-    cloudRim: "#eda6a2",
+    window: "#ffe291", hotWindow: "#f6ae65", unlit: "#58537f", roof: "#c6a1ad",
+    cloud: ["#292460", "#33276a", "#49377f", "#654891", "#845ea9", "#a773ba", "#d58fc1", "#f2b286"],
+    cloudRim: "#ffe09a",
     glass: "#e1bbff",
   },
   day: {
-    sky: ["#205d9e", "#2365a5", "#266dac", "#2a75b4", "#2d7dbb", "#3284c1", "#388ac7", "#3e91cd",
-      "#4398d3", "#4b9ed7", "#52a4db", "#5aaadf", "#62b0e3", "#6bb6e5", "#74bce8", "#7dc2ea",
-      "#86c8ec", "#8ccced", "#93d0ee", "#9ad4ef", "#a0d8f0", "#a6daf0", "#abdcf1", "#b0ddf2", "#b6dff2"],
+    sky: ["#0758b7", "#0760be", "#0867c6", "#086ece", "#0876d5", "#0b7dda", "#0e84df", "#128ce4",
+      "#1593e9", "#1b98eb", "#219eec", "#27a4ee", "#2da9f0", "#35aef1", "#3cb2f2", "#44b6f3",
+      "#4cbbf4", "#56c0f4", "#5fc4f5", "#68c9f6", "#72cef6", "#7dd2f6", "#88d6f7", "#92dbf8", "#9ddff8"],
     far: "#6e9ecb", middle: "#4879ad", face: "#2d5584", side: "#203c65", edge: "#5683b5",
-    window: "#91c8ea", unlit: "#3b71a2", roof: "#72a4cf",
+    window: "#a8d8f2", hotWindow: "#d3eaf8", unlit: "#3b71a2", roof: "#a3cce4",
     cloud: ["#1c326b", "#203c80", "#274992", "#2e5aa9", "#3b73bf", "#4b8bd2", "#65a8e6", "#84c9f5"],
     windowCloud: ["#285d9e", "#326eaf", "#3e82c2", "#4995d5", "#58a6e4", "#6db9ee", "#a2d9f5", "#e0f5ff"],
     glass: "#c5eaff",
   },
   dusk: {
-    sky: ["#252344", "#2b264a", "#312850", "#372a56", "#3d2d5c", "#46305f", "#4f3362", "#583666",
-      "#613969", "#6e3c6b", "#7a406e", "#864470", "#934772", "#9e4e76", "#a8557a", "#b25c7e",
-      "#bd6382", "#c76c83", "#d27684", "#dc7f86", "#e68887", "#ea9186", "#ee9a84", "#f1a483", "#f5ad82"],
+    sky: ["#1d276d", "#232974", "#292a7b", "#2f2c82", "#352e89", "#3e318e", "#463493", "#4e3898",
+      "#573b9d", "#623e9f", "#6d40a2", "#7843a4", "#8346a6", "#8e4aa3", "#984ea0", "#a2539e",
+      "#ad579b", "#b8609a", "#c36898", "#ce7096", "#d97995", "#e08291", "#e68a8c", "#ed9288", "#f49b84"],
     far: "#70496c", middle: "#45365d", face: "#302b50", side: "#20223f", edge: "#59416c",
-    window: "#ffd184", unlit: "#51426a", roof: "#85607d",
-    cloud: ["#242052", "#2b225e", "#35276a", "#422e79", "#503686", "#5f4195", "#704fa4", "#825fb3"],
-    cloudRim: "#dc939d",
+    window: "#ffdb86", hotWindow: "#ffa851", unlit: "#51426a", roof: "#b29bb8",
+    cloud: ["#242052", "#2b225e", "#422c79", "#62388c", "#81489f", "#a05db1", "#c780bb", "#ed9ba5"],
+    cloudRim: "#ffbf93",
     glass: "#c9a3ee",
   },
   night: {
-    sky: ["#09122c", "#0a1430", "#0b1634", "#0c1938", "#0d1b3c", "#0f1e40", "#102044", "#122248",
-      "#14254c", "#162850", "#182b54", "#192e58", "#1b315c", "#1e3561", "#203966", "#223d6a",
-      "#25416f", "#274372", "#2a4674", "#2c4876", "#2e4a79", "#304d7b", "#31507d", "#32537f", "#345681"],
-    far: "#2c416d", middle: "#21345d", face: "#1b294e", side: "#111d3b", edge: "#334875",
-    window: "#f0d57e", unlit: "#2b3e68", roof: "#4a5c89",
+    sky: ["#01152d", "#011630", "#021834", "#021a37", "#021b3a", "#021d3f", "#031f44", "#042148",
+      "#04234d", "#042653", "#052a5a", "#062d60", "#063066", "#07346e", "#083976", "#093e7d",
+      "#0a4285", "#0c478b", "#0e4c92", "#115298", "#13579e", "#155aa3", "#175ea8", "#1962ae", "#1b65b3"],
+    far: "#255b92", middle: "#164071", face: "#102d56", side: "#061b34", edge: "#27517f",
+    window: "#ffe18a", hotWindow: "#ffa846", unlit: "#24466d", roof: "#7897c8",
     cloud: ["#182b5b", "#20376f", "#29427f", "#334e8d", "#3f5e9b", "#4d71aa", "#5b83b9", "#7098cb"],
     windowCloud: ["#142345", "#192b4d", "#1c3158", "#203a64", "#254270", "#284877", "#2c4e80", "#42689b"],
-    glass: "#98b7ed",
+    glass: "#619ce6",
   },
 };
 
@@ -370,7 +414,7 @@ function cloudPixels(out, x, y, scale, colors, shape = "wall", rim) {
 
 function pixelOfficeWall(out, W, yH, A, wins) {
   // Interior architecture never changes palette with the time of day.
-  out.push(r(0, 0, W, yH, "#0c1936"), r(7, 5, W - 14, yH - 12, "#101f41"),
+  out.push(r(0, 0, W, yH, "#011627"), r(7, 5, W - 14, yH - 12, "#071e36"),
     r(0, 0, W, 3, "#18294e"), r(8, 3, W - 16, 1, "#243761"),
     r(0, yH - 7, W, 7, "#0b1630"), r(0, yH - 7, W, 1, "#344571"),
     r(0, yH - 5, W, 1, "#1d2d56"));
@@ -395,8 +439,8 @@ function pixelOfficeWall(out, W, yH, A, wins) {
     const cloudX = last.x + last.w + 17, room = W - cloudX - 10;
     if (room >= 53 && yH >= 70) {
       const scale = Math.min(2, room / CLOUD_ART.wall.width), pixels = [];
-      cloudPixels(pixels, 0, 0, scale, A.cloud, "wall", A.cloudRim);
-      out.push(div().id("office-wall-cloud").absolute().left(cloudX).top(Math.max(10, Math.round(yH * 0.10)))
+      cloudPixels(pixels, 0, 0, scale, A === OFFICE_ART.day ? A.cloud : OFFICE_ART.night.cloud);
+      out.push(div().id("office-wall-cloud").absolute().left(cloudX).top(Math.max(10, Math.round(yH * 0.14)))
         .w(Math.round(CLOUD_ART.wall.width * scale)).h(Math.round(CLOUD_ART.wall.height * scale)).children(pixels));
     }
   }
@@ -414,15 +458,16 @@ function pixelOfficeSky(out, wn, A, phase, index) {
 
   // Sculpted cloud banks remain visible while drifting only a few pixels.
   // Animate a normally positioned child: native motion values are not zoom-scaled.
-  for (const [bank, shape, left, top] of [
-    [0, "bank", -w * (index ? 0.25 : 0.10), h * (index ? 0.19 : 0.12)],
-    [1, "wisp", w * 0.55, h * 0.25],
+  for (const [bank, fraction, left, top] of [
+    [0, 0.40, w * 0.015, h * 0.12],
+    [1, 0.33, w * 0.76, h * 0.23],
+    [2, 0.09, w * 0.08, h * 0.43],
   ]) {
-    const pixels = [], scale = w * 0.68 / CLOUD_ART[shape].width;
-    const width = Math.round(CLOUD_ART[shape].width * scale), height = Math.round(CLOUD_ART[shape].height * scale);
-    cloudPixels(pixels, 0, 0, scale, A.windowCloud ?? A.cloud, shape, A.cloudRim);
+    const shape = "wall", pixels = [], scale = w * fraction / CLOUD_ART.wall.width;
+    const width = Math.round(CLOUD_ART.wall.width * scale), height = Math.round(CLOUD_ART.wall.height * scale);
+    cloudPixels(pixels, 0, 0, scale, phase.name === "day" ? A.windowCloud : A.cloud, shape, A.cloudRim);
     out.push(div().id(`office-cloud-${index}-${bank}`).absolute().left(Math.floor(left)).top(Math.floor(top)).w(width + 7).h(height)
-      .opacity(phase.name === "dawn" || phase.name === "dusk" ? 0.38 : 1)
+      .opacity(phase.name === "dawn" || phase.name === "dusk" ? 0.85 : 1)
       .child(div().id(`office-cloud-motion-${index}-${bank}`).absolute().left(0).top(0).w(width).h(height).children(pixels)
         .loop("left", { from: 0, to: 6, period: 39000 + index * 11000 + bank * 17000, easing: "ease-in-out" })));
   }
@@ -437,14 +482,13 @@ function pixelOfficeSky(out, wn, A, phase, index) {
   }
 
   // Two stable depth layers behind the six interactive foreground buildings.
-  for (let layer = 0; layer < 2; layer++) {
-    for (let tower = 0; tower < 11; tower++) {
-      const width = Math.max(3, Math.ceil(w / 10));
-      const x = Math.floor(tower * w / 11) - (layer ? 2 : 0);
-      const height = Math.floor(h * (0.13 + rnd(tower + wn.seed * 31 + layer * 17) * (layer ? 0.27 : 0.20)));
+  for (const [layer, towers] of OFFICE_CITY_DEPTH.entries()) {
+    for (const [left, span, rise, spire] of towers) {
+      const width = Math.max(2, Math.round(w * span)), x = Math.round(w * left);
+      const height = Math.round(h * rise);
       const y = h - height;
       out.push(r(x, y, width, height, layer ? A.middle : A.far));
-      if (tower % 3 === 0) {
+      if (spire) {
         out.push(r(x + Math.floor(width / 2), y - 5, 1, 5, layer ? A.middle : A.far));
       }
       if (layer) {
@@ -458,7 +502,7 @@ function pixelOfficeSky(out, wn, A, phase, index) {
 
 function pixelOfficeCelestial(out, wn, wins, phase) {
   const span = wins.reduce((total, window) => total + Math.max(1, window.w - 20), 0);
-  let along = (0.25 + phase.progress * 0.75) * span;
+  let along = (0.10 + phase.progress * 0.85) * span;
   const target = wins.find(window => {
     if (along <= Math.max(1, window.w - 20)) return true;
     along -= Math.max(1, window.w - 20);
@@ -469,71 +513,98 @@ function pixelOfficeCelestial(out, wn, wins, phase) {
   const cx = Math.floor(10 + Math.min(along, Math.max(1, wn.w - 20)));
   const twilight = phase.name === "dawn" || phase.name === "dusk";
   const cy = Math.floor(wn.h * (twilight
-    ? 0.67 - Math.sin(Math.PI * phase.progress) * 0.10
-    : 0.19 + (1 - Math.sin(Math.PI * phase.progress)) * 0.20));
+    ? (phase.name === "dusk" ? 0.86 : 0.67) - Math.sin(Math.PI * phase.progress) * 0.10
+    : 0.18 + (1 - Math.sin(Math.PI * phase.progress)) * 0.13));
   const night = phase.name === "night", radius = Math.min(9, Math.max(4, Math.floor(wn.w * 0.10)));
   if (twilight) {
     out.push(...ellipse(cx, cy, radius * 3, radius * 2, "#ffd18d18"),
       ...ellipse(cx, cy, radius * 2, radius * 1.5, "#ffd18d22"));
+  } else {
+    out.push(...ellipse(cx, cy, radius + 2, radius + 2, "#fff0a505"),
+      ...ellipse(cx, cy, radius + 1, radius + 1, "#fff0a508"));
   }
   // A crescent is a cut-out pixel mask, not a sky-colored disc over the clouds.
+  // Emit horizontal runs instead of hundreds of individual pixel elements.
   for (let y = -radius; y <= radius; y++) {
-    for (let x = -radius; x <= radius; x++) {
-      if (x * x + y * y > radius * radius) continue;
-      if (night && (x - radius * 0.60) ** 2 + (y + radius * 0.30) ** 2 < radius * radius * 0.83) continue;
-      out.push(r(cx + x, cy + y, 1, 1, night ? "#f7e9a0" : y > radius * 0.5 ? "#ffc76b" : "#ffe68e"));
+    let start = null;
+    for (let x = -radius; x <= radius + 1; x++) {
+      const circle = x <= radius && x * x + y * y <= radius * radius;
+      const cutout = night && (x - radius * 0.60) ** 2 + (y + radius * 0.30) ** 2 < radius * radius * 0.83;
+      if (circle && !cutout && start === null) start = x;
+      if ((!circle || cutout) && start !== null) {
+        out.push(r(cx + start, cy + y, x - start, 1, night ? "#f7e9a0" : y > radius * 0.5 ? "#ffc76b" : "#ffe68e"));
+        start = null;
+      }
     }
   }
 }
 
 function pixelOfficeBuilding(out, building, A, phase, space, blockedColor, index) {
   const { x, y, w, h, i } = building;
-  const status = space?.status;
-  const pixels = [r(0, 0, w, h, A.face), r(0, 0, 1, h, A.edge),
-    r(Math.max(1, w - 3), 0, Math.min(3, w), h, A.side),
-    r(0, 0, w, 1, A.roof), r(2, 2, Math.max(1, w - 5), 1, A.edge)];
+  const status = space?.status, top = building.roofH, mid = Math.floor(w / 2);
+  const pixels = [r(0, top, w, h - top, building.facade === 2 ? A.side : A.face),
+    r(0, top, 1, h - top, A.edge),
+    r(Math.max(0, w - 3), top, Math.min(3, w), h - top, A.side),
+    r(0, top, w, 1, A.roof)];
 
-  // Roof caps, setbacks, antennas and narrow facade ribs: fixed at every hour.
-  if (i % 3 === 0) pixels.push(r(2, -2, Math.max(1, w - 4), 2, A.side));
-  if (i % 3 === 1) pixels.push(r(Math.floor(w / 2), -5, 1, 5, A.edge));
-  if (building.seed === 4 && i === 0) {
-    pixels.push(r(2, -2, Math.max(1, w - 4), 2, A.face),
-      r(Math.floor(w / 2), -4, 1, 2, A.roof));
+  // Each roof is specified by the composition, not by a repeating index rule.
+  if (building.roof === "spire") {
+    pixels.push(r(mid, 0, 1, top, "#c4d7e5"),
+      r(Math.max(0, mid - 1), Math.floor(top * 0.43), Math.min(3, w), Math.ceil(top * 0.57), A.roof),
+      r(Math.max(0, mid - 2), Math.floor(top * 0.65), Math.min(5, w), Math.ceil(top * 0.35), A.edge),
+      r(1, top - 3, Math.max(1, w - 2), 3, A.roof),
+      r(0, top - 1, w, 1, A.edge));
+  } else if (building.roof === "antenna") {
+    pixels.push(r(mid, 0, 1, top - 1, A.side), r(Math.max(0, mid - 3), 2, 1, top - 2, A.side),
+      r(1, top - 3, Math.max(1, w - 2), 3, A.roof), r(1, top - 1, Math.max(1, w - 2), 1, A.edge));
+  } else if (building.roof === "terrace") {
+    pixels.push(r(0, top - 3, Math.max(1, w - 2), 2, A.roof),
+      r(1, top - 1, Math.max(1, w - 1), 1, A.edge));
+  } else if (building.roof === "setback") {
+    pixels.push(r(2, top - 3, Math.max(1, w - 4), 3, A.face), r(mid, 0, 1, top - 2, A.edge));
+  } else if (building.roof === "crown") {
+    pixels.push(r(2, top - 3, Math.max(1, w - 4), 2, A.edge),
+      r(mid, 0, 1, 2, A.side), r(0, top - 1, w, 1, A.roof));
   }
-  for (let column = 3; column < w - 2; column += 4) {
-    pixels.push(r(column, 3, 1, Math.max(1, h - 3), A.edge + "44"));
+  for (let column = 3; column < w - 2; column += building.facade === 1 ? 5 : 4) {
+    pixels.push(r(column, top + 2, 1, Math.max(1, h - top - 2), A.edge + "88"));
   }
 
-  for (let floor = 4; floor < h - 2; floor += 5) {
-    for (let column = 2; column < w - 2; column += 4) {
+  for (let floor = top + 4; floor < h - 3; floor += building.facade === 1 ? 5 : 6) {
+    if (building.facade === 2) {
+      pixels.push(r(1, floor + 2, Math.max(1, w - 2), 1, A.edge + "33"));
+    }
+    for (let column = 2; column < w - 2; column += building.facade === 1 ? 4 : 5) {
       const seed = rnd(floor * 7 + column * 13 + i * 29 + building.seed);
-      const lit = seed > (phase.name === "day" ? 0.65 : status === "working" ? 0.22 : 0.43);
-      const light = r(column, floor, 1, 2, lit ? A.window : A.unlit);
-      pixels.push(lit && seed > 0.86
+      const lit = seed > (phase.name === "day" ? 0.93 : status === "working" ? 0.22 : phase.name === "dawn" ? 0.48 : 0.36);
+      const windowW = building.facade === 1 ? 1 : 2, windowH = building.facade === 0 ? 3 : 2;
+      const light = r(column, floor, windowW, windowH, lit ? A.window : A.unlit);
+      pixels.push(lit && seed > 0.94
         ? light.loop("opacity", { from: 0.60, to: 1, period: 3900 + (i * 251 + floor * 137) % 3200, easing: "ease-in-out" })
         : light);
-      if (lit && phase.name !== "day" && seed > 0.8) {
-        pixels.push(r(column + 1, floor, 1, 2, A.window + "33"));
+      if (lit && seed > 0.50) {
+        pixels.push(r(column, floor + windowH - 1, windowW, 1, A.hotWindow));
       }
     }
   }
-  if (space?.active) pixels.push(r(0, 0, w, 1, "#82aaff"));
+  if (space?.active) pixels.push(r(0, top, w, 1, "#82aaff"));
   if (status === "blocked") {
-    pixels.push(r(Math.floor(w / 2), -4, 2, 2, blockedColor)
+    pixels.push(r(mid, -2, 2, 2, blockedColor)
       .loop("opacity", { from: 0.25, to: 1, period: 1100, easing: "ease-in-out" }));
   } else if (status === "done") {
-    pixels.push(r(Math.floor(w / 2), -4, 2, 2, "#addb67"));
+    pixels.push(r(mid, -2, 2, 2, "#addb67"));
   }
   out.push(div().id(`office-building-${index}`).absolute().left(x).top(y).w(w).h(h).children(pixels));
 }
 
 function pixelOfficeReflections(out, wn, A) {
   const pixels = [];
-  for (const origin of [wn.w * 0.31, wn.w * 0.86]) {
-    for (let step = 0; step < Math.floor(wn.h * 0.35); step += 2) {
-      const x = Math.floor(origin - step * 0.85);
-      pixels.push(r(x, 4 + step, 3, 2, A.glass + "1a"),
-        r(x + 5, 4 + step, 1, 2, A.glass + "0d"));
+  for (const origin of [wn.w * 0.16, wn.w * 0.23, wn.w * 0.54, wn.w * 0.98]) {
+    for (let step = 0; step < Math.floor(wn.h * 0.62); step += 2) {
+      const x = Math.floor(origin - step * 0.90);
+      const width = Math.max(2, Math.round(wn.w * 0.018));
+      pixels.push(r(x, 2 + step, width, 2, A.glass + "26"),
+        r(x + width + 2, 2 + step, 1, 2, A.glass + "16"));
     }
   }
   out.push(div().id(`office-glass-${wn.seed}`).absolute().left(0).top(0).w(wn.w).h(wn.h).children(pixels)
@@ -541,29 +612,28 @@ function pixelOfficeReflections(out, wn, A) {
 }
 
 function pixelOfficeFinish(out, wn, A) {
-  const {x,y,w,h}=wn, mx=x+Math.floor(w/2),my=y+Math.floor(h/2);
+  const {x,y,w,h}=wn;
+  const frame = [];
   // Paint only the surround. A filled rectangle here would cover the scene
   // because these frame elements are painted after the outdoor artwork.
   for (const [inset, color] of [[7, "#040b18"], [6, "#121d3c"], [5, "#292e53"], [3, "#080d23"], [2, "#11152e"]]) {
-    out.push(r(x-inset,y-inset,w+inset*2,inset,color),
+    frame.push(r(x-inset,y-inset,w+inset*2,inset,color),
       r(x-inset,y+h,w+inset*2,inset,color),
       r(x-inset,y,inset,h,color),r(x+w,y,inset,h,color));
   }
   // Deep, dark recesses make the sky read as *outside* a solid office wall.
-  out.push(
-    r(x-2,y-2,w+4,1,"#525581"),
-    r(x-2,y-2,1,h+4,"#353e66"),
-    r(x,y,w,1,"#4d5584"),
-    r(x,y,1,h,"#3b426c"),
-    r(mx-2,y,4,h,"#091122"),
-    r(x,my-2,w,4,"#091122"),
-    r(mx-2,y,1,h,"#405b83"),
-    r(x,my-2,w,1,"#405b83"),
+  frame.push(
+    r(x-2,y-2,w+4,1,"#8063c8"),
+    r(x-2,y-2,1,h+4,"#6654a9"),
+    r(x,y,w,1,"#6580ba"),
+    r(x,y,1,h,"#47589b"),
+    r(x+w,y,1,h,"#423c79"),
     r(x-8,y+h+4,w+16,7,"#0b1630"),
-    r(x-8,y+h+4,w+16,1,"#6982ac"),
-    r(x-6,y+h+7,w+12,1,"#293e64"),
-    r(x+3,y+3,Math.max(2,Math.floor(w*.13)),1,A.glass+"34")
+    r(x-8,y+h+4,w+16,1,"#7c83ce"),
+    r(x-6,y+h+5,w+12,1,"#3f69ad"),
+    r(x-6,y+h+7,w+12,1,"#293e64")
   );
+  out.push(div().id("office-panorama-frame").absolute().left(0).top(0).w(x+w+8).h(y+h+12).children(frame));
 }
 
 // opts: { music, now (Date), spaces: [{ id, name, status, active }], needYou, load, shipped, droop }.
@@ -573,9 +643,9 @@ export function scene(W, H, opts = {}) {
   const blockedColor = theme().blocked;
   const Lo = sceneLayout(W, H);
   // Fill the exact viewport width and height; only artwork positions use the pixel grid.
-  const { yH, base, wins, buildings, cx, cy, rr } = Lo;
+  const { yH, base, wins, buildings } = Lo;
   const now = opts.now ?? new Date();
-  const ph = phaseOf(now), P = PHASES[ph.name];
+  const ph = phaseOf(now);
   const L = [];
 
   const A = OFFICE_ART[ph.name];
@@ -588,11 +658,11 @@ export function scene(W, H, opts = {}) {
     if (wn.w <= 0 || wn.h <= 0) continue;
     const outdoor = [];
     pixelOfficeSky(outdoor,wn,A,ph,wins.indexOf(wn));
-    if (P.stars) {
-      for (let star = 0; star < 9; star++) {
-        const x = 3 + Math.floor(rnd(star * 7 + wn.seed) * Math.max(1, wn.w - 6));
-        const y = 3 + Math.floor(rnd(star * 5 + wn.seed) * wn.h * 0.38);
-        outdoor.push(r(x, y, 1, 1, "#dce6ff")
+    if (ph.name === "night" || ph.name === "dusk") {
+      const stars = ph.name === "night" ? OFFICE_STARS : OFFICE_STARS.slice(0, 10);
+      for (const [star, [left, top]] of stars.entries()) {
+        const x = Math.round(wn.w * left), y = Math.round(wn.h * top);
+        outdoor.push(r(x, y, 1, 1, star % 3 ? "#4c9ad8" : "#f4e2ad")
           .loop("opacity", { from: 0.18, to: 0.85, period: 2700 + star * 530, easing: "ease-in-out" }));
       }
     }
@@ -607,33 +677,6 @@ export function scene(W, H, opts = {}) {
       .overflow_hidden().children(outdoor));
   }
   for (const wn of wins) pixelOfficeFinish(L,wn,A);
-
-  // The clock between the windows shows the time: an hour and a minute hand drawn in 2px steps.
-  const hand = (len, ang, c, t) => {
-    const o = [];
-    for (let st = 1; st <= len; st += 2) o.push(r(Math.round(cx + Math.sin(ang) * st - t / 2), Math.round(cy - Math.cos(ang) * st - t / 2), t, t, c));
-    return o;
-  };
-  const mins = now.getMinutes(), hrs = (now.getHours() % 12) + mins / 60;
-  L.push(...ellipse(cx, cy, rr, rr, "#8e94b2"), ...ellipse(cx, cy, rr - 4, rr - 4, "#d8dcee"),
-    ...hand(rr - 5, (mins / 60) * 2 * Math.PI, "#2a2d44", 2), ...hand(Math.max(3, rr - 8), (hrs / 12) * 2 * Math.PI, "#2a2d44", 3), r(cx - 2, cy - 2, 4, 4, "#c0424e"));
-
-  // The sign under the clock: how many agents need you (red, blinking). Nothing when nobody does; the board has the rest.
-  if (Lo.sign && (opts.needYou ?? 0) > 0) {
-    const { x, y, w, h } = Lo.sign, n = opts.needYou;
-    {
-      L.push(r(x - 2, y - 2, w + 4, h + 4, blockedColor).loop("opacity", { from: 0.35, to: 1, period: 900, easing: "ease-in-out" }), r(x, y, w, h, "#3b1d2b"),
-        div().absolute().left(x).top(y).w(w).h(h - 6).flex().items_center().justify_center().font_family("JetBrains Mono").font_bold().text_size(textSize(n > 9 ? 13 : 16)).text_color(blockedColor).child(n > 99 ? "99+" : String(n)),
-        div().absolute().left(x).top(y + h - 11).w(w).h(9).flex().items_center().justify_center().font_family("JetBrains Mono").font_bold().text_size(textSize(6.5)).text_color("#ecc48d").child("NEED YOU"));
-    }
-  }
-
-  // No room for the sign (a narrow office): the count rides on the clock as a small red badge instead.
-  if (!Lo.sign && (opts.needYou ?? 0) > 0) {
-    const n = opts.needYou, bx = cx + rr - 6, by = cy + rr - 8;
-    L.push(r(bx, by, 12, 10, blockedColor).loop("opacity", { from: 0.4, to: 1, period: 900, easing: "ease-in-out" }),
-      div().absolute().left(bx).top(by).w(12).h(10).flex().items_center().justify_center().font_family("JetBrains Mono").font_bold().text_size(textSize(7.5)).text_color("#2a0f16").child(n > 9 ? "9+" : String(n)));
-  }
 
   // The water cooler stands on the baseboard, left of the server rack; a bubble rises in its jug now and then.
   const cw = Lo.cw;
@@ -672,8 +715,13 @@ export function scene(W, H, opts = {}) {
       r(x + 3, y + 1, 3, 2, lite), r(x + w - 6, y + 3, 3, 2, lite), r(x + 4 + (i % 3), y + h - 4, 2, 2, lite));
     if (shipped >= 30 && !droop) L.push(r(x + 2 + ((i * 5) % (w - 4)), y + 1 + (i % 2) * 3, 3, 3, "#ecc48d").loop("opacity", { from: 0.55, to: 1, period: 1600 + i * 170, easing: "ease-in-out" }));
   }
-  // the pot
-  L.push(r(px + 2, base - 18, 24, 18, "#8a5a3c"), r(px, base - 18, 28, 4, "#a06c48"), r(px + 4, base - 14, 20, 1, "#6f472f"));
+  // Taller terracotta pot, with a stepped taper and warm reflected light.
+  // Growth thresholds, branches, foliage and drooping above remain unchanged.
+  L.push(r(px + 2, base - 24, 24, 4, "#b16a34"), r(px + 2, base - 24, 24, 1, "#eead53"),
+    r(px + 4, base - 20, 20, 18, "#a05c2c"), r(px + 5, base - 20, 2, 17, "#824b2b"),
+    r(px + 6, base - 2, 16, 2, "#663d29"), r(px + 20, base - 20, 4, 17, "#8a4d2b"),
+    r(px + 12, base - 16, 5, 10, "#c77d35"), r(px + 11, base - 14, 2, 6, "#c77d35"),
+    r(px + 14, base - 16, 2, 3, "#d58c3c"));
 
   // The tech corner, with the office's load on the rack.
   L.push(...ledWall(Lo.rackX, Lo.rackW, base, Boolean(opts.music), Math.max(0, opts.load ?? 0)));

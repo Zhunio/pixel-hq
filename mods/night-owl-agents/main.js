@@ -32,7 +32,7 @@ export default class NightOwlAgents extends View {
             cx.notify();
           }
          })
-         // The unchanged illustration uses the top 30% of its original canvas.
+         // Preserve the original wall coordinate system and workstation scale.
          .child(this.office.render(size.width, size.height / 0.3));
   }
 }

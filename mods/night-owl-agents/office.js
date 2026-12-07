@@ -58,8 +58,6 @@ export class Office {
         .cursor_pointer().tooltip(`${space.name} · ${space.status || "quiet"}`)
         .on_click(() => run("space.select", { id: space.id })));
     }
-    drawing.child(div().absolute().left(geometry.cx - geometry.rr).top(geometry.cy - geometry.rr)
-      .size(geometry.rr * 2).tooltip(`${today.shipped} shipped today · ${Math.round(today.workMs / 60000)} minutes at work`));
     if (geometry.board) drawing.child(wallBoard(geometry.board, options));
     return drawing;
   }
@@ -77,7 +75,7 @@ function wallBoard(B, o) {
     return minutes < 60 ? `${minutes}M` : `${Math.floor(minutes / 60)}H${String(minutes % 60).padStart(2, "0")}M`;
   };
   const fuel = d.fuel[0], gaugeWidth = fuel ? 24 : 0;
-  const textWidth = B.w - gaugeWidth - 8;
+  const textLeft = B.x + gaugeWidth + 18, textWidth = B.w - gaugeWidth - 38;
   const fit = Math.max(1, Math.floor((textWidth - 2) / textSize(4.55)));
   const needs = o.needYou > 0;
   const panels = needs
@@ -98,29 +96,34 @@ function wallBoard(B, o) {
     for (let offset = 1; offset <= text.length - fit; offset++) frames.push(text.slice(offset, offset + fit));
     frames.push(...Array(6).fill(text.slice(-fit)));
   }
-  const text = div().absolute().left(B.x + gaugeWidth + 5).top(B.y + 3).w(textWidth).h(B.h - 6)
+  const text = div().id("office-ticker-text").absolute().left(textLeft).top(B.y + 2).w(textWidth).h(B.h - 4)
     .overflow_hidden().flex().items_center().font_family("JetBrains Mono").font_bold()
     .text_size(textSize(7.5)).text_color(needs ? theme().blocked : "#ffeb95").frames(frames.slice(0, 600), 250);
-  const board = div().absolute().left(0).top(0).w(B.x + B.w + 4).h(B.y + B.h + 4)
+  const indicator = needs ? theme().blocked : "#4bea42";
+  const board = div().id("office-ticker").absolute().left(0).top(0).w(B.x + B.w + 4).h(B.y + B.h + 4)
     .tooltip(panels.join("\n"))
-    .child(div().absolute().left(B.x - 2).top(B.y - 2).w(B.w + 4).h(B.h + 4).bg("#0a0c1a"))
-    .child(div().absolute().left(B.x).top(B.y).w(B.w).h(B.h).bg("#14110c").border_1()
-      .border_color(needs ? "#5a2234" : "#3a2f1c"))
+    .child(div().absolute().left(B.x - 2).top(B.y - 2).w(B.w + 4).h(B.h + 4).bg("#020b1c").rounded(3))
+    .child(div().absolute().left(B.x - 1).top(B.y - 1).w(B.w + 2).h(B.h + 2).bg("#172952").rounded(3).border_1()
+      .border_color(needs ? theme().blocked : "#4c64ac"))
+    .child(div().absolute().left(B.x + 1).top(B.y + 1).w(B.w - 2).h(B.h - 2).bg("#041329").rounded(2))
+    .child(div().absolute().left(B.x + 3).top(B.y - 1).w(B.w - 6).h(1).bg("#8570c9"))
+    .child(div().absolute().left(B.x + 3).top(B.y + B.h).w(B.w - 6).h(1).bg("#365ca8"))
+    .child(div().absolute().left(B.x + 5).top(B.y + B.h / 2 - 4).size(9).rounded(3).bg(indicator + "1c"))
+    .child(div().absolute().left(B.x + 7).top(B.y + B.h / 2 - 2).size(5).rounded(2).bg(indicator))
     .when(needs, el => el.child(div().absolute().left(B.x - 2).top(B.y - 2).w(B.w + 4).h(B.h + 4)
       .border_1().border_color(theme().blocked).loop("opacity", { from: 0.2, to: 1, period: 900, easing: "ease-in-out" })))
     .child(text)
-    .children([4, 8, 12].map(y => div().absolute().left(B.x + 1).top(B.y + y).w(B.w - 2).h(1).bg("#00000033")))
-    .child(div().absolute().left(B.x + 1).top(B.y - 5).size(2).bg("#6b7194"))
-    .child(div().absolute().left(B.x + B.w - 3).top(B.y - 5).size(2).bg("#6b7194"));
+    .children([0, 1, 2].flatMap(stripe => Array.from({ length: 6 }, (_, step) =>
+      div().absolute().left(B.x + B.w - 20 + stripe * 4 + step).top(B.y + B.h / 2 + 3 - step).w(2).h(1).bg("#426fae"))));
   if (fuel) {
     const color = fuel.q <= 10 ? "#ef5350" : fuel.q <= 25 ? "#ffeb95" : "#addb67";
     for (let index = 0; index < 5; index++) {
       const lit = index < Math.ceil(fuel.q / 20);
-      const segment = div().absolute().left(B.x + 3 + index * 4).top(B.y + 4).w(3).h(B.h - 8).bg(lit ? color : "#2a2e48");
+      const segment = div().absolute().left(B.x + 17 + index * 4).top(B.y + 4).w(3).h(B.h - 8).bg(lit ? color : "#2a2e48");
       if (lit && fuel.q <= 10) segment.loop("opacity", { from: 0.3, to: 1, period: 700, easing: "ease-in-out" });
       board.child(segment);
     }
-    board.child(div().absolute().left(B.x + gaugeWidth + 1).top(B.y + 3).w(1).h(B.h - 6).bg(theme().raised));
+    board.child(div().absolute().left(B.x + gaugeWidth + 13).top(B.y + 3).w(1).h(B.h - 6).bg(theme().raised));
   }
   return board;
 }

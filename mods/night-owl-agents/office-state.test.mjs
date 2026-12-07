@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
+import { createHash } from "node:crypto";
 import { OfficeState } from "./office-state.js";
 
 const morning = new Date(2026, 11, 5, 10).getTime();
@@ -44,12 +45,14 @@ function element() {
     if (key === "child") return child => { data.kids.push(child); return node; };
     if (key === "children") return children => { data.kids.push(...children); return node; };
     if (key === "loop") return (property, options) => { data.motion.push({ property, ...options }); return node; };
+    if (key === "when") return (condition, apply) => { if (condition) apply(node); return node; };
+    if (key === "frames") return (frames, period) => { data.style.frames = frames; data.style.framePeriod = period; return node; };
     return value => { data.style[key] = value ?? true; return node; };
   } });
   return node;
 }
 
-async function officeScene() {
+async function officeScene({ agentList = [], terminalList = [] } = {}) {
   const context = vm.createContext({}), cache = new Map(), commands = [];
   const spaces = [{ id: "space-a", name: "First", status: "working" }, { id: "space-b", name: "Second", status: "blocked" }];
   async function load(url) {
@@ -60,7 +63,7 @@ async function officeScene() {
       if (name.startsWith(".")) return load(new URL(name, parent.identifier));
       const values = name === "gpui-kit" ? { div: element } : {
         theme: () => ({ blocked: "#ff5370" }), settings: () => ({ font_size: 12 }),
-        agents: () => [], terminals: () => [], spaces: () => spaces, shared: () => undefined,
+        agents: () => agentList, terminals: () => terminalList, spaces: () => spaces, shared: () => undefined,
         run: (command, args) => commands.push({ command, args }),
       };
       return new vm.SyntheticModule(Object.keys(values), function () {
@@ -96,16 +99,64 @@ function opaqueColorAt(node, x, y) {
 test("all four phases show their sky through the finished frames instead of black panes", async () => {
   const { scene, sceneLayout, phaseOf } = await officeScene();
   for (const [hour, phase, sky] of [
-    [6, "dawn", "#292751"], [12, "day", "#205d9e"],
-    [19, "dusk", "#252344"], [23, "night", "#09122c"],
+    [6, "dawn", "#4757b2"], [12, "day", "#0758b7"],
+    [19, "dusk", "#1d276d"], [23, "night", "#01152d"],
   ]) {
     const now = new Date(2026, 11, 6, hour);
     const tree = scene(365, 190 / 0.3, { now });
     assert.equal(phaseOf(now).name, phase);
-    assert.equal(opaqueColorAt(tree, 12, 10), "#101f41", "wall stays navy at every hour");
+    assert.equal(opaqueColorAt(tree, 12, 10), "#071e36", "wall stays navy at every hour");
     for (const window of sceneLayout(365, 190 / 0.3).wins) {
       assert.equal(opaqueColorAt(tree, window.x + 8, window.y + 5), sky, `${phase}: sky remains visible after frames`);
     }
+  }
+});
+
+test("the panorama is one uninterrupted opening with twelve stable workspace buildings and no clock", async () => {
+  const { scene, sceneLayout } = await officeScene();
+  for (const width of [220, 365, 600]) {
+    const layout = sceneLayout(width, 190 / 0.3);
+    assert.equal(layout.wins.length, 1);
+    assert.equal(layout.buildings.length, 12);
+    const tree = scene(width, 190 / 0.3, { now: new Date(2026, 11, 6, 3) });
+    const rendered = nodes(tree);
+    assert.equal(rendered.filter(node => String(node.style.id).startsWith("office-window-") &&
+      node.style.overflow_hidden).length, 1);
+    assert.ok(!rendered.some(node => node.style.bg === "#d8dcee"), "clock face is removed");
+    const frame = rendered.find(node => node.style.id === "office-panorama-frame");
+    assert.ok(frame, "frame is identifiable separately from clipped outdoor scenery");
+    const window = layout.wins[0];
+    for (const rect of nodes(frame).filter(node => node.style.bg)) {
+      const s = rect.style;
+      assert.ok(s.left + s.w <= window.x + 1 || s.left >= window.x + window.w - 1 ||
+        s.top + s.h <= window.y + 1 || s.top >= window.y + window.h - 1,
+      "no internal vertical or horizontal mullion crosses the glass");
+    }
+  }
+});
+
+test("protected server, monitor, cooler and their positioning code remain unchanged", async () => {
+  const source = await readFile(new URL("./scene.js", import.meta.url), "utf8");
+  // These source contracts intentionally pin the protected artwork verbatim,
+  // including native animation parameters. Other tests exercise live behavior.
+  const parts = {
+    server: source.slice(source.indexOf("  // Server rack:"), source.indexOf("  // A little desk")),
+    monitor: source.slice(source.indexOf("    // the monitor:"), source.indexOf("    // keyboard, mouse")) +
+      source.slice(source.indexOf("  // The monitor shows"), source.indexOf("  return o;\n}")),
+    cooler: source.slice(source.indexOf("  // The water cooler"), source.indexOf("  // The plant")),
+    geometry: source.split("\n").filter(line => [
+      "const o = [], top = 8, rw =", "const mx = x + rw + 6", "const mh = Math.max(24",
+      "const my = deskY - 11", "const rackW = Math.max(64", "const rackCab = rackW >= 64",
+    ].some(marker => line.includes(marker))).join("\n"),
+  };
+  const expected = {
+    server: "72e46c3ca3f1d64d65a9d660f8f9c66441fcfaf946a868120c8b31b9373656ed",
+    monitor: "a7096d53475612115a7747359ea6efbbceb7f9453114be7b8700a87b8c8aac9c",
+    cooler: "a54f0b7f8f460e97c7720492f5b7c67217d74a8f65b04d3b51dd430379d6f2f9",
+    geometry: "ae288402d9ec059661085a24620e85e1f2b4a29db5c737cb1bbad5141e067051",
+  };
+  for (const [name, code] of Object.entries(parts)) {
+    assert.equal(createHash("sha256").update(code).digest("hex"), expected[name], name);
   }
 });
 
@@ -149,20 +200,21 @@ test("building beacons retain theme colors and glass uses restrained native anim
   assert.ok(nodes(building).some(node => node.style.bg === "#82aaff"));
   assert.ok(nodes(rendered.find(node => node.style.id === "office-building-1")).some(node => node.style.bg === "#addb67"));
   assert.equal(rendered.filter(node => String(node.style.id).startsWith("office-glass-") &&
-    node.motion.some(motion => motion.property === "opacity" && motion.period >= 11000)).length, 2);
+    node.motion.some(motion => motion.property === "opacity" && motion.period >= 11000)).length, 1);
   const source = await readFile(new URL("./scene.js", import.meta.url), "utf8");
   assert.doesNotMatch(source, /setInterval|setTimeout|requestAnimationFrame|<canvas/i);
 });
 
-test("clouds have a broad shaded wall sculpture and distinct window banks, not repeated pointed icons", async () => {
+test("sculpted clouds keep the wall blue while outdoor clouds receive time-of-day lighting", async () => {
   const { scene } = await officeScene();
   const rendered = nodes(scene(365, 190 / 0.3, { now: new Date(2026, 11, 6, 12) }));
   const wall = rendered.find(node => node.style.id === "office-wall-cloud");
   const bank = rendered.find(node => node.style.id === "office-cloud-motion-0-0");
   const wisp = rendered.find(node => node.style.id === "office-cloud-motion-0-1");
   assert.ok(wall.style.w / wall.style.h > 2.5, "wall cloud retains the reference's wide, low silhouette");
-  assert.ok(bank.style.w / bank.style.h < 1.6, "left window bank has tall rounded lobes");
-  assert.ok(wisp.style.w / wisp.style.h > 1.7, "right window bank is a separate trailing shape");
+  assert.ok(bank.style.w / bank.style.h > 2.5, "left cloud has the reference's broad sculpted silhouette");
+  assert.ok(wisp.style.w / wisp.style.h > 2.5 && wisp.style.w < bank.style.w,
+    "right cloud is smaller and clipped by the continuous opening");
   assert.equal(opaqueColorAt(wall, wall.style.left + Math.floor(wall.style.w * 0.85),
     wall.style.top + Math.floor(wall.style.h * 0.70)), "#203c80", "lower right body is shaded blue, not transparent or wall-colored");
   assert.equal(wall.motion.length, 0, "wall ornament does not drift");
@@ -172,12 +224,67 @@ test("clouds have a broad shaded wall sculpture and distinct window banks, not r
       for (const field of ["left", "top", "w", "h"]) assert.ok(Number.isInteger(rect.style[field]), "cloud edges stay on whole pixels");
     }
   }
-  const dawn = nodes(scene(365, 190 / 0.3, { now: new Date(2026, 11, 6, 6) }))
-    .find(node => node.style.id === "office-wall-cloud");
+  const dawnScene = nodes(scene(365, 190 / 0.3, { now: new Date(2026, 11, 6, 6) }));
+  const dawn = dawnScene.find(node => node.style.id === "office-cloud-motion-0-0");
   const area = color => nodes(dawn).filter(node => node.style.bg && (!color || node.style.bg === color))
     .reduce((total, node) => total + node.style.w * node.style.h, 0);
-  assert.ok(area("#eda6a2") > 0 && area("#eda6a2") / area() < 0.15,
+  assert.ok(area("#ffe09a") > 0 && area("#ffe09a") / area() < 0.15,
     "sunrise lights a narrow rim, not the entire cloud face");
+  const wallStyle = hour => nodes(nodes(scene(365, 190 / 0.3, { now: new Date(2026, 11, 6, hour) }))
+    .find(node => node.style.id === "office-wall-cloud")).map(node => node.style);
+  assert.deepEqual(wallStyle(6), wallStyle(23), "the wall cloud is blue, not a sunrise cloud");
+  assert.deepEqual(wallStyle(19), wallStyle(23), "the wall cloud is blue, not a sunset cloud");
+});
+
+test("the navy ticker retains real messages, scrolling, alerts and reported quota data", async () => {
+  const { Office } = await officeScene();
+  const office = new Office();
+  office.render(365, 190 / 0.3);
+  office.state.today.shipped = 37;
+  office.state.events.push({ who: "A LONG REAL WORKSPACE NAME THAT MUST SCROLL", kind: "shipped", at: Date.now() });
+  const rendered = nodes(office.render(365, 190 / 0.3));
+  const ticker = rendered.find(node => node.style.id === "office-ticker");
+  const text = nodes(ticker).find(node => node.style.id === "office-ticker-text");
+  assert.ok(ticker.style.tooltip.includes("37 SHIPPED TODAY"));
+  assert.ok(ticker.style.tooltip.includes("A LONG REAL WORKSPACE NAME THAT MUST SCROLL SHIPPED"));
+  assert.equal(text.style.framePeriod, 250);
+  assert.ok(new Set(text.style.frames).size > 2, "long actual messages scroll through native frames");
+  assert.ok(!nodes(ticker).some(node => node.style.bg === "#14110c"), "brown ticker housing is gone");
+  assert.ok(nodes(ticker).some(node => node.style.bg === "#4bea42"));
+
+  const blocked = await officeScene({
+    agentList: [{ address: "a", status: "blocked", space_name: "Production" }],
+    terminalList: [{ address: "a", state: "live", labels: { "agent.quota": "15" } }],
+  });
+  const alert = nodes(new blocked.Office().render(365, 190 / 0.3));
+  const alertText = alert.find(node => node.style.id === "office-ticker-text");
+  assert.ok(alertText.style.frames.some(frame => frame.includes("PRODUCTION")));
+  assert.deepEqual(alertText.style.text_color, "#ff5370");
+  assert.equal(nodes(alert.find(node => node.style.id === "office-ticker"))
+    .filter(node => node.style.bg === "#ffeb95" && node.style.w === 3).length, 1,
+    "reported 15% quota lights one of five original gauge segments");
+});
+
+test("the editable desk has a thicker top and two stacked drawers", async () => {
+  const { scene } = await officeScene();
+  const rendered = nodes(scene(365, 190 / 0.3));
+  assert.equal(rendered.find(node => node.style.id === "office-desk-top").style.h, 4);
+  const drawers = rendered.filter(node => String(node.style.id).startsWith("office-desk-drawer-"));
+  assert.equal(drawers.length, 2);
+  assert.equal(drawers[1].style.top - drawers[0].style.top, 6);
+});
+
+test("plant growth and waiting-driven drooping survive the terracotta pot refinement", async () => {
+  const { scene } = await officeScene();
+  const now = new Date(2026, 11, 6, 3);
+  const seedling = nodes(scene(365, 190 / 0.3, { now, shipped: 0 }));
+  const grown = nodes(scene(365, 190 / 0.3, { now, shipped: 30 }));
+  const drooping = nodes(scene(365, 190 / 0.3, { now, shipped: 30, droop: true }));
+  assert.ok(grown.length > seedling.length);
+  assert.ok(grown.some(node => node.style.bg === "#3a8247"));
+  assert.ok(drooping.some(node => node.style.bg === "#7d8a40"));
+  assert.ok(!drooping.some(node => node.style.bg === "#3a8247"));
+  assert.ok(grown.some(node => node.style.bg === "#eead53"), "terracotta pot keeps its warm rim");
 });
 
 test("clicking the rendered office buildings still selects their real spaces after resizing", async () => {
@@ -202,6 +309,7 @@ test("clicking the rendered office buildings still selects their real spaces aft
 
 test("Night Owl owns the needs-you color without recoloring the terminal ANSI palette", async () => {
   const palette = JSON.parse(await readFile(new URL("../../themes/night-owl.json", import.meta.url), "utf8"));
+  assert.equal(palette.background, "#011627");
   assert.equal(palette.colors.blocked, "#ff5370");
   assert.equal(palette.ansi[1], "#ef5350");
   assert.equal(palette.ansi[11], "#ffeb95");

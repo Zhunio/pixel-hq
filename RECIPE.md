@@ -73,8 +73,14 @@ Both shell and agent pane headers retain their folder and Git badges.
   receive sidebar rows. Closing a tab removes its row without deleting history.
 - Tabs retain stock selection, rename, reorder, close, panels and new-tab
   behavior, with pixel status symbols. Shells have no invented agent status.
-- Clock/ticker data comes from agents and core labels. Buildings select
+- Ticker data comes from agents and core labels. Buildings select
   spaces. No music or Pixel HQ dashboard/updater launches.
+- The office has one uninterrupted panoramic window and no clock or mullions.
+  Its handcrafted skyline keeps twelve stable workspace targets across all four
+  local-time views. The separate wall cloud stays blue. The navy ticker keeps
+  real messages and native scrolling; the desk has a warm top and two drawers.
+  Monitor/code, server rack/LEDs and cooler geometry, colors and animations are
+  unchanged. The terracotta plant retains its completion growth and waiting droop.
 - Pane headers show typing, needs you, shipped, or on break for agents;
   shells show an Apple icon in their role badge and no invented status. Hover reveals split,
   zoom and close controls targeting that pane. Click the name or role to
