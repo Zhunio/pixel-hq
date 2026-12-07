@@ -648,6 +648,11 @@ function pixelOfficeBuilding(out, building, A, phase, space, blockedColor, index
       }
     }
   }
+  // Three tiny aviation lights; native opacity only, no redraw timer.
+  if (index === 3 || index === 8 || index === 9) {
+    pixels.push(r(mid, 0, 1, 1, "#ff757f").id(`office-rooftop-beacon-${index}`)
+      .loop("opacity", { from: 0.12, to: 0.9, period: 3200 + index * 370, easing: "ease-in-out" }));
+  }
   if (space?.active) pixels.push(r(0, top, w, 1, "#82aaff"));
   if (status === "blocked") {
     pixels.push(r(mid, -2, 2, 2, blockedColor)

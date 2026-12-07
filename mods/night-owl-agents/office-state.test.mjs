@@ -87,6 +87,24 @@ function nodes(node) {
   return typeof node === "object" && node !== null ? [node, ...node.kids.flatMap(nodes)] : [];
 }
 
+test("three rooftop beacons blink slowly in every phase without depending on workspace activity", async () => {
+  const { scene } = await officeScene();
+  for (const hour of [6, 12, 18, 23]) {
+    const rendered = nodes(scene(365, 660, { now: new Date(2026, 11, 6, hour) }));
+    const beacons = rendered.filter(node => String(node.style.id).startsWith("office-rooftop-beacon-"));
+    assert.deepEqual(beacons.map(node => node.style.id),
+      ["office-rooftop-beacon-3", "office-rooftop-beacon-8", "office-rooftop-beacon-9"]);
+    for (const beacon of beacons) {
+      assert.equal(beacon.style.w, 1);
+      assert.equal(beacon.style.h, 1);
+      assert.equal(beacon.style.bg, "#ff757f");
+      assert.equal(beacon.motion.length, 1);
+      assert.equal(beacon.motion[0].property, "opacity");
+      assert.ok(beacon.motion[0].period >= 3200);
+    }
+  }
+});
+
 test("approved sky, panorama frame, celestial motion and plant stay unchanged", async () => {
   const source = await readFile(new URL("./scene.js", import.meta.url), "utf8");
   const surroundings = [
