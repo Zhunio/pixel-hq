@@ -120,7 +120,7 @@ test("simplified sky retains its checkpoint alongside the panorama, celestial mo
     source.slice(source.indexOf("  // The plant"), source.indexOf("  // The tech corner")),
   ].join("\n");
   assert.equal(createHash("sha256").update(surroundings).digest("hex"),
-    "d1030529065230c4213f783ab75b453d0e6cd8744fa77ac223a0fc0984c8739d");
+    "2146c39a1b9e05ab1fee8ddd87283b6d9b8537332f2c95bc2375c2a59c192bfa");
 });
 
 test("wall shading and a deep floor add dimension without changing workstation geometry", async () => {
@@ -396,7 +396,8 @@ test("sculpted clouds keep the wall blue while outdoor clouds receive time-of-da
     wall.style.top + Math.floor(wall.style.h * 0.70)), "#203c80", "lower right body is shaded blue, not transparent or wall-colored");
   assert.equal(wall.motion.length, 0, "wall ornament does not drift");
   for (const cloud of [bank, wisp]) {
-    assert.ok(cloud.motion.some(motion => motion.property === "left" && motion.period >= 39000));
+    assert.ok(cloud.motion.some(motion => motion.property === "left" && motion.from === 0 &&
+      motion.to === 14 && motion.period >= 22000 && motion.period <= 36000));
     for (const rect of nodes(cloud).slice(1)) {
       for (const field of ["left", "top", "w", "h"]) assert.ok(Number.isInteger(rect.style[field]), "cloud edges stay on whole pixels");
     }

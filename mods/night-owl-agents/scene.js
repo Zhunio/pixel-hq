@@ -430,7 +430,7 @@ function pixelOfficeSky(out, wn, A, phase, index) {
     out.push(r(0, y, w, Math.max(0, end - y), A.sky[band]));
   }
 
-  // Sculpted cloud banks remain visible while drifting only a few pixels.
+  // Slow, visible drift; only each cloud's native parent position animates.
   // Animate a normally positioned child: native motion values are not zoom-scaled.
   for (const [bank, fraction, left, top] of [
     [0, 0.40, w * 0.015, h * 0.12],
@@ -440,10 +440,10 @@ function pixelOfficeSky(out, wn, A, phase, index) {
     const pixels = [], scale = w * fraction / CLOUD_ART.wall.width;
     const width = Math.round(CLOUD_ART.wall.width * scale), height = Math.round(CLOUD_ART.wall.height * scale);
     cloudPixels(pixels, scale, phase.name === "day" ? A.windowCloud : A.cloud, A.cloudRim);
-    out.push(div().id(`office-cloud-${index}-${bank}`).absolute().left(Math.floor(left)).top(Math.floor(top)).w(width + 7).h(height)
+    out.push(div().id(`office-cloud-${index}-${bank}`).absolute().left(Math.floor(left)).top(Math.floor(top)).w(width + 15).h(height)
       .opacity(phase.name === "dawn" || phase.name === "dusk" ? 0.85 : 1)
       .child(div().id(`office-cloud-motion-${index}-${bank}`).absolute().left(0).top(0).w(width).h(height).children(pixels)
-        .loop("left", { from: 0, to: 6, period: 39000 + index * 11000 + bank * 17000, easing: "ease-in-out" })));
+         .loop("left", { from: 0, to: 14, period: 22000 + index * 11000 + bank * 7000, easing: "ease-in-out" })));
   }
 
   // Fine warm cirrus edges across the upper panes at dawn and dusk.

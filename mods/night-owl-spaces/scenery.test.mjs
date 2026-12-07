@@ -49,7 +49,7 @@ test("office foreground, geometry and live options stay at the simplified outdoo
     .replace(/^import \{ workspaceArchitecture \} from "\.\/architecture.js";\n/m, "")
     .replace(/function pixelOfficeWall[\s\S]*?(?=  \/\/ The sole outdoor-shaped)/, "");
   assert.equal(createHash("sha256").update(source.join("")).digest("hex"),
-    "af4f046386ffc4738beb2bb635b821fe0676c2fd5761809cca7e2526f682ebce");
+    "33977f50c90359df4f6eb27b0301b82abf7b1718f107763f3ccc9c23bb211b2c");
 });
 
 test("office, header, footer and workspace share one wall texture despite Herdr's per-mod import sandbox", async () => {
