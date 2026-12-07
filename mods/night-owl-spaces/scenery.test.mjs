@@ -133,8 +133,9 @@ test("the continuous architectural wall covers the full width without intercepti
     assert.equal(tree.style.w, width);
     assert.ok(rendered.length < 530, "full-width masonry uses merged mortar courses");
     const pipes = rendered.filter(node => String(node.style.id).startsWith("workspace-pipe-"));
-    assert.equal(pipes.length, 2);
-    assert.ok(pipes.every(node => node.style.w === 8));
+    assert.equal(pipes.length, 0, "decorative service pipes are removed");
+    assert.ok(tree.kids.every(node => ["#011627", "#22436b40", "#1d3b6240"].includes(node.style.bg)),
+      "only the wall and mortar remain, without purple shading blocks");
     for (const node of rendered) {
       assert.equal(node.motion.length, 0);
       assert.ok(!Object.keys(node.style).some(key => key.startsWith("on_")));
