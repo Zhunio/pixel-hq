@@ -8,7 +8,7 @@ import { spaces, machines, panes, agents, run, openOverlay, exec, hc, home, them
 import { AgentList } from "./agents.js";
 import { duckWidth, DUCK_CENTER } from "./avatars.js";
 import { textSize } from "./typography.js";
-import { sceneryLayout, workspaceArchitecture, deskNook, WorkspaceArchitecture, DeskNook } from "./scenery.js";
+import { sceneryLayout, workspaceArchitecture, WorkspaceArchitecture } from "./scenery.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -126,7 +126,6 @@ export default class Spaces extends View {
     const width = find(layout(), "sidebar")?.size?.px ?? 365;
     const scenery = sceneryLayout(width, 600, narrow());
     this.architecture = cx.new(WorkspaceArchitecture, { width, height: scenery.workspaceHeight });
-    this.nookArtwork = cx.new(DeskNook, { width, height: Math.max(1, scenery.nookHeight) });
     this.agentList = new AgentList(cx, !checking());
     if (!checking()) cx.spawn(async cx => {
       for (;;) {
@@ -793,7 +792,6 @@ export default class Spaces extends View {
           this.scenerySize = next;
           const nextScenery = sceneryLayout(next.width, next.height, collapsed);
           if (!collapsed) this.architecture?.set_props({ width: next.width, height: nextScenery.workspaceHeight });
-          if (nextScenery.nookHeight > 0) this.nookArtwork?.set_props({ width: next.width, height: nextScenery.nookHeight });
           cx.notify();
         }
       })
@@ -804,7 +802,6 @@ export default class Spaces extends View {
         .child(div().id("space-new").size(24).flex_none().flex().items_center().justify_center().cursor_pointer().hover(s => s.bg(t.hover)).on_click(() => run("space.new")).child(plus(t.muted))))
       .child(v_flex().id("night-owl-workspace-scroll").relative().flex_1().min_h(0).px(collapsed ? 0 : 8).pb(14).overflow_y_scrollbar().mode("always")
         .on_mouse_up("left", (_e, cx) => { this.pressed = null; this.dragLine = null; this.overLine = null; cx.notify(); })
-        .children(this.grouped(t, collapsed)))
-      .when(scenery.nookHeight > 0, el => el.child(this.nookArtwork ?? deskNook(size.width, scenery.nookHeight)));
+        .children(this.grouped(t, collapsed)));
   }
 }

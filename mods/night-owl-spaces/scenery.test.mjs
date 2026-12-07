@@ -65,14 +65,13 @@ test("office, header, footer and workspace share one wall texture despite Herdr'
     JSON.parse(JSON.stringify(brand.workspaceArchitecture(365, 188, opening))));
 });
 
-test("desk nook is proportional, bottom anchored and leaves most height for navigation", async () => {
+test("Spaces receives the full height without reserving an empty lower section", async () => {
   const { sceneryLayout } = await scenery();
   for (const width of [220, 300, 365, 480]) {
     for (const height of [240, 360, 700, 1100]) {
       const layout = sceneryLayout(width, height);
-      assert.ok(layout.nookHeight <= height * 0.30 + 1);
-      assert.equal(layout.workspaceHeight + layout.nookHeight, height);
-      assert.ok(layout.workspaceHeight >= 168, "navigation keeps a useful independent scroll viewport");
+      assert.equal(layout.nookHeight, 0);
+      assert.equal(layout.workspaceHeight, height);
     }
   }
   assert.equal(sceneryLayout(44, 700, true).nookHeight, 0);
@@ -92,77 +91,36 @@ test("retained artwork updates its own dimensions without adding redraw timers",
   }
 });
 
-test("desk nook replaces the subway with the reference's character, neon sign, fox print and desk objects", async () => {
+test("lower wall keeps its masonry and trim without the marked living artwork", async () => {
   const { deskNook } = await scenery();
-  const rendered = nodes(deskNook(365, 180));
+  const tree = deskNook(365, 180), rendered = nodes(tree);
   for (const id of ["nook-character", "nook-character-face", "nook-headphones", "nook-laptop",
     "nook-neon-sign", "nook-train-icon", "nook-fox-portrait", "nook-lamp", "nook-ivy",
-    "nook-shelves", "nook-plant", "nook-books", "nook-mug", "nook-desk"]) {
-    assert.ok(rendered.some(node => node.style.id === id), id);
+    "nook-shelves", "nook-plant", "nook-books", "nook-mug", "nook-desk",
+    "nook-desk-underframe", "nook-desk-leg-left", "nook-desk-leg-right"]) {
+    assert.ok(!rendered.some(node => node.style.id === id), `${id} is removed`);
   }
-  assert.ok(!rendered.some(node => String(node.style.id).includes("subway")));
-  assert.ok(!rendered.some(node => node.style.id === "nook-arcade-light"), "latest reference has no arcade cube");
-  const desk = rendered.find(node => node.style.id === "nook-desk").style;
-  const face = rendered.find(node => node.style.id === "nook-character-face").style;
-  const sign = rendered.find(node => node.style.id === "nook-neon-sign").style;
-  assert.ok(face.left < desk.left + desk.w / 2 && face.top < desk.top, "character sits on the left behind the desk");
-  assert.ok(sign.left > face.left && sign.top < face.top, "neon sign hangs above and right of the character");
-});
-
-test("the reference's compact table and character do not stretch in wider sidebars", async () => {
-  const { deskNook } = await scenery();
-  for (const [width, height] of [[220, 79], [300, 108], [365, 131], [480, 160]]) {
-    const rendered = nodes(deskNook(width, height));
-    const desk = rendered.find(node => node.style.id === "nook-desk").style;
-    const face = rendered.find(node => node.style.id === "nook-character-face").style;
-    assert.ok(desk.w <= 217, "table is compact, not stretched to fill the sidebar");
-    assert.ok(Math.abs(face.w / 22 - face.h / 26) <= 0.06, "revised taller face proportions survive resizing");
-    assert.ok(desk.h <= 8, "tabletop stays bounded");
-  }
-});
-
-test("the wooden apron sits over a black underframe and legs against a raised masonry base", async () => {
-  const { deskNook } = await scenery();
-  const tree = deskNook(365, 132), rendered = nodes(tree);
+  const { workspaceArchitecture } = await scenery();
+  assert.deepEqual(JSON.parse(JSON.stringify(tree.kids[0])),
+    JSON.parse(JSON.stringify(workspaceArchitecture(365, 180))), "brick wall is unchanged");
+  assert.equal(opaqueColorAt(tree, 20, 40), "#011627", "former ivy area reveals the wall");
+  assert.equal(opaqueColorAt(tree, 180, 90), "#011627", "former desk area reveals the wall");
+  assert.equal(opaqueColorAt(tree, 300, 90), "#011627", "former shelf area reveals the wall");
+  assert.equal(opaqueColorAt(tree, 0, 1), "#49416b", "upper trim stays");
   const byId = id => rendered.find(node => node.style.id === id).style;
-  const wood = byId("nook-desk"), frame = byId("nook-desk-underframe");
-  assert.ok(wood.h > 0);
-  assert.equal(frame.top, wood.top + wood.h, "black slab sits directly below the wood");
-  assert.deepEqual([frame.left, frame.w], [wood.left, wood.w], "both slabs span the same table");
-  assert.ok(Math.abs(frame.h - wood.h) <= 1,
-    "black and wooden slabs retain equal design thickness, allowing pixel rounding");
-  assert.equal(frame.bg, "#030b16");
-  const rimColor = opaqueColorAt(tree, wood.left, wood.top);
-  assert.ok(rimColor, "tabletop is visible inside the viewport");
-  for (const fraction of [0.25, 0.5, 0.75, 0.99]) {
-    assert.equal(opaqueColorAt(tree, wood.left + Math.floor(wood.w * fraction), wood.top), rimColor,
-      "tabletop is continuous without gaps");
-  }
-  assert.notEqual(opaqueColorAt(tree, 0, wood.top), rimColor, "table is inset from the wall edges");
-  const legs = rendered.filter(node => String(node.style.id).startsWith("nook-desk-leg-"));
-  assert.equal(legs.length, 4, "two front and two rear legs");
-  assert.ok(legs.every(node => node.style.w >= 6), "legs are substantial, not thin strokes");
-  for (const id of ["nook-desk-leg-left", "nook-desk-leg-right"]) {
-    const leg = byId(id);
-    assert.equal(leg.bg, "#040b15");
-    assert.equal(leg.top, frame.top + frame.h, "front legs support the frame");
-    assert.equal(leg.top + leg.h, tree.style.h, "feet remain grounded");
-    assert.equal(opaqueColorAt(tree, leg.left + 2, leg.top + 1), leg.bg, "legs paint in front of the base");
-    assert.notEqual(opaqueColorAt(tree, leg.left - 2, leg.top + 1), leg.bg, "base contrasts with the legs");
-  }
   assert.ok(byId("nook-masonry-plinth").top < byId("nook-floor").top, "masonry is raised above the floor");
+  assert.deepEqual([byId("nook-masonry-plinth").top, byId("nook-floor").top], [164, 172]);
 });
 
-test("a taller ceiling adds wall above the scene without stretching the person or furniture", async () => {
+test("a taller lower section preserves the wall and bottom-anchored floor", async () => {
   const { deskNook, sceneryLayout } = await scenery();
-  assert.equal(sceneryLayout(365, 700).nookHeight, 168);
+  assert.equal(sceneryLayout(365, 700).nookHeight, 0);
   const short = nodes(deskNook(365, 132)), tallTree = deskNook(365, 168), tall = nodes(tallTree);
-  for (const id of ["nook-character-face", "nook-laptop", "nook-desk", "nook-desk-underframe",
-    "nook-desk-leg-left", "nook-desk-leg-right", "nook-plant"]) {
+  for (const id of ["nook-masonry-plinth", "nook-floor"]) {
     const before = short.find(node => node.style.id === id).style;
     const after = tall.find(node => node.style.id === id).style;
     assert.deepEqual([after.left, after.w, after.h], [before.left, before.w, before.h], id);
-    assert.equal(after.top - before.top, 36, `${id}: extra height is wall above, not stretched pixels`);
+    assert.equal(after.top - before.top, 36, `${id}: extra height is wall above`);
   }
   assert.equal(opaqueColorAt(tallTree, 180, 20), "#011627", "new ceiling area shares the terminal background");
 });
@@ -192,7 +150,7 @@ test("the continuous architectural wall covers the full width without intercepti
   }
 });
 
-test("the native desk nook scales with fewer than 550 elements and just two small opacity loops", async t => {
+test("the lower wall scales without artwork animations or navigation handlers", async t => {
   const { deskNook } = await scenery();
   for (const [width, height] of [[220, 101], [300, 138], [365, 168], [480, 190]]) {
     const tree = deskNook(width, height), rendered = nodes(tree);
@@ -206,9 +164,8 @@ test("the native desk nook scales with fewer than 550 elements and just two smal
     }
     assert.equal(opaqueColorAt(tree, width, height - 1), undefined, "art stays clipped to the sidebar");
     const animated = rendered.filter(node => node.motion.length);
-    assert.deepEqual(animated.map(node => node.style.id), ["nook-laptop-glow", "nook-steam"]);
-    assert.ok(animated.every(node => node.motion.every(motion => motion.property === "opacity" && motion.period >= 5000)));
-    assert.ok(rendered.length < 550, "extra ceiling masonry stays bounded below the old station's 895 elements");
+    assert.equal(animated.length, 0, "removed artwork leaves no opacity loops");
+    assert.ok(rendered.length < 200, "only masonry and trim remain");
     for (const node of rendered) {
       assert.ok(!Object.keys(node.style).some(key => key.startsWith("on_")));
       for (const field of ["w", "h"]) {

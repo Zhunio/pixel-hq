@@ -238,7 +238,7 @@ test("space directory headings stay fixed when the terminal font changes", async
   }
 });
 
-test("sidebar scenery stays behind unchanged navigation and the desk nook stays outside its scroll area", async () => {
+test("sidebar wall stays behind navigation without a reserved lower nook", async () => {
   const { view, host, commands } = await spacesSidebar();
   host.layout = () => ({ id: "sidebar", size: { px: 365 } });
   host.spaces = () => [];
@@ -252,7 +252,7 @@ test("sidebar scenery stays behind unchanged navigation and the desk nook stays 
   const scroll = rendered.nodes.find(node => node.identifier === "night-owl-workspace-scroll");
   const nook = rendered.nodes.find(node => node.identifier === "pixel-hq-desk-nook");
   assert.ok(scroll.nodes.includes(existingRow), "original navigation element is reused intact");
-  assert.ok(nook && !scroll.nodes.includes(nook), "desk nook is a fixed sibling, not part of scrolling content");
+  assert.equal(nook, undefined, "no fixed lower nook takes height away from Spaces");
   existingRow.events.click();
   assert.deepEqual(commands.at(-1), ["space.select", { id: "space" }]);
   const add = rendered.nodes.flatMap(node => node.nodes ?? []).find(node => node.identifier === "space-new");
@@ -260,14 +260,13 @@ test("sidebar scenery stays behind unchanged navigation and the desk nook stays 
   assert.deepEqual(commands.at(-1), ["space.new"]);
   const artworkUpdates = [];
   view.architecture = { set_props: size => artworkUpdates.push(["wall", size]) };
-  view.nookArtwork = { set_props: size => artworkUpdates.push(["nook", size]) };
   const retained = view.render();
-  assert.ok(retained.nodes.includes(view.architecture) && retained.nodes.includes(view.nookArtwork),
-    "navigation mounts retained art instead of rebuilding its rectangles");
+  assert.ok(retained.nodes.includes(view.architecture),
+    "navigation mounts the retained wall instead of rebuilding its rectangles");
   retained.events.size({ width: 300, height: 700 }, { notify() {} });
-  assert.equal(artworkUpdates.length, 2);
+  assert.equal(artworkUpdates.length, 1);
   assert.ok(artworkUpdates.every(([, size]) => size.width === 300));
-  assert.equal(artworkUpdates[1][1].height, 138);
+  assert.equal(artworkUpdates[0][1].height, 700);
   host.layout = () => ({ id: "sidebar", size: { px: 44 } });
   const collapsed = identifiers([view.render()]);
   assert.ok(!collapsed.includes("pixel-hq-desk-nook") && !collapsed.includes("workspace-architecture"),
