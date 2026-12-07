@@ -129,28 +129,10 @@ function stationEngineer(draw, out) {
 }
 
 function stationTunnel(draw, out) {
-  // Clip each run against the stepped opening, never over the approved arch.
-  const span = (x, y, w, color) => {
-    const left = y < 39 ? 285 : y < 46 ? 268 : y < 55 ? 255 : y < 65 ? 246 : y < 74 ? 240 : 237;
-    const right = y < 39 ? 310 : y < 46 ? 327 : y < 55 ? 340 : y < 65 ? 349 : y < 74 ? 355 : 358;
-    const start = Math.max(left, Math.round(x)), end = Math.min(right, Math.round(x + w));
-    if (end > start) out.push(draw(start, y, end - start, 1, color));
-  };
-  for (const y of [43, 55, 68, 82, 97, 113, 130]) {
-    span(237, y, 121, "#14365b");
-    span(237, y + 1, 121, "#07182d");
-  }
-  // Two ceiling ribs converge on the same distant point as the carriage side.
-  for (let y = 43; y < 122; y += 4) {
-    for (const roofX of [291, 355]) {
-      const x = 239 + (roofX - 239) * (122 - y) / 79;
-      span(x, y, 4, "#24456888");
-    }
-  }
-  for (const [index, [x, y]] of [[240, 117], [246, 109], [254, 99],
-    [267, 86], [286, 72], [311, 56]].entries()) {
-    out.push(draw(x - 1, y - 1, 3, 3, "#7b32962b"),
-      draw(x, y, 1, 1, "#bf5ce0").id(`subway-tunnel-light-${index}`));
+  // Darkness supplies the depth; only a few steady lights locate the ceiling.
+  for (const [index, [x, y]] of [[240, 117], [254, 99], [278, 79], [311, 56]].entries()) {
+    out.push(draw(x - 1, y - 1, 3, 3, "#7b329618"),
+      draw(x, y, 1, 1, "#85479c").id(`subway-tunnel-light-${index}`));
   }
 }
 
@@ -264,9 +246,9 @@ export function subwayStation(width, height) {
       draw(x - 4, 171, 32, 1, "#d39a4060"));
   }
   out.push(draw(243, 137, 122, 43, "#020d1c"));
-  for (let y = 141; y < 180; y += 5) {
+  for (const y of [151, 163, 176]) {
     const x = 243 + Math.round((y - 137) * 1.85);
-    out.push(draw(x + 9, y, Math.max(1, 365 - x - 9), 2, "#1b2737"));
+    out.push(draw(x + 9, y, Math.max(1, 365 - x - 9), 2, "#101a28").id(`subway-track-sleeper-${y}`));
   }
   for (let y = 137; y < 180; y += 2) {
     const x = 243 + Math.round((y - 137) * 1.85);

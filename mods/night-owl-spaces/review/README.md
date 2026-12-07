@@ -40,6 +40,7 @@ its render work from live navigation refreshes after intermittent Herdr
 `interrupted` render errors were observed in the combined view. Final captures
 are clean; long-running render stability has not been benchmarked.
 
-The train/tunnel refinement adds authored perspective bays, converging ceiling
-ribs and rails, and six steady purple distance lights. The engineer remains
-byte-for-byte unchanged from the approved connected-sidebar checkpoint.
+The train/tunnel refinement adds authored perspective bays and converging rails.
+The ceiling stays dark with four dim, steady distance lights, and only three
+subdued horizontal sleepers are visible. The engineer remains byte-for-byte
+unchanged from the approved connected-sidebar checkpoint.
