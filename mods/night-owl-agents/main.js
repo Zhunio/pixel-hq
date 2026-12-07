@@ -1,6 +1,7 @@
 import { View, div } from "gpui-kit";
 import { checking, layout, settings, theme, window } from "herdr";
 import { Office } from "./office.js";
+import { OFFICE_FLOOR_DEPTH } from "./scene.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -22,7 +23,7 @@ export default class NightOwlAgents extends View {
     const t = theme();
     const narrow = (find(layout(), "sidebar")?.size?.px ?? 300) < 160;
     if (narrow) return div().size_full().bg(t.background);
-    const size = this.size ?? { width: 365, height: 190 };
+    const size = this.size ?? { width: 365, height: 190 + OFFICE_FLOOR_DEPTH };
     return div().id("night-owl-office").size_full().relative().overflow_hidden().bg(t.background)
         .on_size_change((value, cx) => {
           const zoom = Number(settings()?.zoom) || 1;
@@ -32,7 +33,8 @@ export default class NightOwlAgents extends View {
             cx.notify();
           }
          })
-         // Preserve the original wall coordinate system and workstation scale.
-         .child(this.office.render(size.width, size.height / 0.3));
+          // Reserve floor depth below the approved wall, never rescale the
+          // workstation to make room for it.
+          .child(this.office.render(size.width, Math.max(1, size.height - OFFICE_FLOOR_DEPTH) / 0.3));
   }
 }

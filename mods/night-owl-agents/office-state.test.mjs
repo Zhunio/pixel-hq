@@ -61,8 +61,10 @@ async function officeScene({ agentList = [], terminalList = [] } = {}) {
     cache.set(url.href, module);
     await module.link((name, parent) => {
       if (name.startsWith(".")) return load(new URL(name, parent.identifier));
-      const values = name === "gpui-kit" ? { div: element } : {
+      const values = name === "gpui-kit" ? { div: element, View: class {} } : {
         theme: () => ({ blocked: "#ff5370" }), settings: () => ({ font_size: 12 }),
+        layout: () => ({ id: "sidebar", size: { px: 365 } }), checking: () => true,
+        window: () => ({ visible: true }),
         agents: () => agentList, terminals: () => terminalList, spaces: () => spaces, shared: () => undefined,
         run: (command, args) => commands.push({ command, args }),
       };
@@ -76,7 +78,9 @@ async function officeScene({ agentList = [], terminalList = [] } = {}) {
   await module.evaluate();
   const office = await load(new URL("./office.js", import.meta.url));
   await office.evaluate();
-  return { ...module.namespace, Office: office.namespace.Office, commands };
+  const main = await load(new URL("./main.js", import.meta.url));
+  await main.evaluate();
+  return { ...module.namespace, Office: office.namespace.Office, OfficeView: main.namespace.default, commands };
 }
 
 function nodes(node) {
@@ -97,26 +101,62 @@ test("approved sky, panorama frame, celestial motion and plant stay unchanged", 
     "1a90c8a7c668961d27ce9cc7d0555619155d5338cd8f7686876773e0440a3e12");
 });
 
-test("wall shading and shallow floor add depth without changing workstation geometry", async () => {
-  const { scene, sceneLayout } = await officeScene();
+test("wall shading and a deep floor add dimension without changing workstation geometry", async () => {
+  const { scene, sceneLayout, OFFICE_FLOOR_DEPTH } = await officeScene();
   for (const width of [220, 351, 365, 480, 600]) {
     for (const height of [150, 190, 230]) {
       const geometry = sceneLayout(width, height / 0.3);
-      const rendered = nodes(scene(width, height / 0.3, { now: new Date(2026, 11, 6, 23) }));
+      const tree = scene(width, height / 0.3, { now: new Date(2026, 11, 6, 23) });
+      const rendered = nodes(tree);
+      assert.equal(opaqueColorAt(tree, 0, 40), "#071e36", "wall reaches the left edge without a dark gutter");
+      assert.equal(opaqueColorAt(tree, width - 1, 40), "#071e36", "wall reaches the right edge without a dark gutter");
       const shades = rendered.filter(node => String(node.style.id).startsWith("office-wall-shade-"));
       assert.equal(shades.length, 4);
       assert.deepEqual(shades.map(node => node.style.bg), ["#082039", "#09223d", "#0a2440", "#0b2643"]);
       const floor = rendered.find(node => node.style.id === "office-floor");
       assert.equal(floor.style.w, width, "floor fills the exact viewport width");
       assert.equal(floor.kids[0].style.top, geometry.base - 4, "floor extends behind the feet without moving them");
-      assert.equal(floor.kids[0].style.h, 12, "floor reads as a plane rather than a thin border");
-      assert.equal(floor.kids[0].style.bg, "#102c48", "blue floor remains distinct from the navy wall");
+      assert.equal(floor.kids[0].style.h, height + OFFICE_FLOOR_DEPTH - (geometry.base - 4),
+        "floor uses the added viewport space beneath the furniture");
+      assert.equal(floor.kids[0].style.bg, "#0b233b", "floor remains a restrained dark blue");
       const shadows = nodes(floor).filter(node => node.style.bg === "#020c1ecc");
       assert.equal(shadows.length, 3);
       assert.ok(shadows.every(node => node.style.top === geometry.base), "contact shadows stay under the feet");
-      assert.ok(nodes(floor).some(node => node.style.bg === "#8b74d43a"), "restrained purple reflection");
+      assert.ok(nodes(floor).some(node => node.style.bg === "#8b74d420"), "restrained purple reflection");
       assert.ok(nodes(floor).every(node => node.motion.length === 0), "floor architecture stays still");
     }
+  }
+});
+
+test("the taller office viewport adds floor space without moving the approved wall or click targets", async () => {
+  const { OfficeView, sceneLayout, OFFICE_FLOOR_DEPTH } = await officeScene();
+  const layout = JSON.parse(await readFile(new URL("../../layouts/night-owl-pixel.json", import.meta.url), "utf8"));
+  const blocks = node => [node, ...(node.children ?? []).flatMap(blocks)];
+  assert.equal(blocks(layout).find(node => node.id === "office").size.px, 190 + OFFICE_FLOOR_DEPTH);
+  for (const width of [300, 365, 480]) {
+    const view = new OfficeView();
+    view.init({}, {});
+    view.size = { width, height: 190 + OFFICE_FLOOR_DEPTH };
+    const tree = view.render({});
+    const rendered = nodes(tree);
+    const geometry = sceneLayout(width, 190 / 0.3);
+    const floor = rendered.find(node => node.style.id === "office-floor");
+    assert.equal(floor.style.h, 190 + OFFICE_FLOOR_DEPTH, "floor reaches the exact bottom of its expanded viewport");
+    assert.equal(floor.kids[0].style.top, geometry.base - 4);
+    assert.equal(floor.kids[0].style.h, 190 + OFFICE_FLOOR_DEPTH - (geometry.base - 4));
+    assert.equal(floor.kids[0].style.h, 22, "only two points are added to the previous floor strip");
+    const front = rendered.find(node => node.style.id === "office-floor-front");
+    assert.equal(front.style.h, 4, "front face has four points of visible thickness");
+    assert.equal(front.style.bg, "#081b32", "existing front-band color is preserved without new bevels");
+    assert.equal(front.style.top, 194, "surface ends in the same place as before");
+    assert.equal(front.style.top + front.style.h, floor.style.h, "front face reaches the viewport bottom");
+    for (const [index, building] of geometry.buildings.entries()) {
+      const tower = rendered.find(node => node.style.id === `office-building-${index}`);
+      assert.equal(tower.style.top + geometry.wins[0].y, building.y, "skyline retains its original placement");
+    }
+    const clickTargets = rendered.filter(node => node.style.on_click);
+    assert.deepEqual(clickTargets.map(node => [node.style.left, node.style.top]),
+      Array.from(geometry.buildings.slice(0, 2), building => [building.x, building.y - 4]));
   }
 });
 

@@ -4,6 +4,8 @@ import { div } from "gpui-kit";
 import { theme } from "herdr";
 
 const U = 4;
+// Extra viewport space below the original wall/workstation coordinate system.
+export const OFFICE_FLOOR_DEPTH = 8;
 const snap = (v) => Math.round(v / U) * U;
 const r = (x, y, w, h, c) => div().absolute().left(x).top(y).w(w).h(h).bg(c);
 const rnd = (i) => { const v = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); };
@@ -436,7 +438,7 @@ function cloudPixels(out, x, y, scale, colors, shape = "wall", rim) {
 
 function pixelOfficeWall(out, W, yH, A, wins) {
   // Interior architecture never changes palette with the time of day.
-  out.push(r(0, 0, W, yH, "#011627"), r(7, 5, W - 14, yH - 12, "#071e36"));
+  out.push(r(0, 0, W, yH, "#071e36"));
   // Broad nested bands read as soft reflected light, without a per-pixel gradient.
   for (const [inset, color] of [[12, "#082039"], [24, "#09223d"], [40, "#0a2440"], [60, "#0b2643"]]) {
     const width = W - inset * 2;
@@ -448,7 +450,6 @@ function pixelOfficeWall(out, W, yH, A, wins) {
   out.push(
     r(0, 0, W, 3, "#18294e"), r(8, 3, W - 16, 1, "#243761"),
     r(7, 5, W - 14, 1, "#162d4d"), r(7, 6, W - 14, 2, "#04172d"),
-    r(8, 8, 1, yH - 20, "#102943"), r(W - 9, 8, 1, yH - 20, "#041426"),
     r(0, yH - 7, W, 7, "#0b1630"), r(0, yH - 7, W, 1, "#344571"),
     r(0, yH - 5, W, 1, "#1d2d56"));
 
@@ -464,7 +465,6 @@ function pixelOfficeWall(out, W, yH, A, wins) {
       }
     }
   }
-  out.push(r(0, 0, 7, yH, "#08132d"), r(Math.max(0, W - 7), 0, 7, yH, "#08132d"));
 
   // The sole outdoor-shaped wall ornament in the approved reference.
   const last = wins[wins.length - 1];
@@ -479,26 +479,32 @@ function pixelOfficeWall(out, W, yH, A, wins) {
   }
 }
 
-function pixelOfficeFloor(out, W, yH, layout) {
+function pixelOfficeFloor(out, W, wallHeight, layout) {
   // Extend the back of the floor behind the feet, not the furniture upward.
   // A visible blue plane separates the navy wall from its grounded contents.
   const y = layout.base - 4;
+  const bottom = Math.round(wallHeight) + OFFICE_FLOOR_DEPTH;
+  const depth = bottom - y;
+  const front = bottom - 4;
   const pixels = [
-    r(0, y, W, yH - y, "#102c48"),
+    r(0, y, W, depth, "#0b233b"),
     r(0, y, W, 1, "#06162c"),
-    r(0, y + 1, W, 1, "#335780"),
-    r(0, y + 2, W, 2, "#173959"),
-    r(0, y + 4, W, 2, "#1b4264"),
-    r(0, y + 6, W, 2, "#153652"),
-    r(0, y + 8, W, 1, "#23476b"),
-    r(0, yH - 2, W, 2, "#081b32"),
-    r(Math.round(W * 0.12), y + 4, Math.round(W * 0.44), 2, "#438aca40"),
-    r(Math.round(W * 0.38), y + 6, Math.round(W * 0.33), 1, "#8b74d43a"),
+    r(0, y + 1, W, 1, "#28465f"),
+    r(0, y + 2, W, 2, "#102b45"),
+    r(0, y + 4, W, 2, "#153551"),
+    r(0, y + 6, W, Math.max(1, front - y - 8), "#102c45"),
+    r(0, front - 3, W, 1, "#1a3856"),
+    r(Math.round(W * 0.16), y + 6, Math.round(W * 0.50), 3, "#2686bc1c"),
+    r(Math.round(W * 0.23), y + 7, Math.round(W * 0.36), 2, "#319ed524"),
+    r(Math.round(W * 0.30), y + 8, Math.round(W * 0.22), 1, "#43b3e330"),
+    r(Math.round(W * 0.64), y + 8, Math.round(W * 0.23), 2, "#8b74d420"),
     r(6, layout.base, 32, 2, "#020c1ecc"),
     r(layout.cooler.x - 2, layout.base, 24, 2, "#020c1ecc"),
     r(layout.rackX - 2, layout.base, layout.rackW + 4, 2, "#020c1ecc"),
+    // Keep the original edge color; only double its former two-point height.
+    r(0, front, W, 4, "#081b32").id("office-floor-front"),
   ];
-  out.push(div().id("office-floor").absolute().left(0).top(0).w(W).h(yH).children(pixels));
+  out.push(div().id("office-floor").absolute().left(0).top(0).w(W).h(bottom).children(pixels));
 }
 
 function pixelOfficeSky(out, wn, A, phase, index) {
@@ -725,7 +731,7 @@ export function scene(W, H, opts = {}) {
 
   const A = OFFICE_ART[ph.name];
   pixelOfficeWall(L,W,yH,A,wins);
-  pixelOfficeFloor(L,W,yH,Lo);
+  pixelOfficeFloor(L,W,H * 0.3,Lo);
 
   // Each opening owns its complete outdoor layer, clipped natively before
   // the frame pass. No cloud, skyline, reflection or celestial body can leak.
