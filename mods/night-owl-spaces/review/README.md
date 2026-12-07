@@ -28,7 +28,7 @@ captures, not images used by the renderer.
 
 ## Validation
 
-95 JavaScript tests and two reporter tests pass. Actual Herdr views were inspected
+97 JavaScript tests and two reporter tests pass. Actual Herdr views were inspected
 at 300px, 365px and 480px sidebar widths, with a collapsed rail and a constrained
 scroll viewport. The sidebar is restored to 365px with its original footer size.
 Interaction callbacks and layout ownership are covered by tests; no pointer
@@ -40,7 +40,15 @@ its render work from live navigation refreshes after intermittent Herdr
 `interrupted` render errors were observed in the combined view. Final captures
 are clean; long-running render stability has not been benchmarked.
 
-The train/tunnel refinement adds authored perspective bays and converging rails.
+The train/tunnel refinement uses one continuous metal body with a straight
+perspective roofline, ten inset windows, two door outlines and converging rails.
 The ceiling stays dark with four dim, steady distance lights, and only three
 subdued horizontal sleepers are visible. The engineer remains byte-for-byte
 unchanged from the approved connected-sidebar checkpoint.
+
+Arches now use smaller elliptical stone bands with shaded inner rims and
+keystones. Pillars retain their footprint but have beveled faces, capitals and
+plinths. Hidden brickwork is omitted to offset the added detail: the station
+uses 888 native elements, 18 more than the continuous-train checkpoint, with
+the same four animated accents. The separate rail/light-layout clarification
+remains on hold; this pass does not change it.

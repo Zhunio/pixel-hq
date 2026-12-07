@@ -31,6 +31,17 @@ function nodes(node) {
   return [node, ...node.kids.flatMap(nodes)];
 }
 
+function opaqueColorAt(node, x, y) {
+  const style = node.style;
+  x -= style.left ?? 0;
+  y -= style.top ?? 0;
+  if (style.overflow_hidden && (x < 0 || y < 0 || x >= style.w || y >= style.h)) return undefined;
+  let color = /^#[\da-f]{6}$/i.test(style.bg) && x >= 0 && y >= 0 && x < style.w && y < style.h
+    ? style.bg : undefined;
+  for (const child of node.kids) color = opaqueColorAt(child, x, y) ?? color;
+  return color;
+}
+
 test("office foreground, geometry and live options stay unchanged apart from the requested wall integration", async () => {
   const source = await Promise.all(["scene.js", "main.js", "office.js"].map(name =>
     readFile(new URL(`../night-owl-agents/${name}`, import.meta.url), "utf8")));
@@ -87,7 +98,7 @@ test("retained artwork updates its own dimensions without adding redraw timers",
   }
 });
 
-test("train bays and tunnel lights recede together without changing the approved engineer", async () => {
+test("train windows and tunnel lights recede together without changing the approved engineer", async () => {
   const { subwayStation } = await scenery();
   for (const [width, height] of [[300, 147], [365, 179], [480, 190]]) {
     const rendered = nodes(subwayStation(width, height));
@@ -116,6 +127,37 @@ test("train bays and tunnel lights recede together without changing the approved
   const engineer = source.match(/function stationEngineer[\s\S]*?(?=\nfunction station(?:Tunnel|Train))/)[0];
   assert.equal(createHash("sha256").update(engineer).digest("hex"),
     "566f6adabe483a5c3e756e8233531cc71eb71a9b953e345573af3dce03835173");
+});
+
+test("the long train side is continuous metal, not separate upright wagon blocks", async () => {
+  const { subwayStation } = await scenery();
+  const tree = subwayStation(365, 180);
+  for (const x of [248, 252, 257, 270, 278]) {
+    assert.notEqual(opaqueColorAt(tree, x, 124), "#020d20",
+      `no exposed tunnel slit interrupts the train body at x=${x}`);
+  }
+  const doors = nodes(tree).filter(node => String(node.style.id).startsWith("subway-train-side-door-"));
+  assert.equal(doors.length, 2, "doors sit inside the continuous side, instead of framing every pane as a wagon");
+});
+
+test("vault curves use smaller static steps and pillars retain their original footprint", async () => {
+  const { subwayStation } = await scenery();
+  const rendered = nodes(subwayStation(365, 180));
+  for (const index of [0, 1]) {
+    const curve = rendered.filter(node => new RegExp(`^subway-arch-${index}-\\d+$`).test(node.style.id));
+    assert.ok(curve.length >= 10, "curved stonework replaces six coarse stair steps");
+    assert.ok(curve.every(node => node.style.h === 4 && node.motion.length === 0));
+    for (let row = 1; row < curve.length; row++) {
+      assert.equal(curve[row].style.top - curve[row - 1].style.top, 4);
+      assert.ok(curve[row].style.left <= curve[row - 1].style.left);
+    }
+    assert.ok(rendered.some(node => node.style.id === `subway-arch-keystone-${index}`));
+    const pillar = rendered.find(node => node.style.id === `subway-pillar-${index}`);
+    assert.deepEqual([pillar.style.left, pillar.style.top, pillar.style.w, pillar.style.h],
+      [index ? 213 : 23, 73, 19, 86]);
+    assert.equal(pillar.motion.length, 0);
+  }
+  assert.equal(rendered.filter(node => node.motion.length).length, 4, "architecture adds no motion loops");
 });
 
 test("the continuous architectural wall covers the full width without intercepting navigation", async () => {
