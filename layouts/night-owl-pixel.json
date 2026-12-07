@@ -315,7 +315,7 @@
                         "content": {
                           "mod": "night-owl-pane"
                         },
-                        "height": 40,
+                        "height": 30,
                         "position": "top",
                         "reveal": "always"
                       },

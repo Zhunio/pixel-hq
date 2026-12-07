@@ -42,7 +42,7 @@ The directory tooltip keeps the full path. Avatars, names, roles,
 status, hover controls and tab labels retain their existing appearance and behavior.
 Terminal text uses VictorMono Nerd Font at the user's Settings font size, weight 500, with `[10, 2]`
 padding (horizontal, vertical); there are no outer sheet margins. The font must be installed separately.
-Every pane has a 40px header: animated agent pet (shells use a terminal
+Every pane has a 30px header: animated agent pet (shells use a terminal
 badge), program name, editable role, folder, and live status. Terminal IDs
 are not displayed. Role badges use white text on a solid slate
 (`#546E7A`) fill, matching the shell prompt's Apple badge for every program.
