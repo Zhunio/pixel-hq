@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --experimental-vm-modules --test mods/night-owl-spaces/*.test.mjs mods/night-owl-agents/office-state.test.mjs mods/night-owl-brand/*.test.mjs mods/night-owl-pane/*.test.mjs mods/night-owl-pixel-tabs/*.test.mjs mods/night-owl-toast/*.test.mjs",
+    "test": "node --experimental-vm-modules --test mods/night-owl-spaces/*.test.mjs mods/night-owl-agents/office-state.test.mjs mods/night-owl-brand/*.test.mjs mods/night-owl-pane/*.test.mjs mods/night-owl-pixel-tabs/*.test.mjs mods/night-owl-toast/*.test.mjs mods/night-owl-session-picker/*.test.mjs",
     "test:claude": "python3 integrations/claude/test_claude_activity.py"
   }
 }

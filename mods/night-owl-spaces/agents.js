@@ -87,6 +87,10 @@ function labelsFor(list) {
   return labels;
 }
 
+function sessionTitle(agent, { label, detail }) {
+  return detail ?? (/^\d+$/.test(label) ? agent.program?.name || label : label);
+}
+
 function age(ms) {
   const minutes = Math.floor(ms / 60000);
   if (minutes < 1) return "<1m";
@@ -241,7 +245,7 @@ export class AgentList {
     const elapsed = Math.max(0, now - (a.since ?? this.changed[a.address].at));
     const species = speciesOf(a.program?.key ?? a.app, a.space);
     const pic = duckMood(mood(a.status, elapsed), 22, { species });
-    const title = detail ?? (/^\d+$/.test(label) ? a.program?.name || label : label);
+    const title = sessionTitle(a, { label, detail });
     const terminal = terminals().find(terminal => terminal.address === a.address);
     const threads = Math.max(0, Math.min(50, Number.parseInt(terminal?.labels?.["agent.threads"], 10) || 0));
     const helperStatus = members.reduce((top, kid) => urgency(kid.status) > urgency(top) ? kid.status : top, null);
@@ -302,6 +306,26 @@ export class AgentList {
 
   sessionTargets(space) {
     return this.navigation?.get(space) ?? new Map();
+  }
+
+  // The picker lives in this mod too, so it can reuse the actual sidebar rows
+  // without discovering conversations again or copying avatar/status artwork.
+  renderSessionTarget(t, target) {
+    const agent = agents().find(agent => agent.address === target.terminal && agent.pane === target.pane);
+    if (!agent || !target.display) return [];
+    const { members, folded, forced, conversation, changedAt } = target.display;
+    const all = terminals();
+    const kids = members.flatMap(member => {
+      const terminal = all.find(terminal => terminal.address === member.address && terminal.state === "live");
+      return terminal ? [{ terminal, status: member.status, lines: member.lines }] : [];
+    });
+    this.changed[agent.address] = { status: agent.status, at: changedAt };
+    const now = Date.now();
+    const row = conversation
+      ? this.conversationRow(t, { space: target.space }, agent, conversation, now, kids, folded, forced)
+      : this.row(t, agent, { label: target.title, detail: target.title }, kids, now, false, folded, forced);
+    const listed = new Map(agents().map(agent => [agent.address, agent.status]));
+    return [row, ...(!folded ? kids.map(kid => this.subRow(t, agent.address, kid, focused()?.agent, listed, false)) : [])];
   }
 
   async openSessionTarget(target) {
@@ -458,11 +482,21 @@ export class AgentList {
     const titles = labelsFor(ordered.map(({ agent }) => agent));
     const shown = focused()?.agent;
     const choices = helperChoices();
+    const presentation = new Map();
     const memberRows = ({ agent: a }) => {
       const kids = helpers.get(a.address);
       const forced = kids.some(k => k.status === "blocked");
       const folded = (choices[a.address] ?? layoutOptions().helpers === "folded") && !forced;
       const projected = conversations.get(a.address);
+      const conversation = projected?.[0];
+      presentation.set(a.address, {
+        changedAt: this.changed[a.address].at, folded, forced,
+        members: kids.map(kid => ({ address: kid.terminal.address, status: kid.status, lines: kid.lines })),
+        conversation: conversation ? {
+          id: conversation.id, title: conversation.title, status: conversation.status,
+          since: conversation.since, helpers: conversation.helpers,
+        } : null,
+      });
       if (projected) {
         if (!projected.length && kids.length) return [this.row(t, a, titles.get(a.address), kids, now, byPriority, folded, forced),
           ...(folded ? [] : kids.map(k => this.subRow(t, a.address, k, shown, listed, byPriority)))];
@@ -485,6 +519,10 @@ export class AgentList {
         tabs.get(item.agent.tab).push(...rows);
         if (rows.length) targets.get(item.agent.tab).push({
           kind: "terminal", pane: item.agent.pane, focused: item.agent.focused, row: rows[0],
+          terminal: item.agent.address,
+          title: conversations.get(item.agent.address)?.[0]?.title ?? sessionTitle(item.agent, titles.get(item.agent.address)),
+          program: item.agent.program?.name ?? "Agent", status: item.agent.status,
+          display: presentation.get(item.agent.address),
         });
       }
       this.navigation.set(space, targets);

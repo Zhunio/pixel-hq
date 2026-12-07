@@ -60,6 +60,7 @@
     "ctrl-9": "space.select:9"
   },
   "layout:night-owl-pixel": {
+    "cmd-p": "mod.open:night-owl-session-picker",
     "ctrl-s x": "pane.close",
     "ctrl-s c": "tab.new",
     "ctrl-s n": "space.new",

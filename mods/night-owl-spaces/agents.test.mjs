@@ -101,6 +101,70 @@ const agent = (address, status, seq) => ({
   title: address, space: "space", space_name: "Home", program: { key: "opencode", name: "OpenCode" },
 });
 
+test("sidebar publishes its rendered native conversation titles and real terminal targets, not unopened history", async () => {
+  const parent = { ...agent("host", "idle", 1), labels: {
+    "test.native.sessions": JSON.stringify({ selected: "ses_open", sessions: [
+      { id: "ses_open", title: "NY BOL Review", status: "idle", since: null },
+      { id: "ses_saved", title: "Unopened history", status: "idle", since: null },
+    ] }),
+  } };
+  const { view, theme } = await sidebar([parent]);
+  view.rows(theme, false, ["space"]);
+  const targets = [...view.sessionTargets("space").values()].flat();
+  assert.deepEqual(Array.from(targets, target => ({ title: target.title, pane: target.pane, terminal: target.terminal })),
+    [{ title: "NY BOL Review", pane: "pane-host", terminal: "host" }]);
+});
+
+test("sidebar publishes every session before applying shortcut limits, retaining folded space and machine order", async () => {
+  const { view, host } = await spacesSidebar();
+  const stored = new Map(), writes = [];
+  host.shared = key => stored.get(key);
+  host.setShared = (key, value) => { writes.push(key); stored.set(key, value); };
+  const local = { id: "local", name: "Home", tabs: [{ id: "shell", name: "Release shell", named: true }] };
+  const remote = { id: "remote", name: "Warehouse", machine: "studio", tabs: Array.from({ length: 11 }, (_, i) => ({ id: `tab-${i}` })) };
+  view.agentRows = new Map();
+  view.agentList.sessionTargets = id => id === "local" ? new Map() : new Map(remote.tabs.map((tab, i) => [
+    tab.id, [{ kind: "terminal", pane: `pane-${i}`, terminal: `studio/t${i}`, title: `Review ${i}`, row: element() }],
+  ]));
+  view.foldedSpaces.add("remote");
+  // A manually reordered machine block: remote first, local last.
+  view.prepareSessions({}, [remote, local]);
+  const sessions = stored.get("pixel-hq.sessions.v1");
+  assert.deepEqual(Array.from(sessions, s => s.title),
+    ["Review 0", "Review 1", "Review 2", "Review 3", "Review 4", "Review 5", "Review 6", "Review 7", "Review 8", "Review 9", "Review 10", "Release shell"]);
+  assert.equal(sessions[0].machine, "studio");
+  assert.equal(sessions[11].kind, "tab");
+  assert.equal(view.quickSessions.length, 10);
+  assert.ok(!JSON.stringify(sessions).includes('"row"'));
+  view.prepareSessions({}, [remote, local]);
+  assert.equal(writes.length, 1, "unchanged render must not cause a shared-state invalidation loop");
+  view.prepareSessions({}, [local]);
+  assert.deepEqual(Array.from(stored.get("pixel-hq.sessions.v1"), s => s.title), ["Release shell"]);
+});
+
+test("picker reuses sidebar agent and conversation rows with the same titles, duration, counts and helper tree", async () => {
+  const parent = { ...agent("host", "working", 1), labels: {
+    "test.native.sessions": JSON.stringify({ selected: "ses_open", sessions: [
+      { id: "ses_open", title: "NY BOL Review", status: "working", since: Date.now(), helpers: 2 },
+    ] }),
+    "agent.threads": "2",
+  } };
+  const child = { address: "helper", parent: "host", state: "live", status: "working", name: "Research helper" };
+  const { view, theme } = await sidebar([parent], [child]);
+  const text = nodes => nodes.flatMap(node => typeof node === "string" ? [node] : text(node?.nodes ?? []));
+  const original = [...view.rows(theme, false, ["space"]).get("space").values()].flat();
+  const target = [...view.sessionTargets("space").values()].flat()[0];
+  const rendered = view.renderSessionTarget(theme, { ...target, space: "space" });
+  assert.deepEqual(Array.from(text(rendered)), Array.from(text(original)));
+  assert.deepEqual(Array.from(identifiers(rendered)), Array.from(identifiers(original)));
+  assert.ok(text(rendered).includes("×2"));
+  assert.ok(identifiers(rendered).includes("helper-host-helper"));
+  const normal = await sidebar([agent("native", "idle", 1)]);
+  const nativeRows = [...normal.view.rows(normal.theme, false, ["space"]).get("space").values()].flat();
+  const nativeTarget = [...normal.view.sessionTargets("space").values()].flat()[0];
+  assert.deepEqual(Array.from(text(normal.view.renderSessionTarget(normal.theme, { ...nativeTarget, space: "space" }))), Array.from(text(nativeRows)));
+});
+
 test("session titles and duration labels stay fixed when the terminal font changes", async () => {
   const fontSettings = { font_size: 12 };
   const { view, theme } = await sidebar([{ ...agent("example", "working", 1), title: "Font scale example" }], [], "priority", fontSettings);
@@ -180,7 +244,7 @@ async function spacesSidebar(list = [], paneList = [], fontSettings = { font_siz
   const context = vm.createContext({ console, Date, Map, Set, localStorage: { setItem() {} } });
   const host = Object.fromEntries([
     "spaces", "machines", "panes", "agents", "run", "openOverlay", "exec", "hc", "home",
-    "theme", "shared", "setShared", "watchFolder", "window", "layout", "checking", "settings", "nextCommand", "notify",
+    "theme", "shared", "setShared", "watchFolder", "window", "layout", "checking", "settings", "nextCommand", "notify", "props",
   ].map(name => [name, () => null]));
   host.spaces = () => [{ id: "space" }];
   host.agents = () => list;
@@ -198,6 +262,10 @@ async function spacesSidebar(list = [], paneList = [], fontSettings = { font_siz
       InputState: {}, Input: {},
     },
     "herdr": host, "./agents.js": { AgentList: class {} },
+    "./session-picker.js": { default: class {
+      init(props) { this.sidebar = props.sidebar; }
+      render() { return element().id("picker-role"); }
+    } },
     "./avatars.js": { duckWidth: () => 40, DUCK_CENTER: 0.66 },
   };
   const module = new vm.SourceTextModule(await readFile(new URL("./main.js", import.meta.url), "utf8"), { context });
@@ -225,6 +293,19 @@ async function spacesSidebar(list = [], paneList = [], fontSettings = { font_siz
   view.agentList = { spaceSummary: () => undefined, sessionTargets: () => new Map() };
   return { view, commands, host };
 }
+
+test("Spaces picker role starts no sidebar Git, machine or conversation discovery timers", async () => {
+  const { view, host, commands } = await spacesSidebar();
+  host.props = () => ({ picker: true });
+  view.init({}, {
+    new() { assert.fail("picker must not mount sidebar scenery"); },
+    spawn() { assert.fail("picker must not start sidebar command or discovery tasks"); },
+    timer: { every() { assert.fail("picker must not start sidebar discovery timers"); } },
+  });
+  assert.equal(view.picker.sidebar, view);
+  assert.equal(view.render().identifier, "picker-role");
+  assert.deepEqual(commands, []);
+});
 
 test("space directory headings stay fixed when the terminal font changes", async () => {
   const fontSettings = { font_size: 12 };

@@ -4,11 +4,12 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { spaces, machines, panes, agents, run, openOverlay, exec, hc, home, theme, shared, setShared, watchFolder, window, layout, checking, settings, nextCommand, notify } from "herdr";
+import { spaces, machines, panes, agents, run, openOverlay, exec, hc, home, theme, shared, setShared, watchFolder, window, layout, checking, settings, nextCommand, notify, props } from "herdr";
 import { AgentList } from "./agents.js";
 import { duckWidth, DUCK_CENTER } from "./avatars.js";
 import { textSize } from "./typography.js";
 import { sceneryLayout, workspaceArchitecture, WorkspaceArchitecture } from "./scenery.js";
+import SessionPicker from "./session-picker.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -123,6 +124,12 @@ function sessionNumberCloud(index) {
 
 export default class Spaces extends View {
   init(_props, cx) {
+    if (props()?.picker) {
+      this.agentList = new AgentList(cx, false);
+      this.picker = new SessionPicker();
+      this.picker.init({ sidebar: this, numberCloud: sessionNumberCloud, shortcutLeft: 8 + duckWidth(22) - 5 }, cx);
+      return;
+    }
     const width = find(layout(), "sidebar")?.size?.px ?? 365;
     const scenery = sceneryLayout(width, 600, narrow());
     this.architecture = cx.new(WorkspaceArchitecture, { width, height: scenery.workspaceHeight });
@@ -585,26 +592,44 @@ export default class Spaces extends View {
     this.navigation ??= new Map();
     this.navigation.set(space.id, [
       ...(space.tabs ?? []).flatMap(tab => targets.get(tab.id)?.map(target => ({ ...target, tab: tab.id })) ??
-        (otherRows.has(tab.id) ? [{ kind: "tab", tab: tab.id, focused: space.active && tab.active, row: otherRows.get(tab.id) }] : [])),
+        (otherRows.has(tab.id) ? [{ kind: "tab", tab: tab.id, focused: space.active && tab.active,
+          title: otherRows.get(tab.id).title, program: otherRows.get(tab.id).program, row: otherRows.get(tab.id).row }] : [])),
       ...(targets.get(null) ?? []),
     ]);
-    return [...(space.tabs ?? []).flatMap(tab => agentRows.get(tab.id) ?? (otherRows.has(tab.id) ? [otherRows.get(tab.id)] : [])),
+    return [...(space.tabs ?? []).flatMap(tab => agentRows.get(tab.id) ?? (otherRows.has(tab.id) ? [otherRows.get(tab.id).row] : [])),
       ...(agentRows.get(null) ?? [])];
   }
 
   prepareSessions(t, orderedSpaces) {
     this.preparedSessions = new Map();
     this.quickSessions = [];
+    const sessions = [];
+    const ps = panes();
     for (const space of orderedSpaces) {
       this.preparedSessions.set(space.id, this.sessionRows(space, t));
+      const spaceGit = this.git?.[where(space, ps)] ?? null;
       for (const target of this.navigation.get(space.id) ?? []) {
-        if (this.quickSessions.length >= 10) break;
+        // Publish all logical sidebar rows, including folded spaces, before
+        // applying the ten-key shortcut limit. Never publish saved history or UI.
+        if (target.kind === "tab" || target.kind === "terminal") sessions.push({
+          kind: target.kind, space: space.id, spaceName: space.name, machine: space.machine ?? null,
+          spaceGit,
+          tab: target.tab, pane: target.pane ?? null, terminal: target.terminal ?? null,
+          title: target.title, program: target.program ?? "", status: target.status ?? null,
+          display: target.display ?? null,
+          shortcut: sessions.length < 10 ? (sessions.length + 1) % 10 : null,
+        });
+        if (this.quickSessions.length >= 10) continue;
         this.quickSessions.push({ ...target, space: space.id });
         const index = this.quickSessions.length % 10;
         target.row?.relative().child(sessionNumberCloud(index).id(`session-shortcut-${index}`)
           .absolute().left(8 + duckWidth(22) - 5).top(-4)
           .tooltip(`Option+${index} · Jump to session`));
       }
+    }
+    // setShared invalidates every mod: don't publish unchanged data on render.
+    if (JSON.stringify(shared("pixel-hq.sessions.v1")) !== JSON.stringify(sessions)) {
+      setShared("pixel-hq.sessions.v1", sessions);
     }
   }
 
@@ -648,7 +673,7 @@ export default class Spaces extends View {
       const icon = program?.icon
         ? program.tint ? svg(program.icon).size(15).text_color(t.foreground) : image(program.icon).size(15)
         : svg(`mods/workspace-chrome/${lead?.mod ? "file-text" : "terminal"}.svg`).size(15).text_color(t.muted);
-      return [tab.id, h_flex().id(`space-tab-${tab.id}`).h(30).ml(12).px(8).gap(7).rounded(8).flex_none().items_center()
+      const row = h_flex().id(`space-tab-${tab.id}`).h(30).ml(12).px(8).gap(7).rounded(8).flex_none().items_center()
         .when(selected, el => el.bg("#10293e"))
         .hover(el => el.bg(t.hover)).cursor_pointer().tooltip(title)
         .on_click((_e, cx) => {
@@ -660,7 +685,8 @@ export default class Spaces extends View {
           .child(div().absolute().left(duckWidth(22) * DUCK_CENTER - 11).top(2)
             .size(22).rounded(5).border_1().border_color("#5f7e97")
             .flex().items_center().justify_center().child(icon)))
-        .child(div().flex_1().min_w(0).truncate().text_size(textSize(12.5)).text_color(t.foreground).child(title))];
+        .child(div().flex_1().min_w(0).truncate().text_size(textSize(12.5)).text_color(t.foreground).child(title));
+      return [tab.id, { row, title, program: program?.name ?? (lead?.mod ? "Mod" : "Terminal") }];
     }));
   }
 
@@ -766,6 +792,7 @@ export default class Spaces extends View {
   }
 
   render() {
+    if (this.picker) return this.picker.render();
     const t = theme();
     const collapsed = narrow();
     const size = this.scenerySize ?? { width: find(layout(), "sidebar")?.size?.px ?? 365, height: 600 };

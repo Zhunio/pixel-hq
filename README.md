@@ -9,6 +9,7 @@ Layout name: **`night-owl-pixel`**.
 
 - An animated pixel office above one Spaces tree.
 - Each space lists its agent, shell and mod sessions in tab-bar order.
+- **Cmd+P** searches those same open session titles in sidebar order, without a ten-session limit.
 - Pixel pane headers with pets, role badges, live status, folder and Git branch.
 - Night Owl colors for terminals and notification cards.
 - My keybindings, from `keys.json`.
@@ -70,7 +71,7 @@ herdr-app do layout.switch '{"name":"night-owl-pixel"}'
 
 ```text
 layouts/       The layout
-mods/          Six custom mods, with their tests
+mods/          Seven custom mods, with their tests
 themes/        Night Owl colors
 keys.json      Keybindings (source of truth)
 integrations/  Optional agent reporters (not installed with the layout)
@@ -102,7 +103,7 @@ npm run test:claude
 After installing, check each mod in Herdr:
 
 ```sh
-for mod in night-owl-agents night-owl-brand night-owl-pane night-owl-pixel-tabs night-owl-spaces night-owl-toast; do
+for mod in night-owl-agents night-owl-brand night-owl-pane night-owl-pixel-tabs night-owl-spaces night-owl-toast night-owl-session-picker; do
   herdr-app check ~/.config/herdr-app/mods/$mod
 done
 ```

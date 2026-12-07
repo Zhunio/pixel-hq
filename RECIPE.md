@@ -75,6 +75,19 @@ Both shell and agent pane headers retain their folder and Git badges.
   palette. Decorative yellow lights, sparkles and the Working group heading
   stay unchanged. Done uses green checks and
   celebration sparkles. Idle has cup, sleep and clock artwork.
+- **Cmd+P** opens a Pixel HQ-only space/session picker. Its 720px dialog has a 14px
+  search field above the same compact sidebar list, without the left metro rail:
+  machine labels, room thumbnails, directory headings and session counts,
+  30px session rows, animated pets, status symbols, shortcut clouds, durations,
+  shell/mod badges, helper counts and native helper trees.
+  Search is case-insensitive and matches
+  all typed words across those fields, retaining sidebar machine/space/tab order.
+  Folded sessions and sessions beyond the first ten remain searchable; helpers
+  are not separate search results. Up/Down wrap and keep selection visible in a 560px
+  viewport; Enter or a click focuses the existing tab and agent pane.
+  Escape dismisses. No matches shows an explicit empty state.
+  It never launches or resumes a saved conversation. Other layouts retain the
+  native Herdr picker; the shipped `mods/picker` is untouched.
 - Agent rows retain focus, pin and helper behavior. Keyboard agent order
   follows space/tab order. A pin does not move a session out of tab order.
 - Native OpenCode API discovery attaches same-directory, unarchived root
@@ -105,7 +118,8 @@ Both shell and agent pane headers retain their folder and Git badges.
 
 `layouts/night-owl-pixel.json` references `night-owl-brand`,
 `night-owl-agents` (office only), `night-owl-spaces` (unified sessions) and
-`night-owl-pixel-tabs`, `night-owl-pane` and the layout-scoped `night-owl-toast`,
+`night-owl-pixel-tabs`, `night-owl-pane`, the layout-scoped `night-owl-toast`
+and `night-owl-session-picker`,
 plus stock Files and Changes.
 The pane header has its own upstream-derived pixel renderer and SVG controls,
 so installing the original Pixel HQ is not required.
@@ -117,6 +131,21 @@ They use stock menus/overlays and shipped icon assets. Spaces uses
 `exec`/`hc` for Git and machine discovery. Worktree folders are ordinary Spaces:
 they keep Herdr's ordering and use the same rows without nesting or indentation.
 Native `.loop()`/`.frames()` animations draw the pixel artwork.
+Spaces publishes its complete logical session projection to shared
+`pixel-hq.sessions.v1` only when it changes, before limiting numbered shortcuts.
+Agent title formatting and OpenCode title discovery remain owned by Spaces.
+`night-owl-session-picker` is a lightweight launcher; it opens `night-owl-spaces`
+with `props().picker`, where `session-picker.js` can reuse the real sidebar card,
+shell/mod row, agent/conversation row, helper row and shortcut-cloud renderers
+inside the same sandbox. The picker role starts no Git, machine or conversation
+discovery timers. It reads the sidebar projection rather than duplicating
+sidebar rules. Each descriptor carries kind, space/machine identity, tab,
+pane/terminal target, title, program, status and minimal row presentation
+(duration origin, open-conversation display fields, helper addresses/tree lines
+and fold choices). There are no UI objects, transcripts or unopened sessions.
+The picker validates targets against live `spaces()`/`panes()` both while listing
+and on activation, then calls only `space.select`, `tab.select` and `pane.focus`.
+It performs no filesystem reads, network requests or program execution.
 `keys.json` holds the complete keybindings (`global`, `terminal` and
 `layout:night-owl-pixel` sections) and is the source of truth for them.
 
@@ -146,7 +175,7 @@ Never restore through a broadcast `tui.session.select` event.
 
 ## Done when
 
-Tests and all six Herdr mod checks pass. `~/.config/herdr-app/keys.json` is
+Tests and all seven Herdr mod checks pass. `~/.config/herdr-app/keys.json` is
 byte-identical to this repo's `keys.json`, and the previous file was backed up. In the app, verify the office,
 continuous rail, same tab/session order including a shell between agents,
 fold/unfold, selected session only, helper display, and aligned space counts.
@@ -155,3 +184,7 @@ Verify agent and shell headers in split panes, live status, hidden terminal IDs,
 editable names/roles, and correctly targeted hover controls.
 Verify a real notification uses Night Owl colors and still supports its native
 action or dismissal. Login-copy clicks must not activate or dismiss the card.
+Verify Cmd+P searches a sidebar conversation title (not its numeric tab name),
+shows more than ten sessions in sidebar order, and handles arrows, Enter and
+Escape. Check shell/mod selection and removal of closed tabs while open.
+Switching to another layout must still use Herdr's stock picker.
