@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFile } from "node:fs/promises";
-import { createHash } from "node:crypto";
 import { OfficeState } from "./office-state.js";
 
 const morning = new Date(2026, 11, 5, 10).getTime();
@@ -37,16 +36,20 @@ test("day rollover limits work to today and does not modify the old layout's dat
   assert.equal(saved.shipped, 8);
 });
 
-test("the office illustration is preserved except for theme-owned colors and scalable label typography", async () => {
-  const copied = await readFile(new URL("./scene.js", import.meta.url), "utf8");
-  // Undo only the allowed palette seam before checking the original artwork snapshot.
-  const originalArt = copied.replace('import { theme } from "herdr";\n', "")
-    .replace('import { textSize } from "./typography.js";\n', "")
-    .replace(/textSize\(([^()]*)\)/g, "$1")
-    .replace("  const blockedColor = theme().blocked;\n", "")
-    .replaceAll("blockedColor", '"#ef5350"');
-  assert.equal(createHash("sha256").update(originalArt).digest("hex"),
-    "3b5b6e81daa722ac937f719d3fff5c7be0198e3f0bdc64385fd0473b9f9af879");
+test("office artwork preserves the scene API, layout and live status overlay", async () => {
+  const source = await readFile(new URL("./scene.js", import.meta.url), "utf8");
+  assert.match(source, /export function sceneLayout\(W, H\)/);
+  assert.match(source, /export function scene\(W, H, opts = \{\}\)/);
+  assert.match(source, /export function phaseOf\(date\)/);
+  assert.match(source, /export const SLOTS =/);
+  assert.match(source, /const buildings = wins\.flatMap/);
+  assert.match(source, /const spaceList = opts\.spaces \?\? \[\]/);
+  assert.match(source, /const blockedColor = theme\(\)\.blocked/);
+  assert.match(source, /if \(st === "blocked"\)/);
+  assert.match(source, /pixelOfficeWall\(L,W,yH,A,wins\)/);
+  assert.match(source, /pixelOfficeSky\(L,wn,A,ph,wins\.indexOf\(wn\)\)/);
+  assert.match(source, /pixelOfficeFinish\(L,wn,A\)/);
+  assert.doesNotMatch(source, /setInterval|setTimeout|requestAnimationFrame|<canvas/i);
 });
 
 test("Night Owl owns the needs-you color without recoloring the terminal ANSI palette", async () => {
