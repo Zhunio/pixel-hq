@@ -222,21 +222,32 @@ function cloudPixels(out, x, y, scale, colors) {
   }
 }
 function pixelOfficeWall(out, W, yH, A, wins) {
-  out.push(r(0,0,W,yH,A.wall),r(0,0,W,4,A.mid),r(0,yH-5,W,5,"#263f67"),
-    r(0,yH-6,W,1,A.edge));
-  // Subtle architectural masonry: straight joints with no redraw.
-  for(let yy=12;yy<yH-9;yy+=23) {
-    out.push(r(0,yy,W,1,"#162a4c"));
-    for(let xx=(Math.floor(yy/23)%2)*22;xx<W;xx+=44)
-      out.push(r(xx,yy-9,1,9,A.brick));
+  // The backdrop is an interior wall. Only the window panes may carry sky colors.
+  out.push(r(0,0,W,yH,"#081730"),r(0,0,W,4,"#12274b"),
+    r(0,yH-7,W,7,"#101f3d"),r(0,yH-7,W,1,"#29466f"));
+  // Gentle room illumination behind the windows; never draw a sky gradient here.
+  if(wins.length) {
+    const left=Math.max(8,wins[0].x-14);
+    const right=Math.min(W-8,wins[wins.length-1].x+wins[wins.length-1].w+14);
+    if(right>left) out.push(r(left,4,right-left,Math.max(0,yH-11),"#0a1b37"));
   }
-  // Wall relief on the right, behind existing server/monitor objects.
+  // Subtle masonry belongs to the room wall, not to the outdoor skyline.
+  for(let yy=24; yy<yH-12; yy+=28) {
+    out.push(r(8,yy,Math.max(0,W-16),1,"#122543"));
+    for(let xx=8+((Math.floor(yy/28)%2)*28);xx<W-8;xx+=56)
+      out.push(r(xx,yy-11,1,11,"#112442"));
+  }
+  out.push(r(0,0,7,yH,"#07132a"),r(Math.max(0,W-7),0,7,yH,"#07132a"));
+  // Decorative sculpted cloud on the *wall*, to the right of the windows.
   const last=wins[wins.length-1];
-  const openX=last.x+last.w+12, available=W-openX-10;
-  if(available>=55 && yH>=110) {
-    const scale=Math.max(2,Math.min(4,Math.floor(available/26)));
-    cloudPixels(out,openX,Math.max(11,Math.round(yH*.17)),scale,
-      ["#172d57","#244577","#365d9f"]);
+  if(last) {
+    const cloudX=last.x+last.w+17;
+    const room=W-cloudX-9;
+    if(room>=50 && yH>=70) {
+      const scale=Math.max(1,Math.min(3,Math.floor(room/24)));
+      cloudPixels(out,cloudX,Math.max(10,Math.round(yH*.14)),scale,
+        ["#19315a","#2c4c80","#5776ad"]);
+    }
   }
 }
 function pixelOfficeSky(out, wn, A, phase, index) {
@@ -278,20 +289,29 @@ function pixelOfficeSky(out, wn, A, phase, index) {
 }
 function pixelOfficeFinish(out, wn, A) {
   const {x,y,w,h}=wn, mx=x+Math.floor(w/2),my=y+Math.floor(h/2);
-  // Frames and architectural sills use one consistent palette at every hour.
-  out.push(r(x-5,y-5,w+10,h+10,"#080f20"),
-    r(x-4,y-4,w+8,h+8,"#21375e"),
-    r(x-2,y-2,w+4,h+4,"#0b1329"),
-    r(x-1,y-1,w+2,1,"#506d9b"),
-    r(x-1,y-1,1,h+2,"#38547f"),
-    r(mx-2,y,4,h,"#0a1125"),r(x,my-2,w,4,"#0a1125"),
-    r(mx-2,y,1,h,"#40567e"),r(x,my-2,w,1,"#40567e"),
-    r(x-8,y+h+4,w+16,5,"#101b36"),r(x-8,y+h+4,w+16,1,"#506a95"),
-    r(x+2,y+3,Math.max(3,Math.floor(w*.13)),1,A.glass+"44"));
-  if(w>=36 && h>=36) {
-    out.push(r(x+4,y+4,1,Math.floor(h*.25),A.glass+"23"),
-      r(x+mx-x+3,y+5,1,Math.floor(h*.18),A.glass+"20"));
-  }
+  // Deep, dark recesses make the sky read as *outside* a solid office wall.
+  out.push(
+    r(x-7,y-7,w+14,h+14,"#040b18"),
+    r(x-6,y-6,w+12,h+12,"#122343"),
+    r(x-5,y-5,w+10,h+10,"#243a61"),
+    r(x-3,y-3,w+6,h+6,"#071023"),
+    r(x-2,y-2,w+4,h+4,"#0c1730"),
+    r(x-2,y-2,w+4,1,"#4c6794"),
+    r(x-2,y-2,1,h+4,"#3c5683"),
+    r(x,y,w,1,"#5977a7"),
+    r(x,y,1,h,"#375581"),
+    r(mx-2,y,4,h,"#091122"),
+    r(x,my-2,w,4,"#091122"),
+    r(mx-2,y,1,h,"#405b83"),
+    r(x,my-2,w,1,"#405b83"),
+    r(x-8,y+h+4,w+16,7,"#0b1630"),
+    r(x-8,y+h+4,w+16,1,"#6982ac"),
+    r(x-6,y+h+7,w+12,1,"#293e64"),
+    r(x+3,y+3,Math.max(2,Math.floor(w*.13)),1,A.glass+"34")
+  );
+  if(w>=36 && h>=36)
+    out.push(r(x+4,y+5,1,Math.floor(h*.2),A.glass+"20"),
+      r(mx+4,y+5,1,Math.floor(h*.16),A.glass+"1c"));
 }
 
 // opts: { music, now (Date), spaces: [{ id, name, status, active }], needYou, load, shipped, droop }.
