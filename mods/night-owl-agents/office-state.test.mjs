@@ -108,10 +108,13 @@ test("wall shading and shallow floor add depth without changing workstation geom
       assert.deepEqual(shades.map(node => node.style.bg), ["#082039", "#09223d", "#0a2440", "#0b2643"]);
       const floor = rendered.find(node => node.style.id === "office-floor");
       assert.equal(floor.style.w, width, "floor fills the exact viewport width");
-      assert.equal(floor.kids[0].style.top, geometry.base, "floor begins at the existing furniture baseline");
-      assert.equal(floor.kids[0].style.h, 8, "floor uses the original shallow strip");
-      assert.ok(nodes(floor).some(node => node.style.bg === "#020c1eaa"), "grounded contact shadows");
-      assert.ok(nodes(floor).some(node => node.style.bg === "#946bcc1c"), "restrained purple reflection");
+      assert.equal(floor.kids[0].style.top, geometry.base - 4, "floor extends behind the feet without moving them");
+      assert.equal(floor.kids[0].style.h, 12, "floor reads as a plane rather than a thin border");
+      assert.equal(floor.kids[0].style.bg, "#102c48", "blue floor remains distinct from the navy wall");
+      const shadows = nodes(floor).filter(node => node.style.bg === "#020c1ecc");
+      assert.equal(shadows.length, 3);
+      assert.ok(shadows.every(node => node.style.top === geometry.base), "contact shadows stay under the feet");
+      assert.ok(nodes(floor).some(node => node.style.bg === "#8b74d43a"), "restrained purple reflection");
       assert.ok(nodes(floor).every(node => node.motion.length === 0), "floor architecture stays still");
     }
   }

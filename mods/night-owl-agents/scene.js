@@ -480,21 +480,23 @@ function pixelOfficeWall(out, W, yH, A, wins) {
 }
 
 function pixelOfficeFloor(out, W, yH, layout) {
-  // Keep the approved furniture baseline. The floor occupies the existing
-  // shallow strip beneath it, rather than pushing the workstation upward.
-  const y = layout.base;
+  // Extend the back of the floor behind the feet, not the furniture upward.
+  // A visible blue plane separates the navy wall from its grounded contents.
+  const y = layout.base - 4;
   const pixels = [
-    r(0, y, W, yH - y, "#09172d"),
-    r(0, y, W, 1, "#304365"),
-    r(0, y + 1, W, 1, "#172c4a"),
-    r(0, y + 2, W, 2, "#0d2038"),
-    r(0, y + 4, W, 1, "#182740"),
-    r(0, yH - 1, W, 1, "#071425"),
-    r(Math.round(W * 0.12), y + 2, Math.round(W * 0.44), 1, "#5276b323"),
-    r(Math.round(W * 0.38), y + 3, Math.round(W * 0.33), 1, "#946bcc1c"),
-    r(6, y, 32, 2, "#020c1eaa"),
-    r(layout.cooler.x - 2, y, 24, 2, "#020c1eaa"),
-    r(layout.rackX - 2, y, layout.rackW + 4, 2, "#020c1eaa"),
+    r(0, y, W, yH - y, "#102c48"),
+    r(0, y, W, 1, "#06162c"),
+    r(0, y + 1, W, 1, "#335780"),
+    r(0, y + 2, W, 2, "#173959"),
+    r(0, y + 4, W, 2, "#1b4264"),
+    r(0, y + 6, W, 2, "#153652"),
+    r(0, y + 8, W, 1, "#23476b"),
+    r(0, yH - 2, W, 2, "#081b32"),
+    r(Math.round(W * 0.12), y + 4, Math.round(W * 0.44), 2, "#438aca40"),
+    r(Math.round(W * 0.38), y + 6, Math.round(W * 0.33), 1, "#8b74d43a"),
+    r(6, layout.base, 32, 2, "#020c1ecc"),
+    r(layout.cooler.x - 2, layout.base, 24, 2, "#020c1ecc"),
+    r(layout.rackX - 2, layout.base, layout.rackW + 4, 2, "#020c1ecc"),
   ];
   out.push(div().id("office-floor").absolute().left(0).top(0).w(W).h(yH).children(pixels));
 }
