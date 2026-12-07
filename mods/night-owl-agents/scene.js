@@ -645,12 +645,12 @@ function pixelOfficeBuilding(out, building, A, phase, space, blockedColor, index
       if (lit && windowW >= 2 && windowH >= 3) {
         windowPixels.push(r(left + 1, y + 1, windowW - 1, windowH - 2, A.window));
       }
-      // At most one occupied window on each of three towers. Fade the warm
+      // At most one occupied window on each tower. Fade the warm
       // pane and its core together so the whole window visibly goes dark.
-      if (lit && !blinkingWindowAdded && (index === 3 || index === 8 || index === 9)) {
+      if (lit && !blinkingWindowAdded) {
         pixels.push(div().absolute().left(0).top(0).w(w).h(h)
           .id(`office-window-blink-${index}`).children(windowPixels)
-          .loop("opacity", { from: 0.08, to: 1, period: 4200 + index * 370, easing: "ease-in-out" }));
+          .loop("opacity", { from: 0, to: 1, period: 1600 + index * 137, easing: "ease-in-out" }));
         blinkingWindowAdded = true;
       } else {
         pixels.push(...windowPixels);

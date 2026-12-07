@@ -87,21 +87,24 @@ function nodes(node) {
   return typeof node === "object" && node !== null ? [node, ...node.kids.flatMap(nodes)] : [];
 }
 
-test("up to three occupied windows blink together with their warm cores, without rooftop additions", async () => {
+test("each lit tower has one clearly blinking window and warm core, without rooftop additions", async () => {
   const { scene } = await officeScene();
   for (const hour of [6, 12, 18, 23]) {
     const rendered = nodes(scene(365, 660, { now: new Date(2026, 11, 6, hour) }));
     assert.ok(!rendered.some(node => String(node.style.id).startsWith("office-rooftop-beacon-")));
     const beacons = rendered.filter(node => String(node.style.id).startsWith("office-window-blink-"));
-    assert.ok(beacons.length <= 3);
+    assert.ok(beacons.length <= 12);
     if (hour === 23) assert.deepEqual(beacons.map(node => node.style.id),
-      ["office-window-blink-3", "office-window-blink-8", "office-window-blink-9"]);
+      Array.from({ length: 12 }, (_, index) => `office-window-blink-${index}`));
     for (const beacon of beacons) {
       assert.ok(String(beacon.kids[0].style.id).startsWith("office-city-light-"));
-      assert.equal(beacon.kids.length, 2, "pane and inset warm core fade together");
+      assert.ok(beacon.kids.length >= 1 && beacon.kids.length <= 2,
+        "pane and any inset warm core fade together; small windows have no core");
       assert.equal(beacon.motion.length, 1);
       assert.equal(beacon.motion[0].property, "opacity");
-      assert.ok(beacon.motion[0].period >= 3200);
+      assert.equal(beacon.motion[0].from, 0);
+      assert.equal(beacon.motion[0].to, 1);
+      assert.ok(beacon.motion[0].period >= 1600 && beacon.motion[0].period <= 3200);
     }
   }
 });
