@@ -111,16 +111,27 @@ test("train windows and tunnel lights recede together without changing the appro
     assert.ok(glass[0].style.w < glass.at(-1).style.w && glass[0].style.h < glass.at(-1).style.h,
       "far windows shrink toward the vanishing point");
     const lights = rendered.filter(node => String(node.style.id).startsWith("subway-tunnel-light-"));
-    assert.equal(lights.length, 4);
+    assert.equal(lights.length, 8);
     assert.ok(lights.every(node => node.motion.length === 0), "tunnel lighting is steady");
     assert.ok(!rendered.some(node => ["#14365b", "#24456888"].includes(node.style.bg)),
       "the ceiling remains dark instead of showing structural lines");
     const sleepers = rendered.filter(node => String(node.style.id).startsWith("subway-track-sleeper-"));
     assert.equal(sleepers.length, 3, "only three subdued horizontal sleepers remain");
     assert.ok(sleepers.every(node => node.style.bg === "#101a28"));
-    for (let index = 1; index < lights.length; index++) {
-      assert.ok(lights[index].style.left > lights[index - 1].style.left &&
-        lights[index].style.top < lights[index - 1].style.top, "ceiling lights converge into the tunnel");
+    for (const row of [0, 1]) {
+      const points = lights.filter(node => node.style.id.startsWith(`subway-tunnel-light-${row}-`));
+      assert.equal(points.length, 4);
+      for (let index = 1; index < points.length; index++) {
+        assert.ok(points[index].style.left > points[index - 1].style.left &&
+          points[index].style.top < points[index - 1].style.top, "each light row recedes into the tunnel");
+      }
+    }
+    for (let index = 0; index < 4; index++) {
+      const lower = lights.find(node => node.style.id === `subway-tunnel-light-0-${index}`).style;
+      const upper = lights.find(node => node.style.id === `subway-tunnel-light-1-${index}`).style;
+      assert.equal(upper.left, lower.left);
+      assert.ok(Math.abs((lower.top - upper.top) - height / 180 * 8) <= 1,
+        "both rows keep a parallel eight-point offset, allowing pixel rounding");
     }
   }
   const source = await readFile(new URL("./scenery.js", import.meta.url), "utf8");

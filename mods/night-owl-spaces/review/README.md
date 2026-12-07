@@ -42,13 +42,13 @@ are clean; long-running render stability has not been benchmarked.
 
 The train/tunnel refinement uses one continuous metal body with a straight
 perspective roofline, ten inset windows, two door outlines and converging rails.
-The ceiling stays dark with four dim, steady distance lights, and only three
+The ceiling stays dark with two parallel rows of four dim, steady lights, and only three
 subdued horizontal sleepers are visible. The engineer remains byte-for-byte
 unchanged from the approved connected-sidebar checkpoint.
 
 Arches now use smaller elliptical stone bands with shaded inner rims and
 keystones. Pillars retain their footprint but have beveled faces, capitals and
 plinths. Hidden brickwork is omitted to offset the added detail: the station
-uses 888 native elements, 18 more than the continuous-train checkpoint, with
-the same four animated accents. The separate rail/light-layout clarification
-remains on hold; this pass does not change it.
+uses 896 native elements, 26 more than the continuous-train checkpoint, with
+the same four animated accents. The two parallel light rows are included;
+the separate rail-cutoff request is unchanged in this light-only pass.

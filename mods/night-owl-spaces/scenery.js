@@ -130,9 +130,11 @@ function stationEngineer(draw, out) {
 
 function stationTunnel(draw, out) {
   // Darkness supplies the depth; only a few steady lights locate the ceiling.
-  for (const [index, [x, y]] of [[240, 117], [254, 99], [278, 79], [311, 56]].entries()) {
-    out.push(draw(x - 1, y - 1, 3, 3, "#7b329618"),
-      draw(x, y, 1, 1, "#85479c").id(`subway-tunnel-light-${index}`));
+  for (const [row, offset] of [0, -8].entries()) {
+    for (const [index, [x, y]] of [[240, 111], [254, 99], [278, 79], [311, 56]].entries()) {
+      out.push(draw(x - 1, y + offset - 1, 3, 3, "#7b329618"),
+        draw(x, y + offset, 1, 1, "#85479c").id(`subway-tunnel-light-${row}-${index}`));
+    }
   }
 }
 
