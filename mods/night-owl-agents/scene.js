@@ -560,7 +560,12 @@ function pixelOfficeBuilding(out, building, A, phase, space, blockedColor, index
   const cellW = Math.max(1, w - 4) / columns, cellH = Math.max(1, h - top - 4) / floors;
   const windowW = Math.max(1, Math.min(3, Math.floor(cellW) - 2));
   const windowH = Math.max(1, Math.min(6, Math.floor(cellH) - 3));
-  let blinkingWindowAdded = false;
+  // Stable seeded selection scatters a quarter of the bays without reshuffling
+  // when the scene refreshes or the time-of-day palette changes.
+  const windowCount = columns * floors;
+  const blinkingWindows = new Set(Array.from({ length: windowCount }, (_, bay) => bay)
+    .sort((a, b) => rnd(index * 101 + a) - rnd(index * 101 + b))
+    .slice(0, Math.ceil(windowCount / 4)));
   for (let column = 0; column < columns; column++) {
     const left = 2 + Math.round((column + 0.5) * cellW - windowW / 2);
     for (let floor = 0; floor < floors; floor++) {
@@ -578,13 +583,14 @@ function pixelOfficeBuilding(out, building, A, phase, space, blockedColor, index
       if (lit && windowW >= 2 && windowH >= 3) {
         windowPixels.push(r(left + 1, y + 1, windowW - 1, windowH - 2, A.window));
       }
-      // At most one occupied window on each tower. Fade the warm
-      // pane and its core together so the whole window visibly goes dark.
-      if (lit && !blinkingWindowAdded) {
+      // Animate the same scattered bays regardless of time-of-day lighting.
+      // Unlit glass fades too; a lit pane and its core always fade together.
+      const bay = floor * columns + column;
+      if (blinkingWindows.has(bay)) {
         pixels.push(div().absolute().left(0).top(0).w(w).h(h)
-          .id(`office-window-blink-${index}`).children(windowPixels)
-          .loop("opacity", { from: 0.2, to: 1, period: 2000 + index * 137, easing: "ease-in-out" }));
-        blinkingWindowAdded = true;
+          .id(`office-window-blink-${index}-${column}-${floor}`).children(windowPixels)
+          .loop("opacity", { from: bay % 2 ? 1 : 0.2, to: bay % 2 ? 0.2 : 1,
+            period: 2000 + (index * 137 + bay * 173) % 1600, easing: "ease-in-out" }));
       } else {
         pixels.push(...windowPixels);
       }

@@ -104,7 +104,11 @@ Both shell and agent pane headers retain their folder and Git badges.
   spaces. No music or Pixel HQ dashboard/updater launches.
 - The office has one uninterrupted panoramic window and no clock or mullions.
   Its handcrafted skyline keeps twelve stable workspace targets across all four
-  local-time views. The separate wall cloud stays blue. The navy ticker keeps
+  local-time views. A scattered 25% of each building's windows (rounded up) fade
+  with varied 2–3.6-second rhythms and opposing directions. The selection stays
+  stable across time-of-day views, independently of whether lights are on. Most lights
+  stay off by day, fewer are lit at dawn, and dusk/night use full occupancy.
+  Outdoor colors still follow local time. The separate wall cloud stays blue. The navy ticker keeps
   real messages and native scrolling; the desk has a warm top and two drawers.
   Monitor/code, server rack/LEDs and cooler geometry, colors and animations are
   unchanged. The terracotta plant retains its completion growth and waiting droop.

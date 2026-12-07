@@ -86,26 +86,61 @@ function nodes(node) {
   return typeof node === "object" && node !== null ? [node, ...node.kids.flatMap(nodes)] : [];
 }
 
-test("each lit tower has one clearly blinking window and warm core, without rooftop additions", async () => {
+test("a scattered quarter of each tower's windows fade consistently across phases and sizes", async () => {
   const { scene } = await officeScene();
-  for (const hour of [6, 12, 18, 23]) {
-    const rendered = nodes(scene(365, 660, { now: new Date(2026, 11, 6, hour) }));
-    assert.ok(!rendered.some(node => String(node.style.id).startsWith("office-rooftop-beacon-")));
-    const beacons = rendered.filter(node => String(node.style.id).startsWith("office-window-blink-"));
-    assert.ok(beacons.length <= 12);
-    if (hour === 23) assert.deepEqual(beacons.map(node => node.style.id),
-      Array.from({ length: 12 }, (_, index) => `office-window-blink-${index}`));
-    for (const beacon of beacons) {
-      assert.ok(String(beacon.kids[0].style.id).startsWith("office-city-light-"));
-      assert.ok(beacon.kids.length >= 1 && beacon.kids.length <= 2,
-        "pane and any inset warm core fade together; small windows have no core");
-      assert.equal(beacon.motion.length, 1);
-      assert.equal(beacon.motion[0].property, "opacity");
-      assert.equal(beacon.motion[0].from, 0.2);
-      assert.equal(beacon.motion[0].to, 1);
-      assert.ok(beacon.motion[0].period >= 2000 && beacon.motion[0].period <= 3600);
+  for (const width of [220, 365, 600]) {
+    const night = nodes(scene(width, 660, { now: new Date(2026, 11, 6, 23) }))
+      .filter(node => String(node.style.id).startsWith("office-window-blink-"));
+    for (const hour of [6, 12, 18, 23]) {
+      const rendered = nodes(scene(width, 660, { now: new Date(2026, 11, 6, hour) }));
+      assert.ok(!rendered.some(node => String(node.style.id).startsWith("office-rooftop-beacon-")));
+      const beacons = rendered.filter(node => String(node.style.id).startsWith("office-window-blink-"));
+      for (let index = 0; index < 12; index++) {
+        const windows = rendered.filter(node => String(node.style.id).startsWith(`office-city-light-${index}-`));
+        const animated = beacons.filter(node => String(node.style.id).startsWith(`office-window-blink-${index}-`));
+        assert.equal(animated.length, Math.ceil(windows.length / 4), `tower ${index} animates 25%, rounded up`);
+        assert.equal(new Set(animated.map(node => node.kids[0].style.id)).size, animated.length);
+        assert.equal(new Set(animated.map(node => node.motion[0].period)).size, animated.length,
+          "each window has its own fade rhythm");
+        if (width === 600 && index === 8) {
+          assert.ok(new Set(animated.map(node => node.kids[0].style.left)).size >= 2,
+            "the tall tower's selection spans multiple columns");
+          assert.ok(new Set(animated.map(node => node.kids[0].style.top)).size >= 3,
+            "the tall tower's selection spans multiple floors");
+          assert.equal(new Set(animated.map(node => node.motion[0].from)).size, 2,
+            "some windows brighten while others dim");
+        }
+      }
+      assert.deepEqual(beacons.map(node => node.kids[0].style.id),
+        night.map(node => node.kids[0].style.id));
+      for (const beacon of beacons) {
+        assert.ok(String(beacon.kids[0].style.id).startsWith("office-city-light-"));
+        assert.ok(beacon.kids.length >= 1 && beacon.kids.length <= 2,
+          "pane and any inset warm core fade together; small windows have no core");
+        assert.equal(beacon.motion.length, 1);
+        assert.equal(beacon.motion[0].property, "opacity");
+        assert.deepEqual([beacon.motion[0].from, beacon.motion[0].to].sort(), [0.2, 1]);
+        assert.ok(beacon.motion[0].period >= 2000 && beacon.motion[0].period <= 3600);
+      }
     }
   }
+});
+
+test("daytime keeps most window lights off and dawn has fewer lights than dusk and night", async () => {
+  const { scene } = await officeScene();
+  const counts = [];
+  for (const [hour, color] of [[6, "#edb06b"], [12, "#d7eff9"], [18, "#f39b35"], [23, "#f4a033"]]) {
+    const windows = nodes(scene(365, 660, { now: new Date(2026, 11, 6, hour) }))
+      .filter(node => String(node.style.id).startsWith("office-city-light-"));
+    const lit = windows.filter(node => node.style.bg === color).length;
+    counts.push(lit);
+    if (hour === 12) {
+      assert.ok(lit < windows.length * 0.1, "at least 90% of daytime window lights stay off");
+    }
+  }
+  assert.ok(counts[1] < counts[0], "day has fewer lights than dawn");
+  assert.ok(counts[0] < counts[3], "dawn has fewer lights than night");
+  assert.equal(counts[2], counts[3], "dusk retains nighttime occupancy");
 });
 
 test("wall shading and a deep floor add dimension without changing workstation geometry", async () => {
