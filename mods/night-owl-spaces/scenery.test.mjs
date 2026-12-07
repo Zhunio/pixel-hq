@@ -151,6 +151,15 @@ test("the long train side is continuous metal, not separate upright wagon blocks
   assert.equal(doors.length, 2, "doors sit inside the continuous side, instead of framing every pane as a wagon");
 });
 
+test("platform paving reaches the diagonal track boundary with no yellow stripe or missing floor", async () => {
+  const { subwayStation } = await scenery();
+  const tree = subwayStation(365, 180);
+  assert.equal(opaqueColorAt(tree, 250, 160), "#263b48", "paving fills the formerly dark triangle");
+  assert.equal(opaqueColorAt(tree, 286, 160), "#263b48", "paving replaces the former yellow stripe");
+  assert.equal(opaqueColorAt(tree, 306, 160), "#020d1c", "track bed stays dark beyond the platform edge");
+  assert.ok(!nodes(tree).some(node => node.style.bg === "#e9bd35"), "yellow safety stripe is removed");
+});
+
 test("vault curves use smaller static steps and pillars retain their original footprint", async () => {
   const { subwayStation } = await scenery();
   const rendered = nodes(subwayStation(365, 180));

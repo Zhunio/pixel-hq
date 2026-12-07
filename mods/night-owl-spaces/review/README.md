@@ -28,7 +28,7 @@ captures, not images used by the renderer.
 
 ## Validation
 
-97 JavaScript tests and two reporter tests pass. Actual Herdr views were inspected
+98 JavaScript tests and two reporter tests pass. Actual Herdr views were inspected
 at 300px, 365px and 480px sidebar widths, with a collapsed rail and a constrained
 scroll viewport. The sidebar is restored to 365px with its original footer size.
 Interaction callbacks and layout ownership are covered by tests; no pointer
@@ -49,6 +49,7 @@ unchanged from the approved connected-sidebar checkpoint.
 Arches now use smaller elliptical stone bands with shaded inner rims and
 keystones. Pillars retain their footprint but have beveled faces, capitals and
 plinths. Hidden brickwork is omitted to offset the added detail: the station
-uses 896 native elements, 26 more than the continuous-train checkpoint, with
+uses 895 native elements, 25 more than the continuous-train checkpoint, with
 the same four animated accents. The two parallel light rows are included;
-the separate rail-cutoff request is unchanged in this light-only pass.
+the platform now fills the previously dark triangle up to the diagonal track
+boundary. The yellow stripe is removed and replaced by the same floor paving.

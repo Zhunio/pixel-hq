@@ -285,14 +285,19 @@ export function subwayStation(width, height) {
     out.push(draw(x, 146, 24, 30, "#db8a2720"), draw(x + 6, 148, 11, 27, "#ffc94a22"),
       draw(x - 4, 171, 32, 1, "#d39a4060"));
   }
-  out.push(draw(243, 137, 122, 43, "#020d1c"));
+  // Mask only the track bed beyond the diagonal platform edge. The original
+  // paving remains visible all the way to that edge, including the old stripe.
+  for (let y = 137; y < 180; y += 2) {
+    const edge = 250 + Math.round((y - 137) * 1.85);
+    out.push(draw(edge, y, 365 - edge, Math.min(2, 180 - y), "#020d1c"));
+  }
   for (const y of [151, 163, 176]) {
     const x = 243 + Math.round((y - 137) * 1.85);
     out.push(draw(x + 9, y, Math.max(1, 365 - x - 9), 2, "#101a28").id(`subway-track-sleeper-${y}`));
   }
   for (let y = 137; y < 180; y += 2) {
     const x = 243 + Math.round((y - 137) * 1.85);
-    out.push(draw(x, y, 7, 2, "#e9bd35"), draw(x + 10, y, 2, 2, "#58778d"));
+    out.push(draw(x + 10, y, 2, 2, "#58778d"));
     if (x + 33 < 365) out.push(draw(x + 32, y, 2, 2, "#42617b"));
   }
   stationTrain(draw, out);
