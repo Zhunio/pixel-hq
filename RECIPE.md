@@ -56,15 +56,16 @@ Both shell and agent pane headers retain their folder and Git badges.
   within the machine. Chevrons fold only their sessions.
 - Sessions follow the space's tab order, interleaving agents and shell/mod
   tabs without duplicates. Helpers stay beneath their parent.
-- The first nine top-level sessions across spaces have a small pixel-cloud
-  `1`–`9` badge at the avatar's upper-right (14×11px, stepped icy-white face,
+- The first ten top-level sessions across spaces have a small pixel-cloud
+  badge in `1`–`9`, then `0` order at the avatar's upper-right (14×11px, stepped icy-white face,
   blue edge and bottom shadow, 10px baseline bold `#143347` numbers).
   It is absolutely positioned, so it
   takes no title/duration space. Avatars and status stay
   unchanged. Numbers include folded spaces, exclude helpers, and follow sidebar
   order rather than recent focus/status. Structural changes can renumber them.
-  Optional layout-scoped `alt-1`…`alt-9` bindings call
-  `night-owl-spaces.session-select-1`…`night-owl-spaces.session-select-9` to
+  Optional layout-scoped `alt-1`…`alt-9`, then `alt-0` bindings call
+  `night-owl-spaces.session-select-1`…`night-owl-spaces.session-select-9`, then
+  `night-owl-spaces.session-select-0` to
   focus an existing session across spaces; unused numbers do nothing.
 - Working avatars retain their laptop and green `#addb67` pixel loader.
   Needs-input symbols use `theme().blocked`, owned by `colors.blocked` in

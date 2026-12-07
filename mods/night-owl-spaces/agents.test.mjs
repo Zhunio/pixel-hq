@@ -18,6 +18,7 @@ function element() {
       if (key === "bg") return color => { target.background = color; return node; };
       if (key === "pl") return value => { target.leftPadding = value; return node; };
       if (key === "text_size") return value => { target.textSize = value; return node; };
+      if (key === "tooltip") return value => { target.tip = value; return node; };
       if (key === "absolute") return () => { target.position = "absolute"; return node; };
       if (key === "left") return value => { target.left = value; return node; };
       if (key === "size") return value => { target.size = value; return node; };
@@ -615,19 +616,26 @@ test("numbered shortcuts sit above avatar right edges across spaces without numb
   assert.equal(rendered.commands.at(-1)[1].pane, other.pane, "closed shell is removed before resolving a shortcut");
 });
 
-test("only the first nine sessions receive number shortcuts and unused numbers do nothing", async () => {
+test("the first ten sessions receive shortcuts in 1–9 then 0 order and unused numbers do nothing", async () => {
   const { view, host, commands } = await spacesSidebar();
-  const workspace = { id: "space", name: "Home", tabs: Array.from({ length: 10 }, (_, i) => ({ id: `shell-${i + 1}`, name: "Shell" })) };
+  const workspace = { id: "space", name: "Home", tabs: Array.from({ length: 11 }, (_, i) => ({ id: `shell-${i + 1}`, name: "Shell" })) };
   host.spaces = () => [workspace];
   host.layout = () => ({ id: "sidebar", size: { px: 365 } });
   host.machines = () => [];
   Object.assign(view, { machines: [], reconnecting: {}, order: [], folded: new Set(), git: {} });
   view.agentList.rows = () => new Map();
   view.grouped({ foreground: "#d6deeb", dim: "#7e93a8" }, false);
-  assert.equal(view.quickSessions.length, 9);
+  assert.equal(view.quickSessions.length, 10);
   assert.deepEqual(Array.from(identifiers(view.preparedSessions.get("space"))).filter(id => id.startsWith("session-shortcut-")),
-    Array.from({ length: 9 }, (_, i) => `session-shortcut-${i + 1}`));
+    Array.from({ length: 10 }, (_, i) => `session-shortcut-${(i + 1) % 10}`));
+  const tenth = view.preparedSessions.get("space").find(row => row.identifier === "space-tab-shell-10");
+  assert.equal(tenth.nodes.at(-1).nodes.at(-1).nodes[0], "0");
+  assert.equal(tenth.nodes.at(-1).tip, "Option+0 · Jump to session");
+  await view.selectSession(0);
+  assert.deepEqual(JSON.parse(JSON.stringify(commands.at(-1))), ["tab.select", { id: "shell-10" }]);
+  commands.length = 0;
   workspace.tabs.splice(1);
   await view.selectSession(9);
+  await view.selectSession(0);
   assert.deepEqual(commands, []);
 });

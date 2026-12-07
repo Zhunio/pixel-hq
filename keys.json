@@ -78,6 +78,7 @@
     "alt-7": "night-owl-spaces.session-select-7",
     "alt-8": "night-owl-spaces.session-select-8",
     "alt-9": "night-owl-spaces.session-select-9",
+    "alt-0": "night-owl-spaces.session-select-0",
     "ctrl-[": "night-owl-spaces.session-prev",
     "ctrl-]": "night-owl-spaces.session-next",
     "ctrl-shift-[": "space.prev",

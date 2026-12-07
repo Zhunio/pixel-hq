@@ -130,7 +130,7 @@ export default class Spaces extends View {
     if (!checking()) cx.spawn(async cx => {
       for (;;) {
         const command = await nextCommand();
-        const shortcut = /^session-select-([1-9])$/.exec(command);
+        const shortcut = /^session-select-([0-9])$/.exec(command);
         if (!shortcut && command !== "session-next" && command !== "session-prev") continue;
         try {
           if (shortcut) await this.selectSession(Number(shortcut[1]));
@@ -598,9 +598,9 @@ export default class Spaces extends View {
     for (const space of orderedSpaces) {
       this.preparedSessions.set(space.id, this.sessionRows(space, t));
       for (const target of this.navigation.get(space.id) ?? []) {
-        if (this.quickSessions.length >= 9) break;
+        if (this.quickSessions.length >= 10) break;
         this.quickSessions.push({ ...target, space: space.id });
-        const index = this.quickSessions.length;
+        const index = this.quickSessions.length % 10;
         target.row?.relative().child(sessionNumberCloud(index).id(`session-shortcut-${index}`)
           .absolute().left(8 + duckWidth(22) - 5).top(-4)
           .tooltip(`Option+${index} · Jump to session`));
@@ -611,7 +611,7 @@ export default class Spaces extends View {
   async selectSession(index) {
     // Refresh live rows before resolving the number: closed tabs must not be opened.
     this.grouped(theme(), narrow());
-    const target = this.quickSessions[index - 1];
+    const target = this.quickSessions[(index === 0 ? 10 : index) - 1];
     if (!target) {
       return;
     }
