@@ -86,6 +86,124 @@ function nodes(node) {
   return typeof node === "object" && node !== null ? [node, ...node.kids.flatMap(nodes)] : [];
 }
 
+test("ticker describes finished work in plain language and hides past input requests", async () => {
+  const { Office } = await officeScene();
+  const office = new Office();
+  const now = Date.now();
+  for (const [elapsed, expected] of [
+    [0, "PIXEL-HQ FINISHED (JUST NOW)"],
+    [5 * 60000, "PIXEL-HQ FINISHED (5 MIN AGO)"],
+    [60 * 60000, "PIXEL-HQ FINISHED (1 HR AGO)"],
+  ]) {
+    office.state.events = [
+      { who: "PIXEL-HQ", kind: "shipped", at: now - elapsed },
+      { who: "PIXEL-HQ", kind: "needs", at: now - 10 * 60000 },
+    ];
+    const rendered = nodes(office.render(365, 190 / 0.3));
+    const ticker = rendered.find(node => node.style.id === "office-ticker");
+    assert.equal(ticker.style.tooltip, `${expected}\n0 SESSIONS FINISHED (TODAY)`);
+    const text = rendered.find(node => node.style.id === "office-ticker-text");
+    assert.ok(text.style.frames[0].startsWith("PIXEL-HQ FINISHED"));
+  }
+  office.state.today.shipped = 1;
+  const ticker = nodes(office.render(365, 190 / 0.3))
+    .find(node => node.style.id === "office-ticker");
+  assert.ok(ticker.style.tooltip.endsWith("1 SESSION FINISHED (TODAY)"));
+});
+
+test("ticker shows combined work time with readable units and today inside parentheses", async () => {
+  const { Office } = await officeScene();
+  const office = new Office();
+  office.render(365, 190 / 0.3);
+  for (const [workMs, expected] of [
+    [0, "0 SESSIONS FINISHED (TODAY)"],
+    [59999, "0 SESSIONS FINISHED (TODAY)"],
+    [60000, "0 SESSIONS FINISHED (TODAY)\n🤖 WORKED (1MIN TODAY)"],
+    [5 * 60000, "0 SESSIONS FINISHED (TODAY)\n🤖 WORKED (5MIN TODAY)"],
+    [60 * 60000, "0 SESSIONS FINISHED (TODAY)\n🤖 WORKED (1H TODAY)"],
+    [1084 * 60000, "0 SESSIONS FINISHED (TODAY)\n🤖 WORKED (18H 4MIN TODAY)"],
+  ]) {
+    office.state.today.workMs = workMs;
+    const rendered = nodes(office.render(365, 190 / 0.3));
+    const ticker = rendered.find(node => node.style.id === "office-ticker");
+    assert.equal(ticker.style.tooltip, expected);
+    const text = rendered.find(node => node.style.id === "office-ticker-text");
+    assert.ok(text.style.frames.every(frame => frame.isWellFormed()), "scrolling must not split emoji characters");
+  }
+});
+
+test("ticker describes session context as conversation fullness starting at eighty percent", async () => {
+  const { Office } = await officeScene({
+    agentList: [
+      { address: "a", status: "working", space_name: "pixel-hq" },
+      { address: "b", status: "working", space_name: "other" },
+      { address: "c", status: "working", space_name: "below" },
+    ],
+    terminalList: [
+      { address: "a", labels: { "agent.context": "85" } },
+      { address: "b", labels: { "agent.context": "80" } },
+      { address: "c", labels: { "agent.context": "79" } },
+    ],
+  });
+  const ticker = nodes(new Office().render(365, 190 / 0.3))
+    .find(node => node.style.id === "office-ticker");
+  assert.equal(ticker.style.tooltip,
+    "0 SESSIONS FINISHED (TODAY)\nPIXEL-HQ 💬 CONTEXT (85% FULL)\nOTHER 💬 CONTEXT (80% FULL)");
+});
+
+test("ticker shows helper counts compactly and hides zero helpers", async () => {
+  const terminal = { address: "a", labels: { "agent.threads": "0" } };
+  const { Office } = await officeScene({
+    agentList: [{ address: "a", status: "working", space_name: "pixel-hq" }],
+    terminalList: [terminal],
+  });
+  const office = new Office();
+  for (const [count, expected] of [
+    ["0", "0 SESSIONS FINISHED (TODAY)"],
+    ["1", "0 SESSIONS FINISHED (TODAY)\n🤖 ×1 WORKING"],
+    ["2", "0 SESSIONS FINISHED (TODAY)\n🤖 ×2 WORKING"],
+  ]) {
+    terminal.labels["agent.threads"] = count;
+    const ticker = nodes(office.render(365, 190 / 0.3))
+      .find(node => node.style.id === "office-ticker");
+    assert.equal(ticker.style.tooltip, expected);
+  }
+});
+
+test("blocked alerts add an age after one minute and clear when unblocked", async () => {
+  const now = Date.now();
+  const blockedAgent = { address: "a", status: "blocked", space_name: "pixel-hq", since: now };
+  const agentList = [blockedAgent];
+  const { Office } = await officeScene({ agentList });
+  const office = new Office();
+  const alert = () => nodes(office.render(365, 190 / 0.3))
+    .find(node => node.style.id === "office-ticker").style.tooltip;
+
+  assert.equal(alert(), "! PIXEL-HQ NEEDS YOU");
+  blockedAgent.since = now - 45000;
+  assert.equal(alert(), "! PIXEL-HQ NEEDS YOU");
+  blockedAgent.since = now - 5 * 60000;
+  assert.equal(alert(), "! PIXEL-HQ NEEDS YOU (5 MIN AGO)");
+  blockedAgent.since = now - 60 * 60000;
+  assert.equal(alert(), "! PIXEL-HQ NEEDS YOU (1 HR AGO)");
+  agentList.push({ address: "b", status: "blocked", space_name: "pixel-hq", since: now });
+  assert.equal(alert(), "! 2 AGENTS NEED YOU");
+  for (const agent of agentList) agent.status = "working";
+  assert.equal(alert(), "0 SESSIONS FINISHED (TODAY)");
+});
+
+test("blocked alerts use the observed status time when no timestamp is supplied", async () => {
+  const { Office } = await officeScene({
+    agentList: [{ address: "a", status: "blocked", space_name: "pixel-hq" }],
+  });
+  const office = new Office();
+  office.render(365, 190 / 0.3);
+  office.state.changed.get("a").at = Date.now() - 5 * 60000;
+  const ticker = nodes(office.render(365, 190 / 0.3))
+    .find(node => node.style.id === "office-ticker");
+  assert.equal(ticker.style.tooltip, "! PIXEL-HQ NEEDS YOU (5 MIN AGO)");
+});
+
 test("a scattered quarter of each tower's windows fade consistently across phases and sizes", async () => {
   const { scene } = await officeScene();
   for (const width of [220, 365, 600]) {
@@ -419,8 +537,8 @@ test("the navy ticker retains real messages, scrolling, alerts and reported quot
   const rendered = nodes(office.render(365, 190 / 0.3));
   const ticker = rendered.find(node => node.style.id === "office-ticker");
   const text = nodes(ticker).find(node => node.style.id === "office-ticker-text");
-  assert.ok(ticker.style.tooltip.includes("37 SHIPPED TODAY"));
-  assert.ok(ticker.style.tooltip.includes("A LONG REAL WORKSPACE NAME THAT MUST SCROLL SHIPPED"));
+  assert.ok(ticker.style.tooltip.includes("37 SESSIONS FINISHED (TODAY)"));
+  assert.ok(ticker.style.tooltip.includes("A LONG REAL WORKSPACE NAME THAT MUST SCROLL FINISHED (JUST NOW)"));
   assert.equal(text.style.framePeriod, 250);
   assert.ok(new Set(text.style.frames).size > 2, "long actual messages scroll through native frames");
   assert.ok(!nodes(ticker).some(node => node.style.bg === "#14110c"), "brown ticker housing is gone");

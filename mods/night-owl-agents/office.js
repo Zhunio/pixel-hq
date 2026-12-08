@@ -35,6 +35,9 @@ export class Office {
       board: {
         events: this.state.events, workMs: today.workMs,
         blocked: blocked.map(agent => String(agent.space_name || agent.program?.name || "").toUpperCase()),
+        blockedSince: blocked.length === 1
+          ? blocked[0].since ?? this.state.changed.get(blocked[0].address)?.at ?? now
+          : null,
         fuel: all.filter(terminal => terminal.state === "live").flatMap(terminal => {
           const labels = terminal.labels ?? {};
           const raw = labels["agent.quota"] ?? labels["claude.quota"] ?? labels["codex.quota"];
@@ -68,33 +71,39 @@ function wallBoard(B, o) {
   const d = o.board, now = Date.now();
   const ago = time => {
     const minutes = Math.max(0, Math.round((now - time) / 60000));
-    return minutes < 1 ? "NOW" : minutes < 60 ? `${minutes}M` : `${Math.floor(minutes / 60)}H`;
+    return minutes < 1 ? "JUST NOW" : minutes < 60 ? `${minutes} MIN AGO` : `${Math.floor(minutes / 60)} HR AGO`;
   };
   const hm = ms => {
     const minutes = Math.round(ms / 60000);
-    return minutes < 60 ? `${minutes}M` : `${Math.floor(minutes / 60)}H${String(minutes % 60).padStart(2, "0")}M`;
+    return minutes < 60 ? `${minutes}MIN`
+      : `${Math.floor(minutes / 60)}H${minutes % 60 ? ` ${minutes % 60}MIN` : ""}`;
   };
   const fuel = d.fuel[0], gaugeWidth = fuel ? 24 : 0;
   const textLeft = B.x + gaugeWidth + 18, textWidth = B.w - gaugeWidth - 38;
   const fit = Math.max(1, Math.floor((textWidth - 2) / textSize(4.55)));
   const needs = o.needYou > 0;
+  const blockedAge = d.blockedSince != null && now - d.blockedSince >= 60000
+    ? ` (${ago(d.blockedSince)})` : "";
   const panels = needs
-    ? [`! ${[...new Set(d.blocked)].filter(Boolean).join(", ") || o.needYou} NEED${o.needYou > 1 ? "" : "S"} YOU`]
+    ? [o.needYou > 1
+      ? `! ${o.needYou} AGENTS NEED YOU`
+      : `! ${d.blocked[0] || "AGENT"} NEEDS YOU${blockedAge}`]
     : [
-      ...d.events.filter(event => now - event.at < 6 * 3600000).slice(0, 3)
-        .map(event => `${event.who} ${event.kind === "shipped" ? "SHIPPED" : "WAITED"} ${ago(event.at)}`),
-      `${o.shipped} SHIPPED TODAY`,
-      ...(d.workMs >= 60000 ? [`${hm(d.workMs)} AT WORK`] : []),
-      ...d.hot.slice(0, 2).map(agent => `${agent.who} CONTEXT ${agent.p}%`),
-      ...(o.load ? [`${o.load} HELPER${o.load > 1 ? "S" : ""} AT WORK`] : []),
+      ...d.events.filter(event => event.kind === "shipped" && now - event.at < 6 * 3600000).slice(0, 3)
+        .map(event => `${event.who} FINISHED (${ago(event.at)})`),
+      `${o.shipped} SESSION${o.shipped === 1 ? "" : "S"} FINISHED (TODAY)`,
+      ...(d.workMs >= 60000 ? [`🤖 WORKED (${hm(d.workMs)} TODAY)`] : []),
+      ...d.hot.slice(0, 2).map(agent => `${agent.who} 💬 CONTEXT (${agent.p}% FULL)`),
+      ...(o.load ? [`🤖 ×${o.load} WORKING`] : []),
     ];
   const frames = [];
   for (const panel of panels) {
     const text = panel.replace(/\s+/g, " ").trim();
-    if (text.length <= fit) { frames.push(...Array(12).fill(text)); continue; }
-    frames.push(...Array(6).fill(text.slice(0, fit)));
-    for (let offset = 1; offset <= text.length - fit; offset++) frames.push(text.slice(offset, offset + fit));
-    frames.push(...Array(6).fill(text.slice(-fit)));
+    const characters = Array.from(text);
+    if (characters.length <= fit) { frames.push(...Array(12).fill(text)); continue; }
+    frames.push(...Array(6).fill(characters.slice(0, fit).join("")));
+    for (let offset = 1; offset <= characters.length - fit; offset++) frames.push(characters.slice(offset, offset + fit).join(""));
+    frames.push(...Array(6).fill(characters.slice(-fit).join("")));
   }
   const text = div().id("office-ticker-text").absolute().left(textLeft).top(B.y + 2).w(textWidth).h(B.h - 4)
     .overflow_hidden().flex().items_center().font_family("JetBrains Mono").font_bold()
