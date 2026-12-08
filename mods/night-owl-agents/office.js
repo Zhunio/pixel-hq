@@ -4,15 +4,17 @@ import { scene, sceneLayout } from "./scene.js";
 import { activityAll } from "./activity.js";
 import { OfficeState } from "./office-state.js";
 import { textSize } from "./typography.js";
+import { Weather } from "./weather.js";
 
 export class Office {
   constructor() {
     let saved;
     try { saved = JSON.parse(localStorage.getItem("office") || "null"); } catch {}
     this.state = new OfficeState(saved?.today ?? shared("pixel-hq.today"), saved?.events ?? []);
+    this.weather = new Weather();
   }
 
-  render(width, height) {
+  render(width, height, cx) {
     const now = Date.now(), list = agents(), all = terminals();
     const today = this.state.update(list, now);
     const saved = JSON.stringify({ today, events: this.state.events });
@@ -23,7 +25,7 @@ export class Office {
     const activity = activityAll(all);
     const blocked = list.filter(agent => agent.status === "blocked");
     const options = {
-      now: new Date(now), music: false,
+      now: new Date(now), music: false, weatherPill: true,
       spaces: spaces().map(space => ({ id: space.id, name: space.name, status: space.status, active: space.active })),
       needYou: blocked.length,
       load: list.reduce((total, agent) => {
@@ -57,11 +59,12 @@ export class Office {
     for (const [index, building] of geometry.buildings.entries()) {
       const space = options.spaces[index];
       if (!space) continue;
-      drawing.child(div().absolute().left(building.x).top(building.y - 4).w(building.w).h(building.h + 4)
+      drawing.child(div().id(`office-building-${space.id}`).absolute().left(building.x).top(building.y - 4).w(building.w).h(building.h + 4)
         .cursor_pointer().tooltip(`${space.name} · ${space.status || "quiet"}`)
         .on_click(() => run("space.select", { id: space.id })));
     }
     if (geometry.board) drawing.child(wallBoard(geometry.board, options));
+    drawing.child(this.weather.render(geometry, cx));
     return drawing;
   }
 }

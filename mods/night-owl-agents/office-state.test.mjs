@@ -51,8 +51,21 @@ function element() {
   return node;
 }
 
-async function officeScene({ agentList = [], terminalList = [] } = {}) {
-  const context = vm.createContext({}), cache = new Map(), commands = [];
+async function officeScene({
+  agentList = [], terminalList = [], weatherStyle = "subtle", cachedWeather,
+  weatherFetch = async () => ({ ok: true, json: async () => ({
+    current: { temperature_2m: 34, weather_code: 2, is_day: 1, time: "2026-12-08T09:15" },
+    daily: { time: ["2026-12-08"], temperature_2m_max: [68.4], temperature_2m_min: [49.6] },
+  }) }),
+} = {}) {
+  const storage = new Map();
+  if (weatherStyle) storage.set("weather-preview-style", weatherStyle);
+  if (cachedWeather) storage.set("weather-cuenca-f", JSON.stringify(cachedWeather));
+  const requests = [];
+  const context = vm.createContext({ localStorage: {
+    getItem: key => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, value),
+  }, fetch: url => { requests.push(url); return weatherFetch(url); } }), cache = new Map(), commands = [];
   const spaces = [{ id: "space-a", name: "First", status: "working" }, { id: "space-b", name: "Second", status: "blocked" }];
   async function load(url) {
     if (cache.has(url.href)) return cache.get(url.href);
@@ -60,10 +73,11 @@ async function officeScene({ agentList = [], terminalList = [] } = {}) {
     cache.set(url.href, module);
     await module.link((name, parent) => {
       if (name.startsWith(".")) return load(new URL(name, parent.identifier));
-      const values = name === "gpui-kit" ? { div: element, View: class {} } : {
+      const values = name === "gpui-kit" ? { div: element, image: path => element().source(path), View: class {} } : {
         theme: () => ({ blocked: "#ff5370" }), settings: () => ({ font_size: 12 }),
         layout: () => ({ id: "sidebar", size: { px: 365 } }), checking: () => true,
         window: () => ({ visible: true }),
+        nextCommand: () => new Promise(() => {}),
         agents: () => agentList, terminals: () => terminalList, spaces: () => spaces, shared: () => undefined,
         run: (command, args) => commands.push({ command, args }),
       };
@@ -79,12 +93,264 @@ async function officeScene({ agentList = [], terminalList = [] } = {}) {
   await office.evaluate();
   const main = await load(new URL("./main.js", import.meta.url));
   await main.evaluate();
-  return { ...module.namespace, Office: office.namespace.Office, OfficeView: main.namespace.default, commands };
+  return { ...module.namespace, Office: office.namespace.Office, OfficeView: main.namespace.default, commands, requests, storage };
 }
 
 function nodes(node) {
   return typeof node === "object" && node !== null ? [node, ...node.kids.flatMap(nodes)] : [];
 }
+
+test("weather cycles through six designs, keeps the same live reading and persists the choice", async () => {
+  const { Office } = await officeScene();
+  const office = new Office();
+  await office.weather.refresh();
+  let notifications = 0;
+  const cx = { notify: () => notifications++ };
+  for (const [label, background, border] of [
+    ["B · Subtle Text Pill", "#071c2a", "#365d7e"],
+    ["C · Filled Pill (Muted)", "#2c4e79", undefined],
+    ["L · Neon Glow (Accent)", undefined, undefined],
+    ["D · Outline Pill", "#031521", "#eef5fb"],
+    ["Glass Neon", undefined, undefined],
+    ["Highlight Badge", undefined, undefined],
+  ]) {
+    const rendered = nodes(office.render(365, 190 / 0.3, cx));
+    const pill = rendered.find(node => node.style.id === "office-weather");
+    assert.ok(pill.style.tooltip.includes(label));
+    assert.ok(pill.style.tooltip.startsWith("Cuenca, Ecuador · 34°F"));
+    assert.equal(pill.style.bg, background);
+    assert.equal(pill.style.border_color, border);
+    assert.equal(rendered.some(node => node.style.id === "office-wall-cloud"), false);
+    assert.ok(nodes(pill).some(node => node.style.source === "mods/night-owl-agents/weather/partly-cloudy-day.svg"));
+    assert.ok(nodes(pill).some(node => node.kids.includes("34°F")));
+    assert.equal(nodes(pill).some(node => node.style.source === "mods/night-owl-agents/weather/neon-pill.svg"), label.startsWith("L"));
+    const restored = new Office();
+    const restoredPill = nodes(restored.render(365, 190 / 0.3)).find(node => node.style.id === "office-weather");
+    assert.ok(restoredPill.style.tooltip.includes(label));
+    pill.style.on_click({}, cx);
+  }
+  assert.equal(notifications, 6);
+  const pill = nodes(office.render(365, 190 / 0.3)).find(node => node.style.id === "office-weather");
+  assert.ok(pill.style.tooltip.includes("B ·"));
+});
+
+test("Glass Neon and Highlight Badge use distinct full-card gradient artwork and location pins", async () => {
+  for (const [style, asset, label] of [
+    ["glass", "glass-neon", "Glass Neon"],
+    ["highlight", "highlight-badge", "Highlight Badge"],
+  ]) {
+    const { Office } = await officeScene({ weatherStyle: style });
+    const office = new Office();
+    await office.weather.refresh();
+    const rendered = nodes(office.render(365, 190 / 0.3));
+    const widget = rendered.find(node => node.style.id === "office-weather");
+    assert.ok(widget.style.tooltip.includes(label));
+    assert.ok(rendered.some(node => node.style.source === "mods/night-owl-agents/weather/location.svg"));
+    const background = rendered.find(node => node.style.source === `mods/night-owl-agents/weather/${asset}.svg`);
+    assert.deepEqual([background.style.left, background.style.top, background.style.w, background.style.h],
+      [-8, -8, widget.style.w + 16, widget.style.h + 16]);
+    const artwork = await readFile(new URL(`./weather/${asset}.svg`, import.meta.url), "utf8");
+    assert.ok(artwork.includes("<linearGradient"));
+    assert.ok(artwork.includes("feGaussianBlur"));
+    assert.ok(rendered.some(node => node.kids.includes("Cuenca")));
+    assert.ok(rendered.some(node => node.kids.includes("H: 68°  L: 50°")));
+  }
+});
+test("weather pill stays above the rack and outside the skyline at sidebar widths, hiding on short walls", async () => {
+  const { Office, sceneLayout } = await officeScene();
+  const office = new Office();
+  for (const width of [220, 300, 365, 480]) {
+    const geometry = sceneLayout(width, 190 / 0.3);
+    const pill = nodes(office.render(width, 190 / 0.3)).find(node => node.style.id === "office-weather");
+    assert.ok(pill.style.left > geometry.wins[0].x + geometry.wins[0].w);
+    assert.ok(pill.style.left + pill.style.w <= width);
+    assert.ok(pill.style.top + pill.style.h + 10 <= geometry.rackTop);
+    assert.equal(pill.style.left + pill.style.w / 2, geometry.rackX + geometry.rackW / 2);
+    assert.equal(pill.style.top, Math.round((geometry.rackTop - pill.style.h) / 2));
+  }
+  assert.equal(nodes(office.render(365, 80 / 0.3)).some(node => node.style.id === "office-weather"), false);
+  const compact = nodes(office.render(365, 182 / 0.3)).find(node => node.style.id === "office-weather");
+  assert.ok(compact, "the complete card fits the live, slightly shorter office viewport");
+  assert.ok(compact.style.top + compact.style.h + 6 <= sceneLayout(365, 182 / 0.3).rackTop);
+});
+
+test("Cuenca weather requests Fahrenheit without a key and defaults to the chosen neon design", async () => {
+  const { Office, requests } = await officeScene({ weatherStyle: null });
+  const office = new Office();
+  let rendered = nodes(office.render(365, 190 / 0.3));
+  assert.ok(rendered.some(node => node.kids.includes("—°F")));
+  await office.weather.refresh();
+  rendered = nodes(office.render(365, 190 / 0.3));
+  assert.ok(rendered.some(node => node.kids.includes("34°F")));
+  assert.ok(rendered.some(node => node.style.source === "mods/night-owl-agents/weather/neon-pill.svg"));
+  const url = new URL(requests[0]);
+  assert.equal(url.hostname, "api.open-meteo.com");
+  assert.equal(url.searchParams.get("latitude"), "-2.8953");
+  assert.equal(url.searchParams.get("longitude"), "-78.9963");
+  assert.equal(url.searchParams.get("temperature_unit"), "fahrenheit");
+  assert.equal(url.searchParams.get("daily"), "temperature_2m_max,temperature_2m_min");
+  assert.equal(url.searchParams.get("forecast_days"), "1");
+  assert.equal(url.searchParams.get("timezone"), "America/Guayaquil");
+  assert.equal(url.searchParams.has("apikey"), false);
+  const pill = rendered.find(node => node.style.id === "office-weather");
+  assert.ok(pill.style.tooltip.includes("Open-Meteo (CC BY 4.0)"));
+  await office.weather.refresh();
+  assert.equal(requests.length, 1, "fresh data prevents repeated network calls");
+});
+
+test("weather shows Cuenca above the temperature and today's Fahrenheit high and low below", async () => {
+  const { Office } = await officeScene({ weatherStyle: "neon" });
+  const office = new Office();
+  await office.weather.refresh();
+  const rendered = nodes(office.render(365, 190 / 0.3));
+  const widget = rendered.find(node => node.style.id === "office-weather");
+  assert.deepEqual(widget.kids.map(node => node.style.id).filter(Boolean),
+    ["office-weather-city", "office-weather-pill", "office-weather-range"]);
+  assert.ok(rendered.find(node => node.style.id === "office-weather-city").kids.includes("Cuenca"));
+  assert.ok(rendered.find(node => node.style.id === "office-weather-range").kids.includes("H: 68°  L: 50°"));
+  assert.ok(widget.style.tooltip.includes("H: 68°  L: 50° (°F) · 2026-12-08"));
+  assert.equal(widget.style.h, 64);
+  assert.deepEqual(widget.kids.filter(node => node.style.id).map(node => node.style.h), [12, 24, 12]);
+  assert.equal(widget.style.py, 8);
+  assert.equal(widget.style.rounded, 14);
+  const border = widget.kids.find(node => node.style.source === "mods/night-owl-agents/weather/neon-pill.svg");
+  assert.deepEqual([border.style.left, border.style.top, border.style.w, border.style.h],
+    [-8, -8, widget.style.w + 16, widget.style.h + 16]);
+  assert.equal(rendered.find(node => node.style.id === "office-weather-pill").style.border_color, undefined);
+  const restored = new Office();
+  assert.ok(nodes(restored.render(365, 190 / 0.3)).some(node => node.kids.includes("H: 68°  L: 50°")));
+});
+
+test("weather hierarchy emphasizes the current temperature without loosening the compact layout", async () => {
+  const { Office } = await officeScene({ weatherStyle: "neon" });
+  const office = new Office();
+  await office.weather.refresh();
+  for (const [width, expectedSizes] of [[220, [9, 14, 8]], [365, [11, 20, 10]], [480, [11, 20, 10]]]) {
+    const rendered = nodes(office.render(width, 190 / 0.3));
+    const city = rendered.find(node => node.style.id === "office-weather-city");
+    const temperature = rendered.find(node => node.style.id === "office-weather-temperature");
+    const range = rendered.find(node => node.style.id === "office-weather-range");
+    const current = rendered.find(node => node.style.id === "office-weather-pill");
+    assert.deepEqual([city.style.text_size, temperature.style.text_size, range.style.text_size], expectedSizes);
+    assert.equal(temperature.style.font_bold, true);
+    assert.deepEqual([city.style.line_height, temperature.style.line_height, range.style.line_height], ["12px", "24px", "12px"]);
+    assert.equal(current.style.justify_center, true);
+    assert.ok(nodes(city).some(node => node.style.source === "mods/night-owl-agents/weather/location.svg"));
+  }
+});
+
+test("long Fahrenheit readings reduce their size to stay beside the icon", async () => {
+  const { Office } = await officeScene({
+    weatherFetch: async () => ({ ok: true, json: async () => ({
+      current: { temperature_2m: -12, weather_code: 3, is_day: 0 },
+    }) }),
+  });
+  const office = new Office();
+  await office.weather.refresh();
+  const temperature = nodes(office.render(365, 190 / 0.3)).find(node => node.style.id === "office-weather-temperature");
+  assert.ok(temperature.kids.includes("-12°F"));
+  assert.equal(temperature.style.text_size, 18);
+});
+
+test("missing, invalid or mismatched daily ranges show dashes without hiding current weather", async () => {
+  for (const daily of [
+    undefined,
+    { time: ["2026-12-08"], temperature_2m_max: [null], temperature_2m_min: [null] },
+    { time: ["2026-12-08"], temperature_2m_max: [45], temperature_2m_min: [60] },
+    { time: ["2026-12-09"], temperature_2m_max: [68], temperature_2m_min: [50] },
+  ]) {
+    const { Office } = await officeScene({ weatherFetch: async () => ({
+      ok: true, json: async () => ({
+        current: { temperature_2m: 62, weather_code: 3, is_day: 1, time: "2026-12-08T09:15" }, daily,
+      }),
+    }) });
+    const office = new Office();
+    await office.weather.refresh();
+    const rendered = nodes(office.render(365, 190 / 0.3));
+    assert.ok(rendered.some(node => node.kids.includes("62°F")));
+    assert.ok(rendered.some(node => node.kids.includes("H: —°  L: —°")));
+  }
+});
+
+test("a recent current-only cache refreshes immediately to retrieve the new daily range", async () => {
+  const { Office, requests } = await officeScene({
+    cachedWeather: { current: { temperature_2m: 62, weather_code: 3, is_day: 1 }, fetchedAt: Date.now() },
+  });
+  const office = new Office();
+  await office.weather.refresh();
+  assert.equal(requests.length, 1);
+  assert.ok(nodes(office.render(365, 190 / 0.3)).some(node => node.kids.includes("H: 68°  L: 50°")));
+});
+
+test("weather condition codes select bundled full-color Meteocons, including night and precipitation", async () => {
+  for (const [weather_code, is_day, icon] of [
+    [0, 1, "clear-day"], [1, 0, "clear-night"], [2, 0, "partly-cloudy-night"],
+    [3, 1, "overcast"], [45, 1, "fog"], [48, 0, "fog"],
+    [51, 1, "drizzle"], [57, 1, "sleet"], [67, 1, "sleet"],
+    [61, 1, "rain"], [82, 1, "rain"], [75, 1, "snow"], [86, 1, "snow"],
+    [95, 1, "thunderstorms-day"], [99, 0, "thunderstorms-night"],
+  ]) {
+    const { Office } = await officeScene({ weatherFetch: async () => ({
+      ok: true, json: async () => ({ current: { temperature_2m: 61.7, weather_code, is_day } }),
+    }) });
+    const office = new Office();
+    await office.weather.refresh();
+    const rendered = nodes(office.render(365, 190 / 0.3));
+    assert.ok(rendered.some(node => node.style.source === `mods/night-owl-agents/weather/${icon}.svg`), icon);
+    assert.ok(rendered.some(node => node.kids.includes("62°F")));
+    assert.ok((await readFile(new URL(`./weather/${icon}.svg`, import.meta.url), "utf8")).includes("<svg"));
+  }
+});
+
+test("weather failures show unavailable or retain a clearly marked cached reading", async () => {
+  for (const weatherFetch of [
+    async () => { throw new Error("Offline"); },
+    async () => ({ ok: false, status: 503 }),
+    async () => ({ ok: true, json: async () => ({ current: { temperature_2m: null } }) }),
+    async () => ({ ok: true, json: async () => ({ current: { temperature_2m: 60, weather_code: 999, is_day: 1 } }) }),
+  ]) {
+    const { Office } = await officeScene({ weatherFetch });
+    const office = new Office();
+    await office.weather.refresh();
+    const rendered = nodes(office.render(365, 190 / 0.3));
+    assert.ok(rendered.some(node => node.kids.includes("—°F")));
+    assert.ok(rendered.find(node => node.style.id === "office-weather").style.tooltip.includes("Weather unavailable"));
+  }
+  const { Office, requests } = await officeScene({
+    cachedWeather: { current: { temperature_2m: 59.2, weather_code: 3, is_day: 1 }, fetchedAt: Date.now() - 16 * 60000 },
+    weatherFetch: async () => { throw new Error("Offline"); },
+  });
+  const office = new Office();
+  await office.weather.refresh();
+  const rendered = nodes(office.render(365, 190 / 0.3));
+  assert.equal(requests.length, 1);
+  assert.ok(rendered.some(node => node.kids.includes("59°F")));
+  assert.ok(rendered.find(node => node.style.id === "office-weather").style.tooltip.includes("last known weather"));
+});
+
+test("expired weather is not displayed and concurrent refreshes share one request", async () => {
+  let finish;
+  const response = new Promise(resolve => { finish = resolve; });
+  const { Office, requests } = await officeScene({
+    cachedWeather: { current: { temperature_2m: 90, weather_code: 0, is_day: 1 }, fetchedAt: Date.now() - 25 * 3600000 },
+    weatherFetch: () => response,
+  });
+  const office = new Office();
+  assert.ok(nodes(office.render(365, 190 / 0.3)).some(node => node.kids.includes("—°F")));
+  const first = office.weather.refresh();
+  await office.weather.refresh();
+  assert.equal(requests.length, 1);
+  finish({ ok: true, json: async () => ({ current: { temperature_2m: 60, weather_code: 0, is_day: 1 } }) });
+  await first;
+  assert.ok(nodes(office.render(365, 190 / 0.3)).some(node => node.kids.includes("60°F")));
+});
+
+test("mod checks never start weather requests or background tasks", async () => {
+  const { OfficeView, requests } = await officeScene();
+  const view = new OfficeView();
+  view.init({}, { spawn() { assert.fail("mod checks must not spawn background tasks"); } });
+  assert.equal(requests.length, 0);
+});
 
 test("ticker uses readable nine-pixel text inside a taller box with room to scroll", async () => {
   const { Office, sceneLayout } = await officeScene();
@@ -600,7 +866,7 @@ test("clicking the rendered office buildings still selects their real spaces aft
   const office = new Office();
   for (const width of [220, 365, 600]) {
     const height = 190 / 0.3;
-    const hotspots = nodes(office.render(width, height)).filter(node => node.style.cursor_pointer);
+    const hotspots = nodes(office.render(width, height)).filter(node => node.style.cursor_pointer && node.style.id?.startsWith("office-building-"));
     assert.equal(hotspots.length, 2);
     for (const [index, hotspot] of hotspots.entries()) {
       const building = sceneLayout(width, height).buildings[index];

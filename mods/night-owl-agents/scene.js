@@ -370,7 +370,7 @@ function cloudPixels(out, scale, colors, rim) {
   }
 }
 
-function pixelOfficeWall(out, W, yH, A, wins) {
+function pixelOfficeWall(out, W, yH, A, wins, weatherPill) {
   // The same wall continues behind the office, independently of outdoor time.
   out.push(workspaceArchitecture(W, yH, wins[0]));
   out.push(
@@ -381,7 +381,7 @@ function pixelOfficeWall(out, W, yH, A, wins) {
 
   // The sole outdoor-shaped wall ornament in the approved reference.
   const last = wins[wins.length - 1];
-  if (last) {
+  if (last && !weatherPill) {
     const cloudX = last.x + last.w + 23, room = W - cloudX - 10;
     if (room >= 53 && yH >= 70) {
       const scale = Math.min(2, room / CLOUD_ART.wall.width), pixels = [];
@@ -644,7 +644,7 @@ export function scene(W, H, opts = {}) {
   const L = [];
 
   const A = OFFICE_ART[ph.name];
-  pixelOfficeWall(L,W,yH,A,wins);
+  pixelOfficeWall(L,W,yH,A,wins,opts.weatherPill);
   pixelOfficeFloor(L,W,H * 0.3,Lo);
 
   // Each opening owns its complete outdoor layer, clipped natively before

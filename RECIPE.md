@@ -108,7 +108,31 @@ Both shell and agent pane headers retain their folder and Git badges.
   with varied 2–3.6-second rhythms and opposing directions. The selection stays
   stable across time-of-day views, independently of whether lights are on. Most lights
   stay off by day, fewer are lit at dawn, and dusk/night use full occupancy.
-  Outdoor colors still follow local time. The separate wall cloud stays blue. The navy ticker keeps
+   Outdoor colors still follow local time. A centered Neon Glow weather pill
+   replaces the separate wall cloud above the workstation. It shows Cuenca,
+   Ecuador above the current temperature, with today's H/L below (all °F),
+   from Open-Meteo's current and daily weather endpoint (coordinates
+   -2.8953, -78.9963), using bundled static Meteocons images for WMO condition
+   codes and day/night. No API key or device location lookup is needed.
+   Fetch on startup and every 15 minutes while visible, never during mod checks.
+   Cache readings locally for at most 24 hours; failures retain the last reading
+   with an explicit last-known warning in the tooltip, or show —°F if unavailable.
+   The tooltip credits Open-Meteo and Meteocons and includes the update timestamp.
+   Click to compare subtle, muted filled, neon glow, white outline, Glass Neon
+   and Highlight Badge designs. Glass Neon adds blue glass-like shading,
+   a pale upper-left highlight and a violet lower-right glow; Highlight Badge
+   uses a purple-to-navy fill with a cyan lower rim. Both include a location pin.
+   the style persists locally, with neon as the default. One rounded border
+   wraps the city, current temperature and H/L in a compact 64px-high card,
+   centered above the workstation. Daily highs/lows use Cuenca's
+   America/Guayaquil calendar date; missing ranges show dashes, never zero.
+   Its hierarchy is a muted location-pin/city row, a dominant bold 20px
+   current temperature beside the Meteocons image, and a quieter 10px H/L row.
+   The rows use explicit 12/24/12px heights and 8px top/bottom padding,
+   preserving the compact spacing without crowding the border;
+   narrow cards and longer Fahrenheit readings reduce type to fit.
+   The pill hides when the wall is too short to avoid covering the rack.
+   The navy ticker keeps
    real messages and native scrolling, with 9px text in a 22px-high box for
    readability; the desk has a warm top and two drawers.
   Monitor/code, server rack/LEDs and cooler geometry, colors and animations are
