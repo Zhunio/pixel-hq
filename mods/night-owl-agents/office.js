@@ -80,7 +80,7 @@ function wallBoard(B, o) {
   };
   const fuel = d.fuel[0], gaugeWidth = fuel ? 24 : 0;
   const textLeft = B.x + gaugeWidth + 18, textWidth = B.w - gaugeWidth - 38;
-  const fit = Math.max(1, Math.floor((textWidth - 2) / textSize(4.55)));
+  const fit = Math.max(1, Math.floor((textWidth - 2) / (textSize(10) * 0.61)));
   const needs = o.needYou > 0;
   const blockedAge = d.blockedSince != null && now - d.blockedSince >= 60000
     ? ` (${ago(d.blockedSince)})` : "";
@@ -107,7 +107,7 @@ function wallBoard(B, o) {
   }
   const text = div().id("office-ticker-text").absolute().left(textLeft).top(B.y + 2).w(textWidth).h(B.h - 4)
     .overflow_hidden().flex().items_center().font_family("JetBrains Mono").font_bold()
-    .text_size(textSize(7.5)).text_color(needs ? theme().blocked : "#ffeb95").frames(frames.slice(0, 600), 250);
+    .text_size(textSize(10)).text_color(needs ? theme().blocked : "#ffeb95").frames(frames.slice(0, 600), 250);
   const indicator = needs ? theme().blocked : "#4bea42";
   const board = div().id("office-ticker").absolute().left(0).top(0).w(B.x + B.w + 4).h(B.y + B.h + 4)
     .tooltip(panels.join("\n"))

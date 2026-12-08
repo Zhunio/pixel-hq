@@ -86,6 +86,21 @@ function nodes(node) {
   return typeof node === "object" && node !== null ? [node, ...node.kids.flatMap(nodes)] : [];
 }
 
+test("ticker uses readable nine-pixel text inside a taller box with room to scroll", async () => {
+  const { Office, sceneLayout } = await officeScene();
+  const office = new Office();
+  const geometry = sceneLayout(365, 190 / 0.3);
+  assert.equal(geometry.board.h, 22);
+  assert.ok(geometry.board.y >= geometry.wins[0].y + geometry.wins[0].h + 10);
+  assert.ok(geometry.board.y + geometry.board.h <= geometry.base - 6);
+  const text = nodes(office.render(365, 190 / 0.3))
+    .find(node => node.style.id === "office-ticker-text");
+  assert.equal(text.style.text_size, 9);
+  assert.equal(text.style.h, 18);
+  const availableWidth = text.style.w - 2;
+  assert.ok(text.style.frames.every(frame => Array.from(frame).length * 9 * 0.61 <= availableWidth));
+});
+
 test("ticker describes finished work in plain language and hides past input requests", async () => {
   const { Office } = await officeScene();
   const office = new Office();

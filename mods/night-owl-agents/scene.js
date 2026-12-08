@@ -241,8 +241,8 @@ export function sceneLayout(W, H) {
         w: Math.max(3, Math.round(wn.w * width)), h: bh, i, seed: wn.seed, roof, roofH, facade, windowColumns, windowFloors };
     });
   });
-  const sill = winY + winH + 4, bx = x0 + 12, bw = cw - 8 - bx, bh = 14;
-  const board = base - sill >= 24 && bw >= 96
+  const sill = winY + winH + 4, bx = x0 + 12, bw = cw - 8 - bx, bh = 22;
+  const board = base - sill >= bh + 12 && bw >= 96
     ? { x: bx, y: snap(sill + Math.max(6, (base - sill - bh) / 2)), w: bw, h: bh } : null;
   return { W, H, yH, base, rackX, rackW, rackCab, rackTop, cw, wins, buildings, board,
     cooler: { x: cw, y: base - 54, w: 20, h: 54 }, plant: { x: 0, y: base - 84, w: 36, h: 84 } };

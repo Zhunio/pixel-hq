@@ -109,7 +109,8 @@ Both shell and agent pane headers retain their folder and Git badges.
   stable across time-of-day views, independently of whether lights are on. Most lights
   stay off by day, fewer are lit at dawn, and dusk/night use full occupancy.
   Outdoor colors still follow local time. The separate wall cloud stays blue. The navy ticker keeps
-  real messages and native scrolling; the desk has a warm top and two drawers.
+   real messages and native scrolling, with 9px text in a 22px-high box for
+   readability; the desk has a warm top and two drawers.
   Monitor/code, server rack/LEDs and cooler geometry, colors and animations are
   unchanged. The terracotta plant retains its completion growth and waiting droop.
 - Pane headers show typing, needs you, shipped, or on break for agents;
