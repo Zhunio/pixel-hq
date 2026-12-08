@@ -231,10 +231,18 @@
               "id": "office",
               "type": "block",
               "content": {
-                "mod": "night-owl-agents"
+                "mod": "night-owl-agents",
+                "props": {
+                  "weatherLocation": {
+                    "name": "Cuenca, Ecuador",
+                    "latitude": -2.8953,
+                    "longitude": -78.9963
+                  },
+                  "weatherUnit": "celsius"
+                }
               },
               "size": {
-                "px": 198
+                "px": 238
               },
               "min": 90
             },
@@ -275,7 +283,7 @@
         }
       ],
       "size": {
-        "px": 365
+        "px": 460
       },
       "min": 44,
       "max": 480,
