@@ -3,8 +3,6 @@
 import { div } from "gpui-kit";
 import { theme } from "herdr";
 import { workspaceArchitecture } from "./architecture.js";
-import { CUENCA } from "./weather.js";
-import { textSize } from "./typography.js";
 
 const U = 4;
 // Extra viewport space below the original wall/workstation coordinate system.
@@ -234,8 +232,7 @@ export function sceneLayout(W, H) {
   const rackCab = rackW >= 64 ? snap(Math.min(28, rackW * 0.34)) : snap(rackW), rackTop = base - snap(Math.min(base - 8, 80));
   const cw = rackX - 30, x0 = 24;
   const winY = snap(yH * 0.10), winH = snap(yH * 0.62);
-  const windowRight = W >= 400 ? Math.min(cw + 20, W - 184) : cw + 20;
-  const wins = [{ x: x0, y: winY, w: Math.max(32, windowRight - x0), h: winH, seed: 1, moon: true }];
+  const wins = [{ x: x0, y: winY, w: Math.max(32, cw + 20 - x0), h: winH, seed: 1, moon: true }];
   const buildings = wins.flatMap((wn) => {
     return OFFICE_TOWERS.map(([left, width, height, roof, facade, windowColumns, windowFloors], i) => {
       const bh = Math.max(8, Math.round(wn.h * height));
@@ -381,103 +378,18 @@ function pixelOfficeWall(out, W, yH, A, wins) {
     r(7, 5, W - 14, 1, "#162d4d"), r(7, 6, W - 14, 2, "#04172d"),
     r(0, yH - 7, W, 7, "#0b1630"), r(0, yH - 7, W, 1, "#344571"),
     r(0, yH - 5, W, 1, "#1d2d56"));
-}
 
-function ceilingLights(out, W, wins) {
-  const opening = wins[0];
-  if (!opening || W < 300) {
-    return;
-  }
-  const centers = [opening.x + Math.round(opening.w * 0.22),
-    opening.x + Math.round(opening.w * 0.78), W - 130, W - 38];
-  for (const [index, center] of centers.entries()) {
-    const pixels = [];
-    // Stepped translucent cones, not an animation or a bright wall overlay.
-    for (let step = 0; step < 5; step++) {
-      pixels.push(r(-12 - step * 3, 8 + step * 3, 24 + step * 6, 3,
-        ["#ffc96520", "#ffc96518", "#ffc96510", "#ffc96509", "#ffc96504"][step]));
+  // The sole outdoor-shaped wall ornament in the approved reference.
+  const last = wins[wins.length - 1];
+  if (last) {
+    const cloudX = last.x + last.w + 23, room = W - cloudX - 10;
+    if (room >= 53 && yH >= 70) {
+      const scale = Math.min(2, room / CLOUD_ART.wall.width), pixels = [];
+      cloudPixels(pixels, scale, A === OFFICE_ART.day ? A.cloud : OFFICE_ART.night.cloud);
+      out.push(div().id("office-wall-cloud").absolute().left(cloudX).top(Math.max(10, Math.round(yH * 0.14)))
+        .w(Math.round(CLOUD_ART.wall.width * scale)).h(Math.round(CLOUD_ART.wall.height * scale)).children(pixels));
     }
-    pixels.push(r(-1, 0, 2, 4, "#3c5369"), r(-14, 4, 28, 3, "#10263e"),
-      r(-11, 7, 22, 2, "#bba879"), r(-9, 9, 18, 2, "#ffe7a3"),
-      r(-6, 11, 12, 1, "#fff0bd"));
-    out.push(div().id(`office-ceiling-light-${index}`).absolute().left(center).top(3)
-      .w(1).h(27).children(pixels));
   }
-}
-
-function timeAndWeather(out, W, yH, wins, now, opts) {
-  const opening = wins[0];
-  if (!opening) {
-    return;
-  }
-  const x = opening.x + opening.w + 15, width = Math.floor(W - x - 8);
-  const short = yH < 220;
-  const height = short ? 62 : 92, top = short ? 22 : 30;
-  if (width < 76 || yH < 188) {
-    return;
-  }
-  const wide = width >= 140 && !short, split = width / 2;
-  const weather = opts.weather;
-  const stale = Boolean(weather && (opts.weatherError || now.getTime() - weather.updatedAt > 30 * 60000));
-  const location = opts.location ?? CUENCA;
-  const text = (id, label, left, y, w, size, color = "#e6f1fa") =>
-    div().id(id).absolute().left(left).top(y).w(w).h(size + 5).truncate()
-      .font_family("JetBrains Mono").text_size(textSize(size)).text_color(color).text_center().child(label);
-  const hour = now.getHours(), minute = String(now.getMinutes()).padStart(2, "0");
-  const date = `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][now.getDay()]}, ` +
-    `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][now.getMonth()]} ${now.getDate()}`;
-  const panel = div().id("office-time-weather").absolute().left(x).top(top).w(width).h(height)
-    .tooltip(`${location.name}${weather ? ` · ${weather.label}` : ""} · Weather data: Open-Meteo (CC BY 4.0)\n` +
-      (weather ? `Updated ${new Date(weather.updatedAt).toLocaleTimeString()}${stale ? " · Stale — retrying" : ""}`
-        : opts.weatherError ? "Weather unavailable — retrying" : "Loading weather…"));
-  if (wide) {
-    // Native GPUI has no CSS grid-track API. These shared rows own both
-    // equal-width cells, so the icon cannot move either numeric baseline.
-    // JetBrains Mono provides equal-width (tabular) digits without a font feature.
-    const label = (id, value, size, rowHeight, color = "#e6f1fa") =>
-      div().id(id).w_full().h(rowHeight).flex_none().truncate().text_center()
-        .font_family("JetBrains Mono").font_weight(500).text_size(textSize(size))
-        .line_height(`${rowHeight}px`).text_color(color).child(value);
-    const cell = child => div().w(split).h_full().flex_none().px(2).overflow_hidden()
-      .children(child ? [child] : []);
-    const row = (id, rowHeight, left, right) =>
-      div().id(id).w_full().h(rowHeight).flex_none().flex().children([cell(left), cell(right)]);
-    const clock = div().id("office-clock-row").w_full().h(26).flex_none()
-      .flex().items_baseline().justify_center().gap(4)
-      .children([
-        div().id("office-clock").flex_none().font_family("JetBrains Mono").font_weight(500)
-          .text_size(textSize(22)).line_height("26px").text_color("#e6f1fa")
-          .child(`${hour % 12 || 12}:${minute}`),
-        // Match the smaller font's optical baseline to the numeric line box.
-        div().id("office-clock-period").relative().top(-3).flex_none().font_family("JetBrains Mono")
-          .font_weight(500).text_size(textSize(10)).line_height("14px").text_color("#e6f1fa")
-          .child(hour >= 12 ? "PM" : "AM"),
-      ]);
-    panel.flex().flex_col().gap(4).children([
-      div().id("office-weather-icon-row").w_full().h(26).flex_none()
-        .child(label("office-weather-icon", weather?.icon ?? "—", 23, 26)),
-      row("office-weather-values-row", 26, clock,
-        label("office-temperature", weather ? `${weather.temperature}${weather.unit}` : "—°C", 22, 26)),
-      row("office-weather-details-row", 14,
-        label("office-clock-date", date, 10, 14, "#a9c6d4"),
-        label("office-condition", weather ? `${stale ? "~ " : ""}${weather.label}` : opts.weatherError ? "Offline" : "Loading…",
-          10, 14, "#a9c6d4")),
-      label("office-weather-location", `⌖ ${location.name}`, 10, 14, "#a9c6d4"),
-    ]);
-  } else {
-    panel.children([
-      text("office-clock", `${hour % 12 || 12}:${minute} ${hour >= 12 ? "PM" : "AM"}`, 0, 0, width, 15),
-      text("office-clock-date", date, 0, short ? 18 : 23, width, 9, "#a9c6d4"),
-      text("office-temperature", weather ? `${stale ? "~ " : ""}${weather.icon} ${weather.temperature}${weather.unit}` : opts.weatherError ? "Offline" : "Weather…",
-        0, short ? 31 : 40, width, 14),
-    ]);
-    if (!short) {
-      panel.child(text("office-condition", weather ? `${stale ? "~ " : ""}${weather.label}` : opts.weatherError ? "Offline" : "Loading…",
-        0, 62, width, 9, "#a9c6d4"));
-    }
-    panel.child(text("office-weather-location", `⌖ ${location.name}`, 0, short ? 50 : 77, width, short ? 8 : 10, "#a9c6d4"));
-  }
-  out.push(panel);
 }
 
 function pixelOfficeFloor(out, W, wallHeight, layout) {
@@ -733,8 +645,6 @@ export function scene(W, H, opts = {}) {
 
   const A = OFFICE_ART[ph.name];
   pixelOfficeWall(L,W,yH,A,wins);
-  ceilingLights(L,W,wins);
-  timeAndWeather(L,W,yH,wins,now,opts);
   pixelOfficeFloor(L,W,H * 0.3,Lo);
 
   // Each opening owns its complete outdoor layer, clipped natively before

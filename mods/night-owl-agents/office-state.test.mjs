@@ -61,7 +61,7 @@ async function officeScene({ agentList = [], terminalList = [] } = {}) {
     await module.link((name, parent) => {
       if (name.startsWith(".")) return load(new URL(name, parent.identifier));
       const values = name === "gpui-kit" ? { div: element, View: class {} } : {
-        theme: () => ({ blocked: "#ff5370" }), settings: () => ({ font_size: 12 }), props: () => ({}),
+        theme: () => ({ blocked: "#ff5370" }), settings: () => ({ font_size: 12 }),
         layout: () => ({ id: "sidebar", size: { px: 365 } }), checking: () => true,
         window: () => ({ visible: true }),
         agents: () => agentList, terminals: () => terminalList, spaces: () => spaces, shared: () => undefined,
@@ -307,7 +307,7 @@ test("the office view fills its expanded viewport with floor and a grounded fron
   const { OfficeView, sceneLayout, OFFICE_FLOOR_DEPTH } = await officeScene();
   const layout = JSON.parse(await readFile(new URL("../../layouts/night-owl-pixel.json", import.meta.url), "utf8"));
   const blocks = node => [node, ...(node.children ?? []).flatMap(blocks)];
-  assert.equal(blocks(layout).find(node => node.id === "office").size.px, 230 + OFFICE_FLOOR_DEPTH);
+  assert.equal(blocks(layout).find(node => node.id === "office").size.px, 190 + OFFICE_FLOOR_DEPTH);
   for (const width of [300, 365, 480]) {
     const view = new OfficeView();
     view.init({}, {});
@@ -511,14 +511,19 @@ test("city windows stay readable, recessed and separated across sidebar widths",
   }
 });
 
-test("outdoor sculpted clouds retain their drift and time-of-day lighting", async () => {
+test("sculpted clouds keep the wall blue while outdoor clouds receive time-of-day lighting", async () => {
   const { scene } = await officeScene();
   const rendered = nodes(scene(365, 190 / 0.3, { now: new Date(2026, 11, 6, 12) }));
+  const wall = rendered.find(node => node.style.id === "office-wall-cloud");
   const bank = rendered.find(node => node.style.id === "office-cloud-motion-0-0");
   const wisp = rendered.find(node => node.style.id === "office-cloud-motion-0-1");
+  assert.ok(wall.style.w / wall.style.h > 2.5, "wall cloud retains the reference's wide, low silhouette");
   assert.ok(bank.style.w / bank.style.h > 2.5, "left cloud has the reference's broad sculpted silhouette");
   assert.ok(wisp.style.w / wisp.style.h > 2.5 && wisp.style.w < bank.style.w,
     "right cloud is smaller and clipped by the continuous opening");
+  assert.equal(opaqueColorAt(wall, wall.style.left + Math.floor(wall.style.w * 0.85),
+    wall.style.top + Math.floor(wall.style.h * 0.70)), "#203c80", "lower right body is shaded blue, not transparent or wall-colored");
+  assert.equal(wall.motion.length, 0, "wall ornament does not drift");
   for (const cloud of [bank, wisp]) {
     assert.ok(cloud.motion.some(motion => motion.property === "left" && motion.from === 0 &&
       motion.to === 14 && motion.period >= 22000 && motion.period <= 36000));
@@ -532,120 +537,10 @@ test("outdoor sculpted clouds retain their drift and time-of-day lighting", asyn
     .reduce((total, node) => total + node.style.w * node.style.h, 0);
   assert.ok(area("#ffe09a") > 0 && area("#ffe09a") / area() < 0.15,
     "sunrise lights a narrow rim, not the entire cloud face");
-});
-
-test("wall cloud is replaced by time, date, Cuenca weather and four warm ceiling lamps", async () => {
-  const { scene, sceneLayout } = await officeScene();
-  const now = new Date(2026, 11, 8, 22, 24);
-  const rendered = nodes(scene(460, 230 / 0.3, {
-    now, weather: { temperature: 16, unit: "°C", label: "Partly cloudy", icon: "☁️", updatedAt: now.getTime() },
-  }));
-  const find = id => rendered.find(node => node.style.id === id);
-  assert.equal(find("office-wall-cloud"), undefined);
-  assert.deepEqual(find("office-clock").kids, ["10:24"]);
-  assert.deepEqual(find("office-clock-period").kids, ["PM"]);
-  const clockRow = find("office-clock-row");
-  assert.equal(clockRow.style.items_baseline, true, "time and period share a native text baseline");
-  assert.deepEqual(clockRow.kids.map(node => node.style.id), ["office-clock", "office-clock-period"]);
-  assert.equal(find("office-clock-period").style.absolute, undefined, "period follows the time, not a separate wall coordinate");
-  assert.deepEqual(find("office-clock-date").kids, ["Tue, Dec 8"]);
-  assert.deepEqual(find("office-temperature").kids, ["16°C"]);
-  assert.deepEqual(find("office-condition").kids, ["Partly cloudy"]);
-  assert.deepEqual(find("office-weather-location").kids, ["⌖ Cuenca, Ecuador"]);
-  assert.equal(find("office-weather-location").style.text_color, find("office-clock-date").style.text_color,
-    "location uses the same muted color as the date");
-  assert.match(find("office-time-weather").style.tooltip, /Open-Meteo/);
-  const panel = find("office-time-weather").style;
-  const geometry = sceneLayout(460, 230 / 0.3);
-  assert.ok(panel.left > geometry.wins[0].x + geometry.wins[0].w + 7, "outside the window frame");
-  assert.ok(panel.left + panel.w <= 460, "inside the sidebar");
-  assert.ok(panel.top + panel.h < geometry.rackTop - 14, "above the server and radio");
-  const lamps = rendered.filter(node => String(node.style.id).startsWith("office-ceiling-light-"));
-  assert.equal(lamps.length, 4);
-  assert.ok(lamps.every(lamp => nodes(lamp).some(node => node.style.bg === "#ffe7a3")));
-});
-
-test("weather loading, offline and stale states never invent a temperature", async () => {
-  const { scene } = await officeScene();
-  const now = new Date(2026, 11, 8, 0, 5);
-  const render = opts => nodes(scene(460, 230 / 0.3, { now, ...opts }));
-  const find = (tree, id) => tree.find(node => node.style.id === id);
-  assert.deepEqual(find(render({}), "office-clock").kids, ["12:05"]);
-  assert.deepEqual(find(render({}), "office-temperature").kids, ["—°C"]);
-  assert.deepEqual(find(render({ weatherError: true }), "office-condition").kids, ["Offline"]);
-  const stale = render({ weatherError: true,
-    weather: { temperature: 12, unit: "°C", label: "Rain", icon: "🌧️", updatedAt: now.getTime() - 3600000 } });
-  assert.deepEqual(find(stale, "office-temperature").kids, ["12°C"]);
-  assert.deepEqual(find(stale, "office-condition").kids, ["~ Rain"]);
-  assert.match(find(stale, "office-time-weather").style.tooltip, /Stale/);
-});
-
-test("shared rows keep clock/weather and date/condition baselines aligned as values change", async () => {
-  const { scene } = await officeScene();
-  for (const [hour, temperature, label, location] of [
-    [1, 9, "Rain", "Cuenca, Ecuador"],
-    [11, -12, "Thunderstorm", "Quito, Ecuador"],
-    [22, 100, "Partly cloudy", "A much longer changing location"],
-  ]) {
-    const now = new Date(2026, 11, 8, hour, 8);
-    const rendered = nodes(scene(460, 230 / 0.3, {
-      now, location: { name: location },
-      weather: { temperature, unit: "°C", label, icon: "🌧️", updatedAt: now.getTime() },
-    }));
-    const find = id => rendered.find(node => node.style.id === id);
-    const panel = find("office-time-weather");
-    const iconRow = find("office-weather-icon-row");
-    const valueRow = find("office-weather-values-row");
-    const detailRow = find("office-weather-details-row");
-    assert.deepEqual(panel.kids.map(node => node.style.id), [
-      "office-weather-icon-row", "office-weather-values-row", "office-weather-details-row", "office-weather-location",
-    ]);
-    assert.equal(iconRow.style.w_full, true, "icon row spans both columns");
-    assert.equal(iconRow.kids.length, 1);
-    assert.equal(iconRow.kids[0].style.id, "office-weather-icon");
-    assert.equal(iconRow.kids[0].style.w_full, true, "weather icon centers above the gap between time and temperature");
-    assert.equal(valueRow.kids[0].kids[0].style.id, "office-clock-row");
-    assert.equal(valueRow.kids[1].kids[0].style.id, "office-temperature");
-    assert.equal(detailRow.kids[0].kids[0].style.id, "office-clock-date");
-    assert.equal(detailRow.kids[1].kids[0].style.id, "office-condition");
-    for (const row of [valueRow, detailRow]) {
-      assert.equal(row.kids[0].style.w, panel.style.w / 2);
-      assert.equal(row.kids[1].style.w, panel.style.w / 2);
-      assert.equal(row.kids[0].style.px, row.kids[1].style.px, "equal cell padding");
-    }
-    for (const field of ["text_size", "font_weight", "line_height", "font_family", "text_color"]) {
-      assert.equal(find("office-clock").style[field], find("office-temperature").style[field], field);
-      assert.equal(find("office-clock-date").style[field], find("office-condition").style[field], field);
-    }
-    assert.equal(find("office-clock").style.font_family, "JetBrains Mono", "monospace digits are tabular");
-    assert.ok(find("office-clock-period").style.text_size < find("office-clock").style.text_size);
-    assert.equal(find("office-clock-row").style.justify_center, true);
-    for (const id of ["office-clock-date", "office-weather-icon", "office-temperature", "office-condition"]) {
-      assert.equal(find(id).style.text_center, true, `${id} stays centered`);
-    }
-    const locationRow = find("office-weather-location").style;
-    assert.equal(locationRow.w_full, true);
-    assert.equal(locationRow.text_center, true, "icon and location center together as one label");
-    assert.equal(panel.style.gap, 4);
-    assert.equal(panel.kids.reduce((height, node) => height + node.style.h, 0) + 3 * panel.style.gap, 92,
-      "shared row heights and spacing fit the original section");
-    assert.equal(panel.style.h, 92, "section height is unchanged");
-    assert.ok(!nodes(panel).some(node => node.style.bg || node.style.border_1),
-      "no separator, border or added background");
-  }
-});
-
-test("weather panel stays above the workstation when the office is resized", async () => {
-  const { scene, sceneLayout } = await officeScene();
-  for (const width of [365, 460, 480]) {
-    for (const height of [190, 230]) {
-      const rendered = nodes(scene(width, height / 0.3));
-      const panel = rendered.find(node => node.style.id === "office-time-weather").style;
-      assert.ok(panel.top + panel.h <= sceneLayout(width, height / 0.3).rackTop - 14);
-    }
-  }
-  assert.ok(!nodes(scene(460, 150 / 0.3)).some(node => node.style.id === "office-time-weather"),
-    "very short panels prioritize the artwork instead of overlapping furniture");
+  const wallStyle = hour => nodes(nodes(scene(365, 190 / 0.3, { now: new Date(2026, 11, 6, hour) }))
+    .find(node => node.style.id === "office-wall-cloud")).map(node => node.style);
+  assert.deepEqual(wallStyle(6), wallStyle(23), "the wall cloud is blue, not a sunrise cloud");
+  assert.deepEqual(wallStyle(19), wallStyle(23), "the wall cloud is blue, not a sunset cloud");
 });
 
 test("the navy ticker retains real messages, scrolling, alerts and reported quota data", async () => {

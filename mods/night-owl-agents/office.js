@@ -12,7 +12,7 @@ export class Office {
     this.state = new OfficeState(saved?.today ?? shared("pixel-hq.today"), saved?.events ?? []);
   }
 
-  render(width, height, environment = {}) {
+  render(width, height) {
     const now = Date.now(), list = agents(), all = terminals();
     const today = this.state.update(list, now);
     const saved = JSON.stringify({ today, events: this.state.events });
@@ -23,7 +23,7 @@ export class Office {
     const activity = activityAll(all);
     const blocked = list.filter(agent => agent.status === "blocked");
     const options = {
-      ...environment, now: new Date(now), music: false,
+      now: new Date(now), music: false,
       spaces: spaces().map(space => ({ id: space.id, name: space.name, status: space.status, active: space.active })),
       needYou: blocked.length,
       load: list.reduce((total, agent) => {

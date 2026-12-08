@@ -16,10 +16,6 @@ Comparison layout: `layouts/pixel-hq-night-owl.json` (unchanged).
 - `activity.js`: existing `agent.threads`, `agent.jobs`, `agent.jobs_started`,
   `agent.jobs_long`, and real child-terminal reporting contract, for all agents.
 - `main.js`: office illustration only, above the unified Spaces tree.
-- `weather.js`: Open-Meteo current conditions, reusable system weather symbols,
-  and a configurable location input (Cuenca, Ecuador by default). No API key,
-  IP lookup, location tracking, or automatic geolocation. The clock uses the
-  computer's local time. API attribution is available on the panel's tooltip.
 
 The approved panorama keeps its sky, frame and local-time celestial path.
 Layered navy wall shading, a shallow reflected-light floor and warm timber

@@ -102,23 +102,13 @@ Both shell and agent pane headers retain their folder and Git badges.
   Never replace the shared stock `toast` mod or change other layouts.
 - Ticker data comes from agents and core labels. Buildings select
   spaces. No music or Pixel HQ dashboard/updater launches.
-- The office has one uninterrupted panoramic window with no mullions.
+- The office has one uninterrupted panoramic window and no clock or mullions.
   Its handcrafted skyline keeps twelve stable workspace targets across all four
   local-time views. A scattered 25% of each building's windows (rounded up) fade
   with varied 2–3.6-second rhythms and opposing directions. The selection stays
   stable across time-of-day views, independently of whether lights are on. Most lights
   stay off by day, fewer are lit at dawn, and dusk/night use full occupancy.
-  Outdoor colors still follow local time. In place of the separate wall cloud,
-  a clock/date and Open-Meteo current-weather panel sit outside the window.
-  Weather starts in Cuenca, Ecuador (°C), refreshes every 15 minutes while visible,
-  and retries failures after five minutes. Stale readings are marked with `~`;
-  loading/offline states never invent a temperature. Reusable system weather
-  symbols avoid custom artwork for every condition. Four warm pixel ceiling
-  lamps illuminate the wall. The sidebar is 460px wide and the office 238px tall.
-  The office block's `weatherLocation` props (`name`, `latitude`, `longitude`)
-  and `weatherUnit` (`celsius` or `fahrenheit`) configure the source independently
-  of the drawing; automatic location detection is not enabled.
-  The navy ticker keeps
+  Outdoor colors still follow local time. The separate wall cloud stays blue. The navy ticker keeps
    real messages and native scrolling, with 9px text in a 22px-high box for
    readability; the desk has a warm top and two drawers.
   Monitor/code, server rack/LEDs and cooler geometry, colors and animations are
