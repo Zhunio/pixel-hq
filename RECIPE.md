@@ -119,8 +119,8 @@ Both shell and agent pane headers retain their folder and Git badges.
    with an explicit last-known warning in the tooltip, or show —°F if unavailable.
    The tooltip credits Open-Meteo and Meteocons and includes the update timestamp.
    Click to compare subtle, muted filled, neon glow, white outline, Glass Neon
-   and Highlight Badge designs. Glass Neon adds blue glass-like shading,
-   a pale upper-left highlight and a violet lower-right glow; Highlight Badge
+   and Highlight Badge designs. Glass Neon adds subdued blue glass-like shading,
+   a soft blue upper-left highlight and a violet lower-right glow; Highlight Badge
    uses a purple-to-navy fill with a cyan lower rim. Both include a location pin.
    the style persists locally, with neon as the default. One rounded border
    wraps the city, current temperature and H/L in a compact 64px-high card,

@@ -136,7 +136,7 @@ test("weather cycles through six designs, keeps the same live reading and persis
 
 test("Glass Neon and Highlight Badge use distinct full-card gradient artwork and location pins", async () => {
   for (const [style, asset, label] of [
-    ["glass", "glass-neon", "Glass Neon"],
+    ["glass", "glass-neon-soft", "Glass Neon"],
     ["highlight", "highlight-badge", "Highlight Badge"],
   ]) {
     const { Office } = await officeScene({ weatherStyle: style });

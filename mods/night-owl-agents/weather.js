@@ -112,7 +112,7 @@ export class Weather {
     } else if (style === "outline") {
       widget.bg("#031521").border_1().border_color("#eef5fb");
     } else {
-      const background = style === "glass" ? "glass-neon" : style === "highlight" ? "highlight-badge" : "neon-pill";
+      const background = style === "glass" ? "glass-neon-soft" : style === "highlight" ? "highlight-badge" : "neon-pill";
       widget.child(image(`mods/night-owl-agents/weather/${background}.svg`)
         .absolute().left(-8).top(-8).w(width + 16).h(height + 16));
     }
