@@ -78,6 +78,19 @@ test("the active tab still fits the available bar and the strip can scroll", asy
   assert.deepEqual(strip.styles.overflow_x_scroll, []);
 });
 
+test("only the active tab gets the thicker rounded blue border", async () => {
+  const { tree } = await renderTabs(1600);
+  const rendered = nodes(tree);
+  const active = rendered.find(node => node?.styles?.id?.[0] === "tab-current");
+  const inactive = rendered.find(node => node?.styles?.id?.[0] === "tab-other");
+  assert.deepEqual(active.styles.border_2, []);
+  assert.equal(active.styles.border_color[0], "#82aaff");
+  assert.equal(active.styles.rounded[0], 6);
+  assert.deepEqual(inactive.styles.border_1, []);
+  assert.equal(inactive.styles.border_2, undefined);
+  assert.equal(inactive.styles.border_color[0], "#25465b");
+});
+
 test("tab labels keep the 11px appearance at every terminal font size", async () => {
   const fontSettings = { font_size: 12 };
   const { render } = await renderTabs(1600, { fontSettings });

@@ -219,7 +219,7 @@ export default class Tabs extends View {
       const ink = c.active ? t.foreground : t.muted;
       const squeeze = c.active && narrowTab;
       const tab = h_flex().id(`tab-${c.id}`).h(Math.max(TAB_HEIGHT, textSize(22))).px(squeeze ? 4 : 13).gap(squeeze ? 4 : 7).rounded(6).border_1().border_color("#25465b").items_center().flex_none().text_size(textSize(12.5))
-        .when(c.active, el => el.bg("#0b2940").font_medium()
+        .when(c.active, el => el.border_2().border_color("#82aaff").bg("#0b2940").font_medium()
           .when(Number.isFinite(tabWidth), tab => tab.max_w(Math.max(0, tabWidth - (compact ? 0 : 18))).tooltip(name)))
         .when(!c.active, el => el.hover(s => s.bg(t.hover)))
         .text_color(ink)
