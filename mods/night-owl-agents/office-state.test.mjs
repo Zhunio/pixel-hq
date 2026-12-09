@@ -260,7 +260,7 @@ test("panorama clock remains available without weather and handles midnight, noo
   }
 });
 
-test("original B clock stays small and centered on the top frame without covering building targets", async () => {
+test("larger B clock centers vertically on the purple frame line without covering building targets", async () => {
   const { Office, sceneLayout } = await officeScene();
   const office = new Office();
   for (const [width, wallHeight] of [[160, 190], [220, 182], [300, 190], [365, 190], [480, 240]]) {
@@ -270,11 +270,15 @@ test("original B clock stays small and centered on the top frame without coverin
     const window = geometry.wins[0];
     assert.equal(rendered.filter(node => node.style.id === "office-clock").length, 1);
     assert.equal(clock.style.left + clock.style.w / 2, window.x + window.w / 2);
-    assert.equal(clock.style.top, Math.max(0, window.y - 11));
+    assert.equal(clock.style.top, Math.max(0, window.y - 10.5));
+    const frame = rendered.find(node => node.style.id === "office-panorama-frame");
+    const purpleLine = nodes(frame).find(node => node.style.bg === "#8063c8" && node.style.h === 1);
+    assert.equal(clock.style.top + clock.style.h / 2, purpleLine.style.top + purpleLine.style.h / 2,
+      "purple window border passes exactly through the clock's vertical center");
     assert.ok(clock.style.left >= 0 && clock.style.left + clock.style.w <= width);
     assert.ok(clock.style.top >= 0 && clock.style.top + clock.style.h <= wallHeight);
-    assert.ok(clock.style.w >= 48 && clock.style.w <= 80);
-    assert.equal(clock.style.h, 16);
+    assert.ok(clock.style.w >= 48 && clock.style.w <= 82);
+    assert.equal(clock.style.h, 18);
     assert.equal(clock.style.bg, "#0b2035");
     assert.equal(clock.style.border_color, "#7661a8");
     assert.equal(clock.style.rounded, 3);
@@ -282,7 +286,11 @@ test("original B clock stays small and centered on the top frame without coverin
     assert.ok(geometry.buildings.every(building => clock.style.top + clock.style.h <= building.y - 4));
     assert.equal(rendered.find(node => node.style.id === "office-clock-time").style.text_color, "#f5f1dd");
     assert.equal(rendered.find(node => node.style.id === "office-clock-period").style.text_color, "#92b8ef");
+    assert.equal(rendered.find(node => node.style.id === "office-clock-time").style.text_size, 12);
+    assert.equal(rendered.find(node => node.style.id === "office-clock-period").style.text_size, 8);
   }
+  const compact = nodes(office.render(365, 80 / 0.3)).find(node => node.style.id === "office-clock");
+  assert.equal(compact.style.h, 16, "very short offices retain a compact clock instead of hiding it");
 });
 
 test("local clock notifies only on visible minute changes and resumes after being hidden", async () => {

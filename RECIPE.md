@@ -122,8 +122,10 @@ Both shell and agent pane headers retain their folder and Git badges.
 - The office has one uninterrupted panoramic window with no mullions.
   A small local-time digital clock is centered on its top frame: navy `#0b2035`,
   a thin purple `#7661a8` border, softly rounded 3px corners, warm off-white
-  time and blue AM/PM. It is 16px high and normally about 56px wide, adapting
-  to the window up to 80px; small windows can use 48px. It stays within the
+  time and blue AM/PM. Its vertical center sits on the purple window-border line.
+  It is 18px high and normally about 58px wide, adapting to the window up to 82px;
+  small windows can use 48px. Very short offices retain a compact 16px-high clock.
+  It stays within the
   office and above building click targets, hiding only when there is no safe room.
   Its handcrafted skyline keeps twelve stable workspace targets across all four
   local-time views. A scattered 25% of each building's windows (rounded up) fade
@@ -152,7 +154,8 @@ Both shell and agent pane headers retain their folder and Git badges.
     There is no inner frame or separate weather-content background. Temperature
     uses Menlo Bold, sized to fit up to 21px (12px on narrow sidebars),
     with an icon up to 38px and a 9px combined city/condition line (7px when narrow).
-    The separate frame clock uses 10px time and a 6px AM/PM suffix. It updates
+    The separate frame clock uses 12px time and an 8px AM/PM suffix
+    (10px and 6px in very short offices). It updates
     at minute changes while visible, independently of weather styling or
     availability, including noon and midnight as 12:00. It uses the computer's
     local time; forecasts retain Cuenca time.
