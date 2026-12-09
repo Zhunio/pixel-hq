@@ -77,8 +77,9 @@ export class Weather {
     const width = Math.min(104, geometry.rackW);
     const clockFirst = STYLES[this.index] === "clock";
     const height = 64;
-    const top = Math.round((geometry.rackTop - (clockFirst ? 68 : height)) / 2);
     const panorama = geometry.wins[0];
+    const stripeTop = Math.max(0, panorama.y - 7);
+    const top = clockFirst ? stripeTop + 6 : Math.round((geometry.rackTop - height) / 2);
     const wallLeft = panorama.x + panorama.w + 8;
     const left = clockFirst ? (wallLeft + geometry.W - width) / 2
       : geometry.rackX + (geometry.rackW - width) / 2;
@@ -110,18 +111,26 @@ export class Weather {
     if (clockFirst) {
       const compact = width < 85;
       const currentSize = compact ? 12 : temperatureSize - 3;
-      const iconSize = compact ? 24 : 30;
-      return widget.rounded(7).py(3).px(5).gap(0).overflow_hidden()
-        .font_family("JetBrains Mono").bg("#041a2d").border_1().border_color("#6654a9")
-        .child(div().id("office-weather-inner-border").absolute().left(2).right(2).top(2).bottom(2)
-          .rounded(4).border_1().border_color("#47589b"))
-        .child(div().absolute().left(6).right(6).top(1).h(1).bg("#8063c8"))
-        .child(div().absolute().left(6).right(6).bottom(1).h(1).bg("#3f69ad"))
-        .child(div().id("office-weather-current").relative().left(-3).h(24).w_full().flex_none().flex().items_center().justify_center().gap(4)
+      const iconSize = compact ? 20 : 26;
+      const screenRange = range.replace(/:/g, "").replace("  ", compact ? " " : " · ");
+      return widget.rounded(3).py(3).px(5).gap(0)
+        .font_family("JetBrains Mono").bg("#080b22").border(2).border_color("#232a5c")
+        .child(div().id("office-weather-top-accent-gold").absolute().left(-2).right(-2).top(-8).h(2)
+          .bg("#ecc48d").loop("opacity", { from: 0.2, to: 1, period: 2600, easing: "ease-in-out" }))
+        .child(div().id("office-weather-top-accent-mint").absolute().left(-2).right(-2).top(-8).h(2)
+          .bg("#7fdbca").loop("opacity", { from: 1, to: 0.2, period: 2600, easing: "ease-in-out" }))
+        .child(div().id("office-weather-city").h(10).w_full().flex_none().flex().items_center().justify_center()
+          .text_size(compact ? 8 : 9).line_height("10px").text_color("#9bafc8").child("CUENCA"))
+        .child(div().id("office-weather-current").relative().left(-3).h(26).w_full().flex_none().flex().items_center().justify_center().gap(4)
           .child(image(`mods/night-owl-agents/weather/${this.data?.icon ?? "not-available"}.svg`)
-            .id("office-weather-icon").size(iconSize).flex_none())
+            .id("office-weather-icon").relative().top(-2).size(iconSize).flex_none())
           .child(div().id("office-weather-temperature").font_bold().text_size(currentSize)
-            .text_color("#f5f1dd").child(temperature)));
+            .text_color("#f5f1dd").child(temperature)))
+        .child(div().id("office-weather-condition").h(9).w_full().flex_none().truncate().text_center()
+          .text_size(compact ? 7 : 8).line_height("9px").text_color("#b8bfd9")
+          .child(this.data?.label ?? (this.failed ? "Unavailable" : "Loading…")))
+        .child(div().id("office-weather-range").h(9).w_full().flex_none().flex().items_center().justify_center()
+          .text_size(compact ? 7 : 8).line_height("9px").text_color("#82aaff").child(screenRange));
     }
     const pill = div().id("office-weather-pill").relative().w_full().h(24).flex_none()
       .rounded(18).flex().items_center().justify_center().gap(1);

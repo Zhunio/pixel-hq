@@ -116,7 +116,7 @@ test("weather cycles through seven designs, keeps the same live reading and pers
     ["D · Outline Pill", "#031521", "#eef5fb"],
     ["Glass Neon", undefined, undefined],
     ["Highlight Badge", undefined, undefined],
-    ["Clock first", "#041a2d", "#6654a9"],
+    ["Clock first", "#080b22", "#232a5c"],
   ]) {
     const rendered = nodes(office.render(365, 190 / 0.3, cx));
     const pill = rendered.find(node => node.style.id === "office-weather");
@@ -161,7 +161,7 @@ test("Glass Neon and Highlight Badge use distinct full-card gradient artwork and
   }
 });
 
-test("saved clock-first weather styling retains its frame and reading without a duplicate clock", async () => {
+test("default weather pairs the monitor log background with a thicker blue frame and the monitor's animated stripe", async () => {
   const { Office, sceneLayout } = await officeScene({ weatherStyle: "clock" });
   const office = new Office();
   await office.weather.refresh();
@@ -172,24 +172,49 @@ test("saved clock-first weather styling retains its frame and reading without a 
     assert.equal(rendered.some(node => node.style.id?.startsWith("office-clock")), false);
     assert.equal(nodes(office.render(width, 190 / 0.3)).filter(node => node.style.id === "office-clock").length, 1);
     assert.equal(card.style.h, 64);
-    assert.equal(card.style.border_1, true);
-    assert.equal(rendered.find(node => node.style.id === "office-weather-inner-border").style.border_color, "#47589b");
-    assert.equal(card.style.bg, "#041a2d");
-    assert.equal(card.style.border_color, "#6654a9");
-    assert.equal(card.style.rounded, 7);
-    assert.equal(card.style.top, Math.round((geometry.rackTop - 68) / 2));
+    assert.equal(card.style.border, 2);
+    assert.equal(rendered.some(node => node.style.id === "office-weather-inner-border"), false);
+    assert.equal(card.style.bg, "#080b22");
+    assert.equal(card.style.border_color, "#232a5c");
+    assert.equal(card.style.rounded, 3);
+    const gold = rendered.find(node => node.style.id === "office-weather-top-accent-gold");
+    const mint = rendered.find(node => node.style.id === "office-weather-top-accent-mint");
+    assert.equal(gold.style.bg, "#ecc48d");
+    assert.equal(mint.style.bg, "#7fdbca");
+    assert.equal(gold.style.h, 2);
+    assert.equal(mint.style.h, 2);
+    assert.equal(card.style.top + card.style.border + gold.style.top, geometry.wins[0].y - 7,
+      "weather stripe and outer panorama frame have identical top-wall padding");
+    assert.equal(gold.style.top, mint.style.top);
+    assert.deepEqual(JSON.parse(JSON.stringify(gold.motion)), [{ property: "opacity", from: 0.2, to: 1, period: 2600, easing: "ease-in-out" }]);
+    assert.deepEqual(JSON.parse(JSON.stringify(mint.motion)), [{ property: "opacity", from: 1, to: 0.2, period: 2600, easing: "ease-in-out" }]);
+    assert.ok(rendered.slice(1).filter(node => node !== gold && node !== mint).every(node => node.style.bg === undefined),
+      "weather content has no separate background");
+    if (width >= 365) {
+      assert.ok(nodes(office.render(width, 190 / 0.3)).some(node => node.style.bg === card.style.bg && node.style.id !== "office-weather"),
+        "weather background matches the actual monitor log panel");
+    }
+    assert.equal(card.style.top, geometry.wins[0].y - 1);
     const wallLeft = geometry.wins[0].x + geometry.wins[0].w + 8;
     assert.equal(card.style.left - wallLeft, geometry.W - card.style.left - card.style.w);
     assert.equal(rendered.find(node => node.style.id === "office-weather-temperature").style.text_size, width <= 300 ? 12 : 17);
     assert.equal(rendered.find(node => node.style.id === "office-weather-current").style.justify_center, true);
     assert.equal(rendered.find(node => node.style.id === "office-weather-icon").style.absolute, undefined);
+    assert.equal(rendered.find(node => node.style.id === "office-weather-icon").style.top, -2,
+      "cloud/rain icon sits slightly higher beside the temperature");
     assert.equal(rendered.find(node => node.style.id === "office-weather-current").style.gap, 4);
     assert.equal(rendered.find(node => node.style.id === "office-weather-current").style.left, -3);
-    assert.equal(rendered.find(node => node.style.id === "office-weather-icon").style.size, width <= 300 ? 24 : 30);
+    assert.equal(rendered.find(node => node.style.id === "office-weather-icon").style.size, width <= 300 ? 20 : 26);
     assert.equal(rendered.some(node => node.style.id === "office-clock-date"), false);
     assert.deepEqual(rendered.find(node => node.style.id === "office-weather-temperature").kids, ["34°F"]);
-    assert.equal(rendered.some(node => node.style.id === "office-weather-condition"), false);
-    assert.equal(rendered.some(node => node.style.id === "office-weather-range"), false);
+    assert.deepEqual(rendered.find(node => node.style.id === "office-weather-city").kids, ["CUENCA"]);
+    assert.deepEqual(rendered.find(node => node.style.id === "office-weather-condition").kids, ["Partly cloudy"]);
+    assert.deepEqual(rendered.find(node => node.style.id === "office-weather-range").kids,
+      [width <= 300 ? "H 68° L 50°" : "H 68° · L 50°"]);
+    const content = ["office-weather-city", "office-weather-current", "office-weather-condition", "office-weather-range"]
+      .map(id => rendered.find(node => node.style.id === id));
+    assert.ok(content.reduce((height, node) => height + node.style.h, 0) + 2 * card.style.py + 2 * card.style.border <= card.style.h,
+      "all four weather rows fit inside the approved frame without changing its size");
     assert.ok(card.style.tooltip.includes("H: 68°  L: 50°"));
     assert.ok(card.style.accessibility_label.includes("Cuenca, Ecuador: 34°F"));
     assert.ok(card.style.left > geometry.wins[0].x + geometry.wins[0].w);
@@ -211,7 +236,7 @@ test("panorama clock remains available without weather and handles midnight, noo
     assert.deepEqual(rendered.find(node => node.style.id === "office-clock-time").kids, [time]);
     assert.deepEqual(rendered.find(node => node.style.id === "office-clock-period").kids, [period]);
     assert.deepEqual(rendered.find(node => node.style.id === "office-weather-temperature").kids, ["—°F"]);
-    assert.equal(rendered.some(node => node.style.id === "office-weather-range"), false);
+    assert.deepEqual(rendered.find(node => node.style.id === "office-weather-range").kids, ["H —° · L —°"]);
     const clock = rendered.find(node => node.style.id === "office-clock");
     assert.equal(clock.style.accessibility_label, `${time} ${period}, TUESDAY, 24 NOVEMBER. Local time.`);
     assert.equal(clock.style.tooltip, `${time} ${period} · TUESDAY, 24 NOVEMBER · Local time`);
