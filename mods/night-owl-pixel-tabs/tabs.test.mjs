@@ -17,6 +17,18 @@ function element() {
 }
 const nodes = node => [node, ...(node?.kids ?? []).flatMap(nodes)];
 
+test("pane headers reserve spacing below a compact title row without terminal padding", async () => {
+  const layout = JSON.parse(await readFile(new URL("../../layouts/night-owl-pixel.json", import.meta.url), "utf8"));
+  const workspace = layout.children.find(node => node.id === "work");
+  const tabs = workspace.children.find(node => node.id === "tabs");
+  const main = workspace.children.find(node => node.id === "work-body")
+    .children.find(node => node.id === "sheet").children.find(node => node.id === "main");
+  assert.equal(tabs.size.px, 46);
+  assert.equal(main.content.pane.header.height, 26);
+  assert.equal(main.content.pane.border.width, 0);
+  assert.deepEqual(layout.terminal_padding, [10, 0]);
+});
+
 test("PIXEL HQ leaves terminal font size to the user's Settings preference", async () => {
   const layout = JSON.parse(await readFile(new URL("../../layouts/night-owl-pixel.json", import.meta.url), "utf8"));
   assert.equal(Object.hasOwn(layout, "font_size"), false);
@@ -61,6 +73,12 @@ async function renderTabs(width, { pane, named = true, fontSettings = { font_siz
   view.rowWidth = width;
   return { tree: view.render({}), title, render: () => view.render({}) };
 }
+
+test("tabs shift up three pixels without changing the height allocated to the terminal", async () => {
+  const { tree } = await renderTabs(1600);
+  assert.deepEqual(tree.styles.top, [-3]);
+  assert.deepEqual(tree.styles.size_full, []);
+});
 
 test("long active and inactive tab titles have no fixed 170px cutoff", async () => {
   const { tree, title } = await renderTabs(1600);

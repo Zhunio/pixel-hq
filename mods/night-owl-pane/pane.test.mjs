@@ -84,6 +84,13 @@ async function header(program, status, blockedColor = "#ff5370") {
 
 const opencode = { key: "opencode", name: "OpenCode", agent: true };
 
+test("pane title content stays 22px tall so the host header leaves spacing below it", async () => {
+  for (const program of [{ key: "zsh", shell: true }, opencode]) {
+    const { view, cx } = await header(program, "idle");
+    assert.deepEqual(view.render(cx).style_h, [22]);
+  }
+});
+
 test("pane titles have no lower border for shells or agents", async () => {
   for (const program of [{ key: "zsh", shell: true }, opencode, { key: "claude", agent: true }]) {
     const { view, cx } = await header(program, "idle");

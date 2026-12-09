@@ -110,7 +110,7 @@ export default class NightOwlPane extends View {
     const pane = p.pane;
     const species = agentOf(p.program?.key)?.species ?? null;
     const bottom = paneFrame(layout())?.header?.position === "bottom";
-    const H = 30;
+    const H = 22;
     const avatar = species
       ? div().flex_none().w(duckWidth(H)).h(H).child(duckMood(mood(st ?? "idle"), H, { species }))
       : div().flex_none().size(22).rounded(5).border_1().border_color("#5f7e97")
@@ -144,7 +144,7 @@ export default class NightOwlPane extends View {
           .on_click((_e, cx) => { cx.stop_propagation(); this.start(field, pane, field === "role" ? (custom.role ?? ROLE(p)) : title, cx); });
     return h_flex()
       .id(`pane-head-${pane}`)
-      .size_full()
+      .w_full().h(22)
       .px(10)
       .gap(9)
       .items_center()

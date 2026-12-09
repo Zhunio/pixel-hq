@@ -315,13 +315,13 @@
                         "content": {
                           "mod": "night-owl-pane"
                         },
-                        "height": 30,
+                        "height": 26,
                         "position": "top",
                         "reveal": "always"
                       },
                       "background": "background",
                       "border": {
-                        "width": 1,
+                        "width": 0,
                         "color": "background"
                       },
                       "focus": {
@@ -402,7 +402,7 @@
   "title": "ZHUNIO HQ",
   "terminal_padding": [
     10,
-    2
+    0
   ],
   "titlebar": "none",
   "traffic_lights": [
