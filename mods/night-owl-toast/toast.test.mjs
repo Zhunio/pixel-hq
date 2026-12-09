@@ -221,3 +221,21 @@ test("notification portraits never show the sidebar laptop, loading indicator or
     portrait = avatar;
   }
 });
+
+test("native event titles remain the message when Herdr's body only repeats space and tab identity", async () => {
+  for (const eventTitle of ["OpenCode finished", "OpenCode needs you"]) {
+    const { render } = await notification({
+      title: eventTitle,
+      body: "bills-of-lading-florida / BOL FL Review",
+      action: { name: "agent.focus", args: { terminal: "bol" } },
+    }, {
+      sessions: [{ terminal: "bol", title: "FL BOL Review", spaceName: "bills-of-lading-florida" }],
+      agents: [{ address: "bol", tab_name: "BOL FL Review", space_name: "bills-of-lading-florida", status: "idle", program: { key: "opencode" } }],
+    });
+    const content = nodes(render()).find(node => node.style.id === "toast-content");
+    assert.deepEqual(content.kids.map(text), [
+      "FL BOL Review · bills-of-lading-florida",
+      eventTitle,
+    ], "original event wording is preserved even after the agent is idle");
+  }
+});

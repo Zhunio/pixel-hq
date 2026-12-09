@@ -128,6 +128,9 @@ Both shell and agent pane headers retain their folder and Git badges.
   Content-sized notifications have a 70px minimum height, 4px frame inset,
   10px horizontal inner padding and a 5px gap between the two rows.
   Original title/body remain in a tooltip.
+  If Herdr's body only repeats the known space/tab identity, the message uses
+  Herdr's original event title instead. Custom body messages are preserved;
+  event wording is never guessed from the agent's current status.
   Native actions, click-to-dismiss,
   supplied icons, multiline sizing, timeouts and machine-login copying remain intact.
   Never replace the shared stock `toast` mod or change other layouts.
@@ -273,3 +276,35 @@ Verify Cmd+P searches a sidebar conversation title (not its numeric tab name),
 shows more than ten sessions in sidebar order, and handles arrows, Enter and
 Escape. Check shell/mod selection and removal of closed tabs while open.
 Switching to another layout must still use Herdr's stock picker.
+
+## Development and maintenance
+
+Node.js is needed only to run the JavaScript tests, not to use the layout:
+
+```sh
+npm test
+```
+
+The optional Claude reporter and its tests need Python 3:
+
+```sh
+npm run test:claude
+```
+
+After installing, check all seven mods:
+
+```sh
+for mod in night-owl-agents night-owl-brand night-owl-pane night-owl-pixel-tabs night-owl-spaces night-owl-toast night-owl-session-picker; do
+  herdr-app check ~/.config/herdr-app/mods/$mod
+done
+```
+
+Checks do not cover every interaction; also verify the layout in Herdr.
+Installed mod edits reload live. Repository edits require copying the changed
+files into Herdr again. On macOS, if `herdr-app` is not on PATH, use the
+executable inside `Herdr.app/Contents/MacOS/Herdr`.
+
+`keys.json` in this repository is the source of truth. Change shortcuts here,
+then reinstall/update; edits made only in Herdr may be overwritten on update.
+New Herdr default shortcuts must be added deliberately. After using Herdr's
+reset shortcut (`ctrl-alt-shift-escape`), reinstall/update to restore these keys.

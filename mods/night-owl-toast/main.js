@@ -31,11 +31,18 @@ function notificationSession(action) {
     && (action.name !== "tab.select" || agent.tab === args.id)
     && (action.name !== "pane.focus" || !args.pane || agent.pane === args.pane));
   if (!agent) return null;
+  const names = [session.title, agent.tab_name, agent.title]
+    .filter(value => typeof value === "string" && value.trim());
+  const spaces = [session.spaceName, agent.space_name]
+    .filter(value => typeof value === "string" && value.trim());
   return {
     title: [session.title, session.spaceName]
       .filter(value => typeof value === "string" && value.trim()).join(" · "),
     species: speciesOf(agent.program?.key ?? agent.app, session.space ?? agent.space),
     status: session.display?.conversation?.status ?? agent.status ?? "idle",
+    identities: [...names, ...spaces.flatMap(space => names.flatMap(name => [
+      `${space} / ${name}`, `${space} · ${name}`, `${name} · ${space}`,
+    ]))],
   };
 }
 
@@ -46,7 +53,9 @@ export default class Toast extends View {
     const login = /^([a-z0-9][a-z0-9_.-]{0,31}) needs login; run hc machine login \1$/.exec(p.body ?? "");
     const command = login ? `hc machine login ${login[1]}` : null;
     const session = login ? null : notificationSession(p.action);
-    const body = session ? p.body || p.title : p.body;
+    // Herdr's native body can be only "space / tab"; its title carries the event.
+    const identityOnly = session?.identities.includes(p.body?.trim());
+    const body = session ? identityOnly && p.title ? p.title : p.body || p.title : p.body;
     const text = value => p.fitHeight
       ? div().child(value)
       : div().truncate().child(typeof value === "string" ? value.split("\n", 1)[0] : value);
