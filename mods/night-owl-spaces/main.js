@@ -396,12 +396,12 @@ export default class Spaces extends View {
       const draw = r => collapsed ? this.compact(r, t) : this.station(r, t, line);
       const bullet = div().relative().w(20).h(20).flex_none().children(pix(line, 20, 20))
         .child(h_flex().absolute().left(0).top(0).size(20).items_center().justify_center().font_family(MONO).font_bold().text_size(textSize(10)).text_color(theme().canvas)
-          .child([...(m ?? "this computer")][0].toUpperCase()))
+          .child([...(m ?? "Zhunio")][0].toUpperCase()))
         .when(!folded && !rebuilt && !login && (mine.length > 0 || !loading(m)), (el) => el.child(div().absolute().left(8).top(18).w(4).h(10).bg(line)));
       const icon = svg(`mods/night-owl-spaces/${m ? "server" : "monitor"}.svg`).size(13).flex_none();
       const badge = div().absolute().right(-3).bottom(-2).size(6).border_1().border_color(t.chrome).bg(connected ? t.ansi2 : t.dim);
       const head = h_flex().relative().id(`machine-${m ?? "local"}`).h(collapsed ? 26 : 28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().text_size(textSize(11)).text_color(t.dim)
-        .when(collapsed, el => el.mt(4).w(RAIL_CELL).justify_center().tooltip(login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"))
+        .when(collapsed, el => el.mt(4).w(RAIL_CELL).justify_center().tooltip(login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "Zhunio"))
         .when(collapsed, el => el.cursor_pointer())
         .when(!collapsed, el => el.mb(2).h(30))
         .hover(s => s.bg(t.hover))
@@ -432,7 +432,7 @@ export default class Spaces extends View {
           .when(hovered, el => el.child(grip(t.dim))))
         .when(!collapsed, el => el.child(bullet))
         .when(collapsed, el => el.child(div().relative().flex_none().child(icon).when(Boolean(m), el => el.child(badge))))
-        .when(!collapsed, el => el.child(div().flex_1().truncate().font_family(MONO).font_bold().text_size(textSize(10)).text_color(connected ? t.foreground : t.dim).when(!renaming, el => el.child(`${(m ?? "this computer").toUpperCase()} LINE`))
+        .when(!collapsed, el => el.child(div().flex_1().truncate().font_family(MONO).font_bold().text_size(textSize(10)).text_color(connected ? t.foreground : t.dim).when(!renaming, el => el.child((m ?? "Zhunio").toUpperCase()))
           .when(renaming, el => el.child(Input.new(this.renaming.input).h(22).text_size(textSize(11)).font_family(MONO).text_color(t.foreground))))
           .when(!connected && !rebuilt && !login, el => el.child(div().flex_none().child((machine?.state ?? "asleep").replace(/_/g, " "))))
           .when(rebuilt, el => el.child(h_flex().flex_none().gap(3).items_center()
@@ -443,14 +443,14 @@ export default class Spaces extends View {
               .on_click((_e, cx) => { cx.stop_propagation(); this.reconnect(machine, cx); })
               .child(repair?.busy ? "Connecting…" : "Connect"))))
           .when(hovered && connected, el => el.child(div().id(`machine-add-${lineKey}`).flex_none().px(4).hover(s => s.bg(t.hover).text_color(t.foreground))
-            .tooltip(`New station on ${m ?? "this computer"}`)
+            .tooltip(`New station on ${m ?? "Zhunio"}`)
             .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: m ?? "" }); }).child(svg("mods/night-owl-spaces/plus.svg").size(10))))
           .child(div().flex_none().child(`${mine.length} ${mine.length === 1 ? "station" : "stations"}`))
           .child(svg(`mods/night-owl-spaces/chevron-${folded ? "right" : "down"}.svg`).size(11).flex_none()));
       const empty = h_flex().id(`machine-new-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center()
         .text_size(textSize(12)).text_color(t.dim)
         .when(collapsed || connected, el => el.hover(s => s.bg(t.hover).text_color(t.foreground)).on_click(() => run("space.new", { machine: m ?? "" })))
-        .when(collapsed, el => el.w(RAIL_CELL).justify_center().tooltip(`New space on ${m ?? "this computer"}`)
+        .when(collapsed, el => el.w(RAIL_CELL).justify_center().tooltip(`New space on ${m ?? "Zhunio"}`)
           .child(h_flex().size(18).border_1().border_color(t.dim).items_center().justify_center()
             .child(svg("mods/night-owl-spaces/plus.svg").size(10))))
         .when(!collapsed, el => el.h(26).gap(6).text_size(textSize(11.5)).child(rail(t, line, 26, { stop: "end", last: true })).child("new station"));

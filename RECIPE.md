@@ -1,4 +1,4 @@
-# PIXEL HQ
+# ZHUNIO HQ
 
 A compact Herdr layout with an animated engineering office above a unified
 space/session tree. Agents are pixel pets; ordinary terminals use outlined
@@ -7,7 +7,7 @@ shell badges. The terminal workspace uses Night Owl colors.
 ## What you see
 
 All text sizes below are a fixed snapshot taken at a 12px terminal font.
-Pixel HQ labels, badge heights and their Powerline edges do not follow
+Zhunio HQ labels, badge heights and their Powerline edges do not follow
 `settings().font_size`: changing the terminal font size resizes terminal text
 only. App zoom remains independent and is applied by Herdr only once.
 Pixel-art rectangles and the clipped glyphs used to draw loader stencils are
@@ -16,7 +16,7 @@ Sidebar typography (Spaces, brand/footer and office labels) and tab-bar text
 use an 11/12 multiplier on each baseline, matching the original 11px look.
 Pane headers use their baselines unchanged.
 
-A 365px left sidebar: a 46px Pixel HQ brand header, a resizable 190px office
+A 365px left sidebar: a 46px Zhunio HQ brand header, a resizable 190px office
 block, the remaining space filled by the Spaces tree, and a 62px footer.
 The office retains the upstream pixel drawing, native animations, clock,
 plant, rack, windows, buildings and ticker.
@@ -75,7 +75,7 @@ Both shell and agent pane headers retain their folder and Git badges.
   palette. Decorative yellow lights, sparkles and the Working group heading
   stay unchanged. Done uses green checks and
   celebration sparkles. Idle has cup, sleep and clock artwork.
-- **Cmd+P** opens a Pixel HQ-only space/session picker. Its 720px dialog has a 14px
+- **Cmd+P** opens a Zhunio HQ-only space/session picker. Its 720px dialog has a 14px
   search field above the same compact sidebar list, without the left metro rail:
   machine labels, room thumbnails, directory headings and session counts,
   30px session rows, animated pets, status symbols, shortcut clouds, durations,

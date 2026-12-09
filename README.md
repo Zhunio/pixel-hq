@@ -1,4 +1,4 @@
-# PIXEL HQ
+# ZHUNIO HQ
 
 My Herdr setup: a pixel-art layout with Night Owl colors, plus my keybindings.
 It is a personal remix of [bnhan2710/pixel-hq](https://github.com/bnhan2710/pixel-hq).
@@ -49,7 +49,7 @@ from https://github.com/Zhunio/pixel-hq. Back up and replace only this layout's 
 and keys.json. Preserve my other layouts, settings and app state.
 ```
 
-To switch to the layout by hand, pick **PIXEL HQ** in Herdr's palette, or run:
+To switch to the layout by hand, pick **ZHUNIO HQ** in Herdr's palette, or run:
 
 ```sh
 herdr-app do layout.switch '{"name":"night-owl-pixel"}'

@@ -162,7 +162,7 @@ export default class SessionPicker {
       .child(h_flex().h(38).flex_none().px(10).items_center().rounded(8).border_1().border_color(t.accent).bg(t.background)
         .child(Input.new(this.input).flex_1().h_full().text_size(14).text_color(t.foreground)))
       .when(!rows.length, el => el.child(div().py(20).text_color(t.muted)
-        .child(this.filter ? "No matching open sessions" : "No open sessions available from the Pixel HQ sidebar")))
+        .child(this.filter ? "No matching open sessions" : "No open sessions available from the Zhunio HQ sidebar")))
       .child(v_flex().id("pixel-session-results").relative().h(Math.min(560, total)).min_h(0).overflow_hidden()
         .on_size_change((size, cx) => {
           const next = size.height / (Number(settings().zoom) || 1);

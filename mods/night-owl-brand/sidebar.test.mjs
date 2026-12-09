@@ -75,12 +75,13 @@ async function sidebarButton(mode, width = 310, margin = true) {
     setFooter: value => { footer = value; } };
 }
 
-test("brand title and subtitle stay fixed when the terminal font changes", async () => {
+test("Zhunio HQ title and subtitle stay fixed when the terminal font changes", async () => {
   const { render, fontSettings } = await sidebarButton("hide");
   const find = (node, id) => node?.id === id ? node : node?.kids?.map(child => find(child, id)).find(Boolean);
   for (const [fontSize, title, subtitle] of [[12, 13, 9.5], [18, 13, 9.5], [8, 13, 9.5]]) {
     fontSettings.font_size = fontSize;
     const tree = render();
+    assert.deepEqual(find(tree, "night-owl-brand-title").kids, ["ZHUNIO HQ"]);
     assert.equal(find(tree, "night-owl-brand-title").textSize, title * 11 / 12);
     assert.equal(find(tree, "night-owl-brand-subtitle").textSize, subtitle * 11 / 12);
   }
