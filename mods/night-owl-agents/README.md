@@ -16,6 +16,12 @@ Comparison layout: `layouts/pixel-hq-night-owl.json` (unchanged).
 - `activity.js`: existing `agent.threads`, `agent.jobs`, `agent.jobs_started`,
   `agent.jobs_long`, and real child-terminal reporting contract, for all agents.
 - `main.js`: office illustration only, above the unified Spaces tree.
+- `weather.js`: clock-first navy card above the rack, with local 12-hour time,
+  cyan divider, weather icon and current Cuenca temperature in Fahrenheit.
+  Date and forecast details stay in accessibility text/tooltips, not visible rows. The six previous
+  weather designs remain in the click-to-cycle selector; saved choices persist.
+  The clock stays usable when weather is unavailable. Short walls hide the card
+  rather than covering the workstation.
 
 The approved panorama keeps its sky, frame and local-time celestial path.
 Layered navy wall shading, a shallow reflected-light floor and warm timber

@@ -33,9 +33,16 @@ export default class NightOwlAgents extends View {
         }
       }
     });
-    if (!checking()) cx.timer.every(30000, cx => {
-      if (window()?.visible) cx.notify();
-    });
+    if (!checking()) {
+      let minute = Math.floor(Date.now() / 60000);
+      cx.timer.every(1000, cx => {
+        const currentMinute = Math.floor(Date.now() / 60000);
+        if (window()?.visible && currentMinute !== minute) {
+          minute = currentMinute;
+          cx.notify();
+        }
+      });
+    }
   }
 
   render(cx) {

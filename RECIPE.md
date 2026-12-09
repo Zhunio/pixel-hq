@@ -116,21 +116,33 @@ Both shell and agent pane headers retain their folder and Git badges.
   with varied 2–3.6-second rhythms and opposing directions. The selection stays
   stable across time-of-day views, independently of whether lights are on. Most lights
   stay off by day, fewer are lit at dawn, and dusk/night use full occupancy.
-   Outdoor colors still follow local time. A centered Neon Glow weather pill
-   replaces the separate wall cloud above the workstation. It shows Cuenca,
-   Ecuador above the current temperature, with today's H/L below (all °F),
-   from Open-Meteo's current and daily weather endpoint (coordinates
+   Outdoor colors still follow local time. A clock-first weather card
+   replaces the separate wall cloud above the workstation. It shows current
+   Cuenca, Ecuador weather and today's H/L (all °F), with the location in its
+   tooltip, from Open-Meteo's current and daily weather endpoint (coordinates
    -2.8953, -78.9963), using bundled static Meteocons images for WMO condition
    codes and day/night. No API key or device location lookup is needed.
    Fetch on startup and every 15 minutes while visible, never during mod checks.
    Cache readings locally for at most 24 hours; failures retain the last reading
    with an explicit last-known warning in the tooltip, or show —°F if unavailable.
    The tooltip credits Open-Meteo and Meteocons and includes the update timestamp.
-   Click to compare subtle, muted filled, neon glow, white outline, Glass Neon
-   and Highlight Badge designs. Glass Neon adds subdued blue glass-like shading,
+    The default design follows the clock-first reference: a large local 12-hour
+    clock with a blue AM/PM suffix, cyan divider and three slash accents,
+    followed by only the weather icon and Fahrenheit temperature. The date,
+    condition and daily range do not occupy visible rows; weather details remain
+    in the tooltip and the date remains in the accessibility label.
+    The 64px-high navy card matches the panoramic window's border palette:
+    a 1px violet outer border, recessed blue inner outline, purple upper and
+    blue lower highlights, and rounded corners,
+    with 18px time and 17px temperature text (13px and 12px on narrow sidebars).
+    The clock updates at minute changes while visible, independently of weather
+    availability. It uses the computer's local time; forecasts retain Cuenca time.
+    Click to compare subtle, muted filled, neon glow, white outline, Glass Neon,
+    Highlight Badge and Clock first designs. Glass Neon adds subdued blue glass-like shading,
    a soft blue upper-left highlight and a violet lower-right glow; Highlight Badge
    uses a purple-to-navy fill with a cyan lower rim. Both include a location pin.
-   the style persists locally, with neon as the default. One rounded border
+    The style persists locally; existing choices are preserved. In the six
+    alternative designs, one rounded border
    wraps the city, current temperature and H/L in a compact 64px-high card,
    centered above the workstation. Daily highs/lows use Cuenca's
    America/Guayaquil calendar date; missing ranges show dashes, never zero.

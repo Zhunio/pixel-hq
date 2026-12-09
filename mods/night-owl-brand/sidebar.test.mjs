@@ -82,6 +82,7 @@ test("Zhunio HQ title and subtitle stay fixed when the terminal font changes", a
     fontSettings.font_size = fontSize;
     const tree = render();
     assert.deepEqual(find(tree, "night-owl-brand-title").kids, ["ZHUNIO HQ"]);
+    assert.deepEqual(find(tree, "night-owl-brand-subtitle").kids, ["ENGINEERING FLOOR"]);
     assert.equal(find(tree, "night-owl-brand-title").textSize, title * 11 / 12);
     assert.equal(find(tree, "night-owl-brand-subtitle").textSize, subtitle * 11 / 12);
   }

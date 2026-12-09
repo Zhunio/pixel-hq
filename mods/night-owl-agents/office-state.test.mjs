@@ -100,7 +100,7 @@ function nodes(node) {
   return typeof node === "object" && node !== null ? [node, ...node.kids.flatMap(nodes)] : [];
 }
 
-test("weather cycles through six designs, keeps the same live reading and persists the choice", async () => {
+test("weather cycles through seven designs, keeps the same live reading and persists the choice", async () => {
   const { Office } = await officeScene();
   const office = new Office();
   await office.weather.refresh();
@@ -113,6 +113,7 @@ test("weather cycles through six designs, keeps the same live reading and persis
     ["D · Outline Pill", "#031521", "#eef5fb"],
     ["Glass Neon", undefined, undefined],
     ["Highlight Badge", undefined, undefined],
+    ["Clock first", "#041a2d", "#6654a9"],
   ]) {
     const rendered = nodes(office.render(365, 190 / 0.3, cx));
     const pill = rendered.find(node => node.style.id === "office-weather");
@@ -129,7 +130,7 @@ test("weather cycles through six designs, keeps the same live reading and persis
     assert.ok(restoredPill.style.tooltip.includes(label));
     pill.style.on_click({}, cx);
   }
-  assert.equal(notifications, 6);
+  assert.equal(notifications, 7);
   const pill = nodes(office.render(365, 190 / 0.3)).find(node => node.style.id === "office-weather");
   assert.ok(pill.style.tooltip.includes("B ·"));
 });
@@ -156,6 +157,62 @@ test("Glass Neon and Highlight Badge use distinct full-card gradient artwork and
     assert.ok(rendered.some(node => node.kids.includes("H: 68°  L: 50°")));
   }
 });
+
+test("clock-first card shows only local time and current weather inside the compact frame", async () => {
+  const { Office, sceneLayout } = await officeScene({ weatherStyle: "clock" });
+  const office = new Office();
+  await office.weather.refresh();
+  const now = new Date(2026, 10, 24, 22, 9);
+
+  for (const width of [220, 300, 365, 480]) {
+    const geometry = sceneLayout(width, 190 / 0.3);
+    const card = office.weather.render(geometry, null, now);
+    const rendered = nodes(card);
+    assert.deepEqual(rendered.find(node => node.style.id === "office-clock-time").kids, ["10:09"]);
+    assert.equal(card.style.h, 64);
+    assert.equal(card.style.border_1, true);
+    assert.equal(rendered.find(node => node.style.id === "office-clock-inner-border").style.border_color, "#47589b");
+    assert.equal(card.style.top, Math.round((geometry.rackTop - 68) / 2));
+    const wallLeft = geometry.wins[0].x + geometry.wins[0].w + 8;
+    assert.equal(card.style.left - wallLeft, geometry.W - card.style.left - card.style.w);
+    assert.equal(rendered.find(node => node.style.id === "office-clock-time").style.text_size, width <= 300 ? 13 : 18);
+    assert.equal(rendered.find(node => node.style.id === "office-weather-temperature").style.text_size, width <= 300 ? 12 : 17);
+    assert.equal(rendered.find(node => node.style.id === "office-clock").style.justify_center, true);
+    assert.equal(rendered.find(node => node.style.id === "office-weather-current").style.justify_center, true);
+    assert.equal(rendered.find(node => node.style.id === "office-clock-period").style.absolute, undefined);
+    assert.equal(rendered.find(node => node.style.id === "office-weather-icon").style.absolute, undefined);
+    assert.equal(rendered.find(node => node.style.id === "office-clock").style.gap, 4);
+    assert.equal(rendered.find(node => node.style.id === "office-weather-current").style.gap, 4);
+    assert.equal(rendered.find(node => node.style.id === "office-weather-current").style.left, -3);
+    assert.equal(rendered.find(node => node.style.id === "office-weather-icon").style.size, width <= 300 ? 24 : 30);
+    assert.deepEqual(rendered.find(node => node.style.id === "office-clock-period").kids, ["PM"]);
+    assert.equal(rendered.some(node => node.style.id === "office-clock-date"), false);
+    assert.deepEqual(rendered.find(node => node.style.id === "office-weather-temperature").kids, ["34°F"]);
+    assert.equal(rendered.some(node => node.style.id === "office-weather-condition"), false);
+    assert.equal(rendered.some(node => node.style.id === "office-weather-range"), false);
+    assert.ok(card.style.tooltip.includes("H: 68°  L: 50°"));
+    assert.ok(card.style.accessibility_label.includes("TUESDAY, 24 NOVEMBER"));
+    assert.ok(card.style.left > geometry.wins[0].x + geometry.wins[0].w);
+    assert.ok(card.style.top + card.style.h + 6 <= geometry.rackTop);
+    assert.ok(card.style.left + card.style.w <= width);
+  }
+
+  assert.ok(nodes(office.render(365, 182 / 0.3)).some(node => node.style.id === "office-clock"));
+  assert.equal(nodes(office.render(365, 80 / 0.3)).some(node => node.style.id === "office-clock"), false);
+});
+
+test("clock remains available without weather and handles midnight, noon and minute changes", async () => {
+  const { Office, sceneLayout } = await officeScene({ weatherStyle: "clock" });
+  const office = new Office();
+  for (const [hour, minute, time, period] of [[0, 0, "12:00", "AM"], [12, 0, "12:00", "PM"], [22, 10, "10:10", "PM"]]) {
+    const rendered = nodes(office.weather.render(sceneLayout(365, 190 / 0.3), null, new Date(2026, 10, 24, hour, minute)));
+    assert.deepEqual(rendered.find(node => node.style.id === "office-clock-time").kids, [time]);
+    assert.deepEqual(rendered.find(node => node.style.id === "office-clock-period").kids, [period]);
+    assert.deepEqual(rendered.find(node => node.style.id === "office-weather-temperature").kids, ["—°F"]);
+    assert.equal(rendered.some(node => node.style.id === "office-weather-range"), false);
+  }
+});
+
 test("weather pill stays above the rack and outside the skyline at sidebar widths, hiding on short walls", async () => {
   const { Office, sceneLayout } = await officeScene();
   const office = new Office();
@@ -174,7 +231,7 @@ test("weather pill stays above the rack and outside the skyline at sidebar width
   assert.ok(compact.style.top + compact.style.h + 6 <= sceneLayout(365, 182 / 0.3).rackTop);
 });
 
-test("Cuenca weather requests Fahrenheit without a key and defaults to the chosen neon design", async () => {
+test("Cuenca weather requests Fahrenheit without a key and defaults to the clock-first design", async () => {
   const { Office, requests } = await officeScene({ weatherStyle: null });
   const office = new Office();
   let rendered = nodes(office.render(365, 190 / 0.3));
@@ -182,7 +239,7 @@ test("Cuenca weather requests Fahrenheit without a key and defaults to the chose
   await office.weather.refresh();
   rendered = nodes(office.render(365, 190 / 0.3));
   assert.ok(rendered.some(node => node.kids.includes("34°F")));
-  assert.ok(rendered.some(node => node.style.source === "mods/night-owl-agents/weather/neon-pill.svg"));
+  assert.ok(rendered.some(node => node.style.id === "office-clock"));
   const url = new URL(requests[0]);
   assert.equal(url.hostname, "api.open-meteo.com");
   assert.equal(url.searchParams.get("latitude"), "-2.8953");

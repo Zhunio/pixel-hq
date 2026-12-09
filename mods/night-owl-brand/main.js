@@ -64,7 +64,7 @@ export default class WorkspaceChrome extends View {
         .tooltip("Zhunio HQ · Herdr sidebar")
         .child(logo)
         .child(v_flex().min_w(0).gap(0).child(div().id("night-owl-brand-title").truncate().font_family(MONO).font_bold().text_size(textSize(13)).text_color(t.foreground).child("ZHUNIO HQ"))
-          .child(div().id("night-owl-brand-subtitle").truncate().font_family(MONO).font_bold().text_size(textSize(9.5)).text_color(t.dim).child("ENGINEERING")))))
+          .child(div().id("night-owl-brand-subtitle").truncate().font_family(MONO).font_bold().text_size(textSize(9.5)).text_color(t.dim).child("ENGINEERING FLOOR")))))
       .when(!collapsed, el => el.child(this.button("search", svg("mods/night-owl-brand/search.svg").size(15).text_color(t.muted), () => run("app.palette"))))
       .when(!(collapsed && window()?.platform === "macos"), el => el.child(this.button("sidebar-toggle", svg("mods/night-owl-brand/sidebar.svg").size(15).text_color(t.muted), toggleSidebar)));
   }
