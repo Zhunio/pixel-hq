@@ -190,6 +190,14 @@ export default class Spaces extends View {
     // Moved there: what it knew of that place may be old.
     const at = {};
     for (const s of sp) at[s.id] = where(s, ps);
+    for (const s of sp) {
+      const tabs = new Set((s.tabs ?? []).map(tab => tab.id));
+      for (const p of ps) {
+        if (tabs.has(p.tab) && p.cwd) {
+          at[JSON.stringify(["pane", s.id, p.pane ?? p.terminal ?? p.tab])] = JSON.stringify([s.machine ?? null, p.cwd]);
+        }
+      }
+    }
     const keys = new Set(Object.values(at).filter((k) => JSON.parse(k)[1]));
     const due = new Set([...keys].filter((k) => !(k in this.git)));
     for (const [id, k] of Object.entries(at)) if (this.at[id] && this.at[id] !== k && keys.has(k)) due.add(k);
@@ -366,14 +374,14 @@ export default class Spaces extends View {
     };
     const loadingRow = m => h_flex().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).items_center().when(collapsed, el => el.justify_center()).text_size(textSize(12)).text_color(t.dim).child(collapsed ? "…" : "Loading…");
     if (!remote.length && collapsed) {
-      this.agentRows = this.agentList.rows(t, false, rows.map(r => r.w.id));
+      this.agentRows = this.agentList.rows(t, false, rows.map(r => r.w.id), this.git);
       this.prepareSessions(t, rows.map(r => r.w));
       return loading(null) && !rows.length ? [loadingRow(null)] : rows.map(r => this.compact(r, t));
     }
     const rank = (m) => (this.order.includes(m) ? this.order.indexOf(m) : Infinity);
     const byDefault = [null, ...remote];
     const machineNames = [...byDefault].sort((a, b) => rank(a) - rank(b) || byDefault.indexOf(a) - byDefault.indexOf(b));
-    this.agentRows = this.agentList.rows(t, false, machineNames.flatMap(m => rows.filter(r => (r.w.machine ?? null) === m).map(r => r.w.id)));
+    this.agentRows = this.agentList.rows(t, false, machineNames.flatMap(m => rows.filter(r => (r.w.machine ?? null) === m).map(r => r.w.id)), this.git);
     this.prepareSessions(t, machineNames.flatMap(m => rows.filter(r => (r.w.machine ?? null) === m).map(r => r.w)));
     this.lineNames = machineNames;
     return machineNames.flatMap((m) => {
@@ -564,13 +572,15 @@ export default class Spaces extends View {
     const raw = (g?.branch && g.branch !== "(detached)") ? g.branch : (w.branch || leadPane?.branch || (g?.branch === "(detached)" ? "detached" : null));
     const folder = g?.top || leadPane?.cwd || w.folder;
     const folderName = folder ? (!w.machine && folder.replace(/\/+$/, "") === home().replace(/\/+$/, "") ? "~" : base(folder) || "/") : null;
+    const worktreeName = g?.linked && folderName?.startsWith(`${g.name}-`) ? folderName.slice(g.name.length + 1) : folderName;
+    const title = g?.linked && g.name ? `${g.name} · ${worktreeName}` : folderName || w.name;
     const branchLabel = raw;
     return h_flex().w_full().gap(11).items_center().px(4)
       .child(tile)
       .child(h_flex().flex_1().min_w(0).gap(7).items_center()
         .child(div().id(`night-owl-space-title-${w.id}`).flex_1().min_w(0).truncate()
          .tooltip(`${w.name}${folder ? ` · ${folder}` : ""}${branchLabel ? ` · ${branchLabel}` : ""}${g?.ahead > 0 ? ` · ↑${g.ahead}` : ""}${g?.behind > 0 ? ` · ↓${g.behind}` : ""}`)
-          .font_medium().text_size(12).line_height(`${textSize(18)}px`).text_color(t.foreground).child(folderName || w.name)));
+          .font_medium().text_size(12).line_height(`${textSize(18)}px`).text_color(t.foreground).child(title)));
   }
 
   station(row, t, line) {

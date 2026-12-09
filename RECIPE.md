@@ -64,6 +64,10 @@ Both shell and agent pane headers retain their folder and Git badges.
   within the machine. Chevrons fold only their sessions.
 - Sessions follow the space's tab order, interleaving agents and shell/mod
   tabs without duplicates. Helpers stay beneath their parent.
+- Linked worktree station labels show `repo · worktree`, removing a repeated
+  `repo-` prefix from the checkout folder name. Main checkouts show only their
+  folder name. Agent sessions in linked worktrees show 🌿 before their duration;
+  hovering the leaf reveals the checkout path. Sessions remain grouped by space.
 - The first ten top-level sessions across spaces have a small pixel-cloud
   badge in `1`–`9`, then `0` order at the avatar's upper-right (14×11px, stepped icy-white face,
   blue edge and bottom shadow, 10px baseline bold `#143347` numbers).
@@ -100,6 +104,9 @@ Both shell and agent pane headers retain their folder and Git badges.
   follows space/tab order. A pin does not move a session out of tab order.
 - Native OpenCode API discovery attaches same-directory, unarchived root
   metadata to open Herdr terminals. Clicking focuses the real terminal.
+  Discovery covers every open pane directory, not just the active tab, so
+  switching between a repo and its worktrees does not change session titles.
+  Fallback OpenCode titles omit the terminal's `OC |` prefix.
   Identified hosts retain native helpers; unopened saved conversations never
   receive sidebar rows. Closing a tab removes its row without deleting history.
 - Tabs retain stock selection, rename, reorder, close, panels and new-tab

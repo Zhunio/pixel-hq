@@ -4,6 +4,15 @@ import { NativeOpenCodeSessions, SESSION_LABEL, conversationScopes } from "./ope
 
 const scope = { space: "space", directory: "/work", machine: null };
 const root = { id: "ses_a", title: "First", location: { directory: "/work" }, time: { created: 1 } };
+
+test("conversation discovery covers every tab directory rather than only the active checkout", () => {
+  const space = { id: "space", folder: "/work/repo", tabs: [{ id: "main" }, { id: "tree", active: true }] };
+  const panes = [{ tab: "main", cwd: "/work/repo" }, { tab: "tree", cwd: "/work/repo-feature" }];
+  assert.deepEqual(conversationScopes([space], panes), [
+    { space: "space", machine: null, directory: "/work/repo" },
+    { space: "space", machine: null, directory: "/work/repo-feature" },
+  ]);
+});
 function fixture() {
   const calls = [], commands = [], launches = [];
   let sessions = [root], fail = false;

@@ -75,7 +75,8 @@ function labelsFor(list) {
     const live = clean(lead?.title);
     const path = /^[~/]|^[A-Za-z]:\\/.test((lead?.title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""));
     const telling = live && live !== (lead?.terminal ?? lead?.address) && live !== program && !path && !live.includes("@") && live.toLowerCase() !== lead?.program?.key;
-    const label = tab ? ((tab.name === program || !tab.named || many) && telling ? live : tab.name) : a.title || a.program?.name || "";
+    const rawLabel = tab ? ((tab.name === program || !tab.named || many) && telling ? live : tab.name) : a.title || a.program?.name || "";
+    const label = a.program?.key === "opencode" ? rawLabel?.replace(/^OC\s*\|\s*/, "") : rawLabel;
     const detail = /^\d+$/.test(label) ? null : label;
     const key = JSON.stringify([a.space_name, detail]);
     seen.set(key, (seen.get(key) ?? 0) + 1);
@@ -284,7 +285,10 @@ export class AgentList {
             this.togglePin(a, cx);
           })
           .child(svg(`mods/workspace-chrome/${a.pinned ? "pin-off" : "pin"}.svg`).size(13))))
-      .when(this.hovered !== a.address, el => el.child(div().flex_none().text_size(textSize(10.5)).text_color(t.dim).child(duration)));
+      .when(this.hovered !== a.address, el => el
+        .when(Boolean(a.worktree), row => row.child(div().id(`worktree-${a.address}`).flex_none()
+          .text_size(textSize(11)).tooltip(`Linked worktree · ${a.worktree}`).child("🌿")))
+        .child(div().flex_none().text_size(textSize(10.5)).text_color(t.dim).child(duration)));
   }
 
   subRow(t, parent, { terminal: k, status, lines }, shown, listed, byPriority) {
@@ -313,7 +317,8 @@ export class AgentList {
   renderSessionTarget(t, target) {
     const agent = agents().find(agent => agent.address === target.terminal && agent.pane === target.pane);
     if (!agent || !target.display) return [];
-    const { members, folded, forced, conversation, changedAt } = target.display;
+    const { members, folded, forced, conversation, changedAt, worktree } = target.display;
+    const displayedAgent = { ...agent, worktree };
     const all = terminals();
     const kids = members.flatMap(member => {
       const terminal = all.find(terminal => terminal.address === member.address && terminal.state === "live");
@@ -322,8 +327,8 @@ export class AgentList {
     this.changed[agent.address] = { status: agent.status, at: changedAt };
     const now = Date.now();
     const row = conversation
-      ? this.conversationRow(t, { space: target.space }, agent, conversation, now, kids, folded, forced)
-      : this.row(t, agent, { label: target.title, detail: target.title }, kids, now, false, folded, forced);
+      ? this.conversationRow(t, { space: target.space }, displayedAgent, conversation, now, kids, folded, forced)
+      : this.row(t, displayedAgent, { label: target.title, detail: target.title }, kids, now, false, folded, forced);
     const listed = new Map(agents().map(agent => [agent.address, agent.status]));
     return [row, ...(!folded ? kids.map(kid => this.subRow(t, agent.address, kid, focused()?.agent, listed, false)) : [])];
   }
@@ -384,13 +389,20 @@ export class AgentList {
           .tooltip(folded ? "Show helpers" : "Hide helpers"))
         .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(11))
         .when(folded, btn => btn.child(String(members.length)))))
+      .when(Boolean(host?.worktree), el => el.child(div().id(`worktree-${host.address}`).flex_none()
+        .text_size(textSize(11)).tooltip(`Linked worktree · ${host.worktree}`).child("🌿")))
       .child(div().flex_none().text_size(textSize(10.5)).text_color(t.dim).child(session.since === null ? "" : age(elapsed)));
   }
 
-  rows(t, rail, spaceOrder = null) {
+  rows(t, rail, spaceOrder = null, git = {}) {
     const all = terminals();
+    const paneList = panes(), spaceList = spaces();
     if (this.persist) this.restorePins(all);
     const list = agents().map(agent => {
+      const space = spaceList.find(space => space.id === agent.space);
+      const directory = paneList.find(pane => pane.pane === agent.pane || pane.terminal === agent.address)?.cwd;
+      const checkout = git[JSON.stringify([space?.machine ?? null, directory])];
+      agent = { ...agent, worktree: checkout?.linked ? checkout.top : null };
       const request = this.pendingPins.get(agent.address);
       if (!request?.visible) return agent;
       if (request.accepted && agent.pinned === request.pinned) {
@@ -422,8 +434,7 @@ export class AgentList {
     this.track(list, now);
     const top = list.filter(a => rail || a.pinned || !nested.has(a.address)).map(a => ({ agent: a, state: status(a) }));
     const conversations = new Map(), scopes = new Map();
-    if (spaceOrder !== null) for (const scope of conversationScopes(spaces(), panes())) {
-      scopes.set(scope.space, scope);
+    if (spaceOrder !== null) for (const scope of conversationScopes(spaceList, paneList)) {
       const entry = this.openCode.list(scope);
       if (!entry?.sessions || entry.error) continue;
       for (const session of entry.sessions) {
@@ -433,11 +444,14 @@ export class AgentList {
         // but clicking still requires native session-ID validation for reuse.
         if (!host && entry.sessions.filter(item => item.title === session.title).length === 1) {
           const matches = list.filter(agent => agent.space === scope.space && agent.program?.key === "opencode" &&
+            (!paneList.some(pane => pane.terminal === agent.address && pane.cwd) ||
+              paneList.some(pane => pane.terminal === agent.address && pane.cwd === scope.directory)) &&
             !conversations.has(agent.address) &&
             (agent.title === session.title || agent.title === `OC | ${session.title}`));
           if (matches.length === 1) host = matches[0];
         }
         if (host) {
+          scopes.set(host.address, scope);
           conversations.set(host.address, [session]);
           for (const other of list) {
             if (other.address !== host.address && this.openCode.host(scope, session, all.filter(terminal => terminal.address === other.address)))
@@ -490,7 +504,7 @@ export class AgentList {
       const projected = conversations.get(a.address);
       const conversation = projected?.[0];
       presentation.set(a.address, {
-        changedAt: this.changed[a.address].at, folded, forced,
+        changedAt: this.changed[a.address].at, folded, forced, worktree: a.worktree,
         members: kids.map(kid => ({ address: kid.terminal.address, status: kid.status, lines: kid.lines })),
         conversation: conversation ? {
           id: conversation.id, title: conversation.title, status: conversation.status,
@@ -501,7 +515,7 @@ export class AgentList {
         if (!projected.length && kids.length) return [this.row(t, a, titles.get(a.address), kids, now, byPriority, folded, forced),
           ...(folded ? [] : kids.map(k => this.subRow(t, a.address, k, shown, listed, byPriority)))];
         const rows = projected.flatMap(session => [
-          this.conversationRow(t, scopes.get(a.space), a, session, now, kids, folded, forced),
+          this.conversationRow(t, scopes.get(a.address), a, session, now, kids, folded, forced),
           ...(!folded ? kids.map(k => this.subRow(t, a.address, k, shown, listed, byPriority)) : []),
         ]);
         return rows;

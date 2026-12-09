@@ -78,7 +78,8 @@ async function sidebar(list, children = [], sort = "priority", fontSettings = { 
     if (name === "./typography.js") return typographyModule(context, host);
     const exports = sources[name];
     return new vm.SyntheticModule(Object.keys(exports), function() {
-      for (const [key, value] of Object.entries(exports)) this.setExport(key, value);
+      for (const [key, value] of Object.entries(exports))
+        this.setExport(key, name === "herdr" ? (...args) => host[key](...args) : value);
     }, { context });
   });
   await module.evaluate();
@@ -93,12 +94,74 @@ async function sidebar(list, children = [], sort = "priority", fontSettings = { 
     }) });
     for (const agent of list) agent.labels["pixel-hq.opencode.session"] = snapshot.selected;
   }
-  return { view, theme, commands, labels, order: () => Array.from(order) };
+  return { view, host, theme, commands, labels, order: () => Array.from(order) };
 }
 
 const agent = (address, status, seq) => ({
   address, status, seq, pane: `pane-${address}`, tab: `tab-${address}`,
   title: address, space: "space", space_name: "Home", program: { key: "opencode", name: "OpenCode" },
+});
+
+test("OpenCode fallback titles omit terminal branding without changing other programs", async () => {
+  const list = [
+    { ...agent("coordinator", "idle", 1), title: "OC | Task Coordinator" },
+    { ...agent("shell", "idle", 2), title: "OC | Keep this shell title", program: { key: "shell" } },
+  ];
+  const { view, theme } = await sidebar(list);
+  const text = node => typeof node === "string" ? node : (node?.nodes ?? []).map(text).join("");
+  const rows = view.rows(theme, false, ["space"]).get("space");
+  assert.ok(text(rows.get("tab-coordinator")[0]).includes("Task Coordinator"));
+  assert.ok(!text(rows.get("tab-coordinator")[0]).includes("OC |"));
+  assert.ok(text(rows.get("tab-shell")[0]).includes("OC | Keep this shell title"));
+});
+
+test("mixed-checkout sessions keep native titles and durations when the active tab changes", async () => {
+  const list = [
+    { ...agent("review", "idle", 1), title: "OC | NY BOL Review", labels: { "pixel-hq.opencode.session": "ses_review" } },
+    { ...agent("recovery", "idle", 2), title: "OC | Old recovery title", labels: { "pixel-hq.opencode.session": "ses_recovery" } },
+  ];
+  const { view, host, theme } = await sidebar(list);
+  const space = host.spaces()[0];
+  const paneList = list.map((a, i) => ({ pane: a.pane, terminal: a.address, tab: a.tab,
+    cwd: i ? "/work/bills-of-materials-ny-recovery" : "/work/bills-of-materials" }));
+  host.spaces = () => [space];
+  host.panes = () => paneList;
+  for (const [directory, id, title] of [
+    ["/work/bills-of-materials", "ses_review", "NY BOL Review"],
+    ["/work/bills-of-materials-ny-recovery", "ses_recovery", "NY Recovery"],
+  ]) view.openCode.cache.set(JSON.stringify([null, directory]), {
+    sessions: [{ id, title, status: "idle", since: Date.now() - 120000, helpers: 0 }],
+  });
+  const git = {
+    [JSON.stringify([null, "/work/bills-of-materials"])]: { linked: false, top: "/work/bills-of-materials" },
+    [JSON.stringify([null, "/work/bills-of-materials-ny-recovery"])]: { linked: true, top: "/work/bills-of-materials-ny-recovery" },
+  };
+  const text = node => typeof node === "string" ? node : (node?.nodes ?? []).map(text).join("");
+  for (const tab of space.tabs) {
+    space.tabs.forEach(item => { item.active = item.id === tab.id; });
+    const rows = view.rows(theme, false, ["space"], git).get("space");
+    assert.equal(rows.get("tab-review")[0].identifier, "opencode-session-space-ses_review");
+    assert.equal(rows.get("tab-recovery")[0].identifier, "opencode-session-space-ses_recovery");
+    assert.ok(text(rows.get("tab-recovery")[0]).includes("NY Recovery"));
+    assert.ok(!text(rows.get("tab-recovery")[0]).includes("Old recovery title"));
+    assert.ok(!text(rows.get("tab-review")[0]).includes("🌿"));
+    assert.equal(rows.get("tab-recovery")[0].nodes.at(-2).nodes[0], "🌿");
+    assert.equal(rows.get("tab-recovery")[0].nodes.at(-1).nodes[0], "2m");
+  }
+});
+
+test("fallback worktree rows show a leaf immediately before duration, not on main-checkout rows", async () => {
+  const list = [agent("main", "idle", 1), agent("tree", "idle", 2)];
+  const { view, host, theme } = await sidebar(list);
+  host.panes = () => list.map(a => ({ pane: a.pane, terminal: a.address, tab: a.tab, cwd: `/work/${a.address}` }));
+  const git = {
+    [JSON.stringify([null, "/work/main"])]: { linked: false, top: "/work/main" },
+    [JSON.stringify([null, "/work/tree"])]: { linked: true, top: "/work/tree" },
+  };
+  const rows = view.rows(theme, false, ["space"], git).get("space");
+  assert.ok(!identifiers(rows.get("tab-main")).includes("worktree-main"));
+  assert.equal(rows.get("tab-tree")[0].nodes.at(-2).nodes[0], "🌿");
+  assert.equal(rows.get("tab-tree")[0].nodes.at(-1).nodes[0], "<1m");
 });
 
 test("sidebar publishes its rendered native conversation titles and real terminal targets, not unopened history", async () => {
@@ -355,11 +418,11 @@ test("sidebar wall stays behind navigation without a reserved lower nook", async
     "collapsed rail prioritizes its existing navigation");
 });
 
-test("worktree stations use ordinary one-line room cards without indentation or sidebar Git labels", async () => {
+test("worktree stations show repo plus checkout on an ordinary one-line room card", async () => {
   const { view } = await spacesSidebar();
   const theme = { foreground: "#d6deeb", dim: "#7e93a8" };
   const w = { id: "space", name: "pixel-hq-living-art", tabs: [{ id: "agent-tab" }] };
-  const g = { linked: true, top: "/work/pixel-hq-living-art", branch: "living-art", ahead: 2, behind: 1 };
+  const g = { name: "pixel-hq", linked: true, top: "/work/pixel-hq-living-art", branch: "living-art", ahead: 2, behind: 1 };
   const row = view.station({ w, i: 0, g }, theme, "#8fa3f0");
   const text = nodes => nodes.flatMap(node => typeof node === "string" ? [node] : text(node?.nodes ?? []));
   const find = (node, id) => node.identifier === id ? node
@@ -368,7 +431,7 @@ test("worktree stations use ordinary one-line room cards without indentation or 
   assert.ok(!find(row, "space-worktree-space"));
   assert.ok(!text([row]).includes("🌿"));
   assert.ok(!text([row]).includes("living-art"), "the branch name belongs in the pane header, not the sidebar");
-  assert.deepEqual(text([find(row, "night-owl-space-title-space")]), ["pixel-hq-living-art"]);
+  assert.deepEqual(text([find(row, "night-owl-space-title-space")]), ["pixel-hq · living-art"]);
   const titleLine = node => (node.nodes ?? []).some(child => child?.identifier === "night-owl-space-title-space")
     ? node : (node.nodes ?? []).filter(child => typeof child === "object").map(titleLine).find(Boolean);
   assert.equal(titleLine(row).direction, "row", "the space name stays on one horizontal line");
@@ -381,6 +444,39 @@ test("worktree stations use ordinary one-line room cards without indentation or 
   assert.ok(find(parent, "space-room-space"));
   assert.ok(!find(parent, "space-worktree-space"));
   assert.ok(!padded(parent));
+});
+
+test("station titles keep the repo name and shorten only a matching worktree folder prefix", async () => {
+  const { view } = await spacesSidebar();
+  const w = { id: "space", name: "Bills", folder: "/work/bills-of-lading", tabs: [] };
+  const t = { foreground: "#d6deeb" };
+  const flatten = node => [node, ...(node?.nodes ?? []).flatMap(flatten)];
+  for (const [top, linked, expected] of [
+    ["/work/bills-of-lading", false, "bills-of-lading"],
+    ["/work/bills-of-lading-ny-recovery", true, "bills-of-lading · ny-recovery"],
+    ["/work/custom-checkout", true, "bills-of-lading · custom-checkout"],
+  ]) {
+    const tree = view.card(w, 0, { name: "bills-of-lading", top, linked }, "#8fa3f0", t);
+    assert.deepEqual(flatten(tree).find(node => node?.identifier === "night-owl-space-title-space").nodes, [expected]);
+  }
+});
+
+test("Git discovery checks inactive session directories too and keeps remote checkouts separate", async () => {
+  const { view, host } = await spacesSidebar();
+  const space = { id: "space", folder: "/work/repo", tabs: [{ id: "main", active: true }, { id: "tree" }] };
+  const remote = { ...space, id: "studio/space", machine: "studio", tabs: [{ id: "remote" }] };
+  const paneList = [
+    { pane: "main-pane", tab: "main", cwd: "/work/repo" },
+    { pane: "tree-pane", tab: "tree", cwd: "/work/repo-feature" },
+    { pane: "remote-pane", tab: "remote", cwd: "/work/repo-feature" },
+  ];
+  Object.assign(view, { git: {}, at: {}, busy: {}, ready: {}, checked: {}, unsure: new Set(), folded: new Set() });
+  host.machines = () => [];
+  host.window = () => ({ active: true });
+  assert.deepEqual(Array.from(view.due(1000, [space, remote], paneList)).sort(), [
+    JSON.stringify([null, "/work/repo"]), JSON.stringify([null, "/work/repo-feature"]),
+    JSON.stringify(["studio", "/work/repo-feature"]),
+  ].sort());
 });
 
 test("spaces keep Herdr order before and after worktree discovery, including newly created spaces", async () => {

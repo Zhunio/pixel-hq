@@ -4,12 +4,11 @@ const validID = id => typeof id === "string" && /^ses_[a-zA-Z0-9]+$/.test(id);
 const keyOf = scope => JSON.stringify([scope.machine ?? null, scope.directory]);
 
 export function conversationScopes(spaces, panes) {
-  return spaces.map(space => {
+  return spaces.flatMap(space => {
     const tabs = new Set((space.tabs ?? []).map(tab => tab.id));
-    const active = space.tabs?.find(tab => tab.active)?.id;
-    const directory = panes.find(pane => pane.tab === active && pane.cwd)?.cwd ??
-      panes.find(pane => tabs.has(pane.tab) && pane.cwd)?.cwd ?? space.folder;
-    return { space: space.id, machine: space.machine ?? null, directory };
+    const directories = [...new Set(panes.filter(pane => tabs.has(pane.tab) && pane.cwd).map(pane => pane.cwd))];
+    if (!directories.length) directories.push(space.folder);
+    return directories.map(directory => ({ space: space.id, machine: space.machine ?? null, directory }));
   }).filter(scope => typeof scope.directory === "string" && scope.directory.length > 0);
 }
 
