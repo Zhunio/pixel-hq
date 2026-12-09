@@ -129,9 +129,9 @@ export class Weather {
             .text_color("#f5f1dd").child(temperature)))
         .child(div().id("office-weather-summary").relative().top(-3).h(11).w_full().flex_none().flex().items_center().justify_center().gap(3)
           .text_size(compact ? 7 : 9).line_height("11px").text_color("#b8bfd9")
-          .child(div().id("office-weather-city").flex_none().child("CUENCA"))
+          .child(div().id("office-weather-city").flex_none().text_color("#e5e9f5").child("CUENCA"))
           .child(div().flex_none().text_size(7).text_color("#627b9b").child("·"))
-          .child(div().id("office-weather-condition").min_w(0).truncate()
+          .child(div().id("office-weather-condition").min_w(0).truncate().text_color("#e5e9f5")
             .child(this.data?.label ?? (this.failed ? "Unavailable" : "Loading…"))))
         .child(div().id("office-weather-range").relative().top(-2).h(9).w_full().flex_none().flex().items_center().justify_center()
           .text_size(compact ? 7 : 8).line_height("9px").text_color("#82aaff").child(screenRange));

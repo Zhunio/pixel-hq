@@ -218,6 +218,10 @@ test("default weather pairs the monitor log background with a thicker blue frame
     assert.equal(rendered.some(node => node.style.id === "office-clock-date"), false);
     assert.deepEqual(rendered.find(node => node.style.id === "office-weather-temperature").kids, ["34°F"]);
     assert.deepEqual(rendered.find(node => node.style.id === "office-weather-city").kids, ["CUENCA"]);
+    assert.equal(rendered.find(node => node.style.id === "office-weather-city").style.text_color, "#e5e9f5",
+      "Cuenca uses the approved brighter white");
+    assert.equal(rendered.find(node => node.style.id === "office-weather-condition").style.text_color, "#e5e9f5",
+      "condition text matches Cuenca's brighter white");
     assert.deepEqual(rendered.find(node => node.style.id === "office-weather-condition").kids, ["Partly cloudy"]);
     assert.deepEqual(rendered.find(node => node.style.id === "office-weather-range").kids,
       [width <= 300 ? "H 68° L 50°" : "H 68° · L 50°"]);
