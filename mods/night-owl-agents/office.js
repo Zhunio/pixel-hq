@@ -64,7 +64,7 @@ export class Office {
         .on_click(() => run("space.select", { id: space.id })));
     }
     if (geometry.board) drawing.child(wallBoard(geometry.board, options));
-    drawing.child(this.weather.render(geometry, cx, options.now));
+    drawing.child(this.weather.render(geometry, cx));
     return drawing;
   }
 }

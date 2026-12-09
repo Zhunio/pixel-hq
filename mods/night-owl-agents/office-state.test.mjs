@@ -53,7 +53,7 @@ function element() {
 
 async function officeScene({
   agentList = [], terminalList = [], weatherStyle = "subtle", cachedWeather,
-  modChecking = true, appWindow = { visible: true },
+  modChecking = true, appWindow = { visible: true }, now,
   weatherFetch = async () => ({ ok: true, json: async () => ({
     current: { temperature_2m: 34, weather_code: 2, is_day: 1, time: "2026-12-08T09:15" },
     daily: { time: ["2026-12-08"], temperature_2m_max: [68.4], temperature_2m_min: [49.6] },
@@ -63,10 +63,11 @@ async function officeScene({
   if (weatherStyle) storage.set("weather-preview-style", weatherStyle);
   if (cachedWeather) storage.set("weather-cuenca-f", JSON.stringify(cachedWeather));
   const requests = [];
-  const context = vm.createContext({ localStorage: {
+  const context = vm.createContext({ testNow: () => now ?? Date.now(), localStorage: {
     getItem: key => storage.get(key) ?? null,
     setItem: (key, value) => storage.set(key, value),
   }, fetch: url => { requests.push(url); return weatherFetch(url); } }), cache = new Map(), commands = [];
+  vm.runInContext("Date.now = testNow", context);
   const spaces = [{ id: "space-a", name: "First", status: "working" }, { id: "space-b", name: "Second", status: "blocked" }];
   async function load(url) {
     if (cache.has(url.href)) return cache.get(url.href);
@@ -94,7 +95,8 @@ async function officeScene({
   await office.evaluate();
   const main = await load(new URL("./main.js", import.meta.url));
   await main.evaluate();
-  return { ...module.namespace, Office: office.namespace.Office, OfficeView: main.namespace.default, commands, requests, storage };
+  return { ...module.namespace, Office: office.namespace.Office, OfficeView: main.namespace.default, commands, requests, storage,
+    setNow: value => { now = value; } };
 }
 
 function nodes(node) {
@@ -159,59 +161,112 @@ test("Glass Neon and Highlight Badge use distinct full-card gradient artwork and
   }
 });
 
-test("clock-first card shows only local time and current weather inside the compact frame", async () => {
+test("saved clock-first weather styling retains its frame and reading without a duplicate clock", async () => {
   const { Office, sceneLayout } = await officeScene({ weatherStyle: "clock" });
   const office = new Office();
   await office.weather.refresh();
-  const now = new Date(2026, 10, 24, 22, 9);
-
   for (const width of [220, 300, 365, 480]) {
     const geometry = sceneLayout(width, 190 / 0.3);
-    const card = office.weather.render(geometry, null, now);
+    const card = office.weather.render(geometry, null);
     const rendered = nodes(card);
-    assert.deepEqual(rendered.find(node => node.style.id === "office-clock-time").kids, ["10:09"]);
+    assert.equal(rendered.some(node => node.style.id?.startsWith("office-clock")), false);
+    assert.equal(nodes(office.render(width, 190 / 0.3)).filter(node => node.style.id === "office-clock").length, 1);
     assert.equal(card.style.h, 64);
     assert.equal(card.style.border_1, true);
-    assert.equal(rendered.find(node => node.style.id === "office-clock-inner-border").style.border_color, "#47589b");
+    assert.equal(rendered.find(node => node.style.id === "office-weather-inner-border").style.border_color, "#47589b");
+    assert.equal(card.style.bg, "#041a2d");
+    assert.equal(card.style.border_color, "#6654a9");
+    assert.equal(card.style.rounded, 7);
     assert.equal(card.style.top, Math.round((geometry.rackTop - 68) / 2));
     const wallLeft = geometry.wins[0].x + geometry.wins[0].w + 8;
     assert.equal(card.style.left - wallLeft, geometry.W - card.style.left - card.style.w);
-    assert.equal(rendered.find(node => node.style.id === "office-clock-time").style.text_size, width <= 300 ? 13 : 18);
     assert.equal(rendered.find(node => node.style.id === "office-weather-temperature").style.text_size, width <= 300 ? 12 : 17);
-    assert.equal(rendered.find(node => node.style.id === "office-clock").style.justify_center, true);
     assert.equal(rendered.find(node => node.style.id === "office-weather-current").style.justify_center, true);
-    assert.equal(rendered.find(node => node.style.id === "office-clock-period").style.absolute, undefined);
     assert.equal(rendered.find(node => node.style.id === "office-weather-icon").style.absolute, undefined);
-    assert.equal(rendered.find(node => node.style.id === "office-clock").style.gap, 4);
     assert.equal(rendered.find(node => node.style.id === "office-weather-current").style.gap, 4);
     assert.equal(rendered.find(node => node.style.id === "office-weather-current").style.left, -3);
     assert.equal(rendered.find(node => node.style.id === "office-weather-icon").style.size, width <= 300 ? 24 : 30);
-    assert.deepEqual(rendered.find(node => node.style.id === "office-clock-period").kids, ["PM"]);
     assert.equal(rendered.some(node => node.style.id === "office-clock-date"), false);
     assert.deepEqual(rendered.find(node => node.style.id === "office-weather-temperature").kids, ["34°F"]);
     assert.equal(rendered.some(node => node.style.id === "office-weather-condition"), false);
     assert.equal(rendered.some(node => node.style.id === "office-weather-range"), false);
     assert.ok(card.style.tooltip.includes("H: 68°  L: 50°"));
-    assert.ok(card.style.accessibility_label.includes("TUESDAY, 24 NOVEMBER"));
+    assert.ok(card.style.accessibility_label.includes("Cuenca, Ecuador: 34°F"));
     assert.ok(card.style.left > geometry.wins[0].x + geometry.wins[0].w);
     assert.ok(card.style.top + card.style.h + 6 <= geometry.rackTop);
     assert.ok(card.style.left + card.style.w <= width);
   }
 
   assert.ok(nodes(office.render(365, 182 / 0.3)).some(node => node.style.id === "office-clock"));
-  assert.equal(nodes(office.render(365, 80 / 0.3)).some(node => node.style.id === "office-clock"), false);
+  assert.ok(nodes(office.render(365, 80 / 0.3)).some(node => node.style.id === "office-clock"),
+    "clock remains independent of weather-card visibility when the frame has room");
 });
 
-test("clock remains available without weather and handles midnight, noon and minute changes", async () => {
-  const { Office, sceneLayout } = await officeScene({ weatherStyle: "clock" });
+test("panorama clock remains available without weather and handles midnight, noon and minute changes", async () => {
+  const { Office, setNow } = await officeScene({ weatherStyle: "clock" });
   const office = new Office();
-  for (const [hour, minute, time, period] of [[0, 0, "12:00", "AM"], [12, 0, "12:00", "PM"], [22, 10, "10:10", "PM"]]) {
-    const rendered = nodes(office.weather.render(sceneLayout(365, 190 / 0.3), null, new Date(2026, 10, 24, hour, minute)));
+  for (const [hour, minute, time, period] of [[0, 0, "12:00", "AM"], [12, 0, "12:00", "PM"], [22, 9, "10:09", "PM"], [22, 10, "10:10", "PM"]]) {
+    setNow(new Date(2026, 10, 24, hour, minute).getTime());
+    const rendered = nodes(office.render(365, 190 / 0.3));
     assert.deepEqual(rendered.find(node => node.style.id === "office-clock-time").kids, [time]);
     assert.deepEqual(rendered.find(node => node.style.id === "office-clock-period").kids, [period]);
     assert.deepEqual(rendered.find(node => node.style.id === "office-weather-temperature").kids, ["—°F"]);
     assert.equal(rendered.some(node => node.style.id === "office-weather-range"), false);
+    const clock = rendered.find(node => node.style.id === "office-clock");
+    assert.equal(clock.style.accessibility_label, `${time} ${period}, TUESDAY, 24 NOVEMBER. Local time.`);
+    assert.equal(clock.style.tooltip, `${time} ${period} · TUESDAY, 24 NOVEMBER · Local time`);
   }
+});
+
+test("original B clock stays small and centered on the top frame without covering building targets", async () => {
+  const { Office, sceneLayout } = await officeScene();
+  const office = new Office();
+  for (const [width, wallHeight] of [[160, 190], [220, 182], [300, 190], [365, 190], [480, 240]]) {
+    const geometry = sceneLayout(width, wallHeight / 0.3);
+    const rendered = nodes(office.render(width, wallHeight / 0.3));
+    const clock = rendered.find(node => node.style.id === "office-clock");
+    const window = geometry.wins[0];
+    assert.equal(rendered.filter(node => node.style.id === "office-clock").length, 1);
+    assert.equal(clock.style.left + clock.style.w / 2, window.x + window.w / 2);
+    assert.equal(clock.style.top, Math.max(0, window.y - 11));
+    assert.ok(clock.style.left >= 0 && clock.style.left + clock.style.w <= width);
+    assert.ok(clock.style.top >= 0 && clock.style.top + clock.style.h <= wallHeight);
+    assert.ok(clock.style.w >= 48 && clock.style.w <= 80);
+    assert.equal(clock.style.h, 16);
+    assert.equal(clock.style.bg, "#0b2035");
+    assert.equal(clock.style.border_color, "#7661a8");
+    assert.equal(clock.style.rounded, 3);
+    assert.equal(clock.style.border_1, true);
+    assert.ok(geometry.buildings.every(building => clock.style.top + clock.style.h <= building.y - 4));
+    assert.equal(rendered.find(node => node.style.id === "office-clock-time").style.text_color, "#f5f1dd");
+    assert.equal(rendered.find(node => node.style.id === "office-clock-period").style.text_color, "#92b8ef");
+  }
+});
+
+test("local clock notifies only on visible minute changes and resumes after being hidden", async () => {
+  const appWindow = { visible: true };
+  const { OfficeView, setNow } = await officeScene({ modChecking: false, appWindow, now: 60000 });
+  const timers = new Map();
+  let notifications = 0;
+  const cx = { spawn: () => {}, notify: () => notifications++,
+    timer: { every: (ms, task) => timers.set(ms, task) } };
+  const view = new OfficeView();
+  view.init({}, cx);
+  timers.get(1000)(cx);
+  setNow(119999);
+  timers.get(1000)(cx);
+  assert.equal(notifications, 0);
+  setNow(120000);
+  timers.get(1000)(cx);
+  timers.get(1000)(cx);
+  assert.equal(notifications, 1);
+  appWindow.visible = false;
+  setNow(180000);
+  timers.get(1000)(cx);
+  assert.equal(notifications, 1);
+  appWindow.visible = true;
+  timers.get(1000)(cx);
+  assert.equal(notifications, 2);
 });
 
 test("weather pill stays above the rack and outside the skyline at sidebar widths, hiding on short walls", async () => {
@@ -710,7 +765,7 @@ test("local time changes visible sky and moon position without obscuring the pan
   assert.notDeepEqual(moonAt(22), moonAt(23), "moon moves with the local clock within the night phase");
 });
 
-test("the panorama is one uninterrupted opening with twelve stable workspace buildings and no clock", async () => {
+test("the panorama is one uninterrupted opening with twelve stable workspace buildings and no analog clock", async () => {
   const { scene, sceneLayout } = await officeScene();
   for (const width of [220, 365, 600]) {
     const layout = sceneLayout(width, 190 / 0.3);

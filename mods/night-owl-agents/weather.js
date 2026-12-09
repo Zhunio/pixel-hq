@@ -73,7 +73,7 @@ export class Weather {
     try { localStorage.setItem("weather-preview-style", STYLES[this.index]); } catch {}
   }
 
-  render(geometry, cx, now = new Date()) {
+  render(geometry, cx) {
     const width = Math.min(104, geometry.rackW);
     const clockFirst = STYLES[this.index] === "clock";
     const height = 64;
@@ -108,31 +108,15 @@ export class Weather {
         (eventCx ?? cx)?.notify();
       });
     if (clockFirst) {
-      const hours = now.getHours();
-      const time = `${hours % 12 || 12}:${String(now.getMinutes()).padStart(2, "0")}`;
-      const period = hours >= 12 ? "PM" : "AM";
-      // Herdr's QuickJS runtime ignores locale-format options.
-      const weekday = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][now.getDay()];
-      const month = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][now.getMonth()];
-      const date = `${weekday}, ${now.getDate()} ${month}`.toUpperCase();
       const compact = width < 85;
-      const timeSize = compact ? 13 : 18;
       const currentSize = compact ? 12 : temperatureSize - 3;
       const iconSize = compact ? 24 : 30;
       return widget.rounded(7).py(3).px(5).gap(0).overflow_hidden()
         .font_family("JetBrains Mono").bg("#041a2d").border_1().border_color("#6654a9")
-        .accessibility_label(`${time} ${period}, ${date}. Cuenca, Ecuador: ${temperature}. ${range} Fahrenheit. ${this.data?.label ?? "Weather unavailable"}.`)
-        .child(div().id("office-clock-inner-border").absolute().left(2).right(2).top(2).bottom(2)
+        .child(div().id("office-weather-inner-border").absolute().left(2).right(2).top(2).bottom(2)
           .rounded(4).border_1().border_color("#47589b"))
         .child(div().absolute().left(6).right(6).top(1).h(1).bg("#8063c8"))
         .child(div().absolute().left(6).right(6).bottom(1).h(1).bg("#3f69ad"))
-        .child(div().id("office-clock").h(24).w_full().flex_none().flex().items_center().justify_center().gap(4)
-          .child(div().id("office-clock-time").font_bold().text_size(timeSize).text_color("#f5f1dd").child(time))
-          .child(div().id("office-clock-period").flex_none().text_size(compact ? 8 : 10).text_color("#92b8ef").child(period)))
-        .child(div().id("office-clock-divider").relative().h(6).w_full().flex_none()
-          .child(div().absolute().left(0).right(12).top(3).h(1).bg("#65bde1"))
-          .children([0, 1, 2].flatMap(stripe => [0, 1, 2, 3].map(step =>
-            div().absolute().right(10 - stripe * 4 - step).top(5 - step).w(1).h(1).bg("#43c8ef")))))
         .child(div().id("office-weather-current").relative().left(-3).h(24).w_full().flex_none().flex().items_center().justify_center().gap(4)
           .child(image(`mods/night-owl-agents/weather/${this.data?.icon ?? "not-available"}.svg`)
             .id("office-weather-icon").size(iconSize).flex_none())

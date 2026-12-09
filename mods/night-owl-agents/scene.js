@@ -3,6 +3,7 @@
 import { div } from "gpui-kit";
 import { theme } from "herdr";
 import { workspaceArchitecture } from "./architecture.js";
+import { textSize } from "./typography.js";
 
 const U = 4;
 // Extra viewport space below the original wall/workstation coordinate system.
@@ -631,6 +632,32 @@ function pixelOfficeFinish(out, wn, A) {
   out.push(div().id("office-panorama-frame").absolute().left(0).top(0).w(x+w+8).h(y+h+12).children(frame));
 }
 
+function panoramaClock(out, layout, now) {
+  const window = layout.wins[0];
+  const width = Math.min(window.w, Math.max(56, Math.min(80, window.w * 0.25)));
+  const height = 16, top = Math.max(0, window.y - 11);
+  // Keep the entire clock above every building's navigation target.
+  if (width < 48 || top + height > Math.min(...layout.buildings.map(building => building.y - 4))) {
+    return;
+  }
+
+  // Herdr's QuickJS runtime ignores locale-format options.
+  const hours = now.getHours();
+  const time = `${hours % 12 || 12}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const period = hours >= 12 ? "PM" : "AM";
+  const weekday = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][now.getDay()];
+  const month = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][now.getMonth()];
+  const date = `${weekday}, ${now.getDate()} ${month}`.toUpperCase();
+  out.push(div().id("office-clock").absolute()
+    .left(window.x + (window.w - width) / 2).top(top).w(width).h(height)
+    .rounded(3).border_1().border_color("#7661a8").bg("#0b2035")
+    .font_family("JetBrains Mono").flex().items_center().justify_center().gap(3)
+    .accessibility_label(`${time} ${period}, ${date}. Local time.`)
+    .tooltip(`${time} ${period} · ${date} · Local time`)
+    .child(div().id("office-clock-time").font_bold().text_size(textSize(11)).text_color("#f5f1dd").child(time))
+    .child(div().id("office-clock-period").flex_none().text_size(textSize(7)).text_color("#92b8ef").child(period)));
+}
+
 // opts: { music, now (Date), spaces: [{ id, name, status, active }], needYou, load, shipped, droop }.
 // A boolean is the old signature (music playing).
 export function scene(W, H, opts = {}) {
@@ -674,6 +701,7 @@ export function scene(W, H, opts = {}) {
       .overflow_hidden().children(outdoor));
   }
   for (const wn of wins) pixelOfficeFinish(L,wn,A);
+  panoramaClock(L, Lo, now);
 
   // The water cooler stands on the baseboard, left of the server rack; a bubble rises in its jug now and then.
   const cw = Lo.cw;

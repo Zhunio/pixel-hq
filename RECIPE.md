@@ -119,13 +119,18 @@ Both shell and agent pane headers retain their folder and Git badges.
   Never replace the shared stock `toast` mod or change other layouts.
 - Ticker data comes from agents and core labels. Buildings select
   spaces. No music or Pixel HQ dashboard/updater launches.
-- The office has one uninterrupted panoramic window and no clock or mullions.
+- The office has one uninterrupted panoramic window with no mullions.
+  A small local-time digital clock is centered on its top frame: navy `#0b2035`,
+  a thin purple `#7661a8` border, softly rounded 3px corners, warm off-white
+  time and blue AM/PM. It is 16px high and normally about 56px wide, adapting
+  to the window up to 80px; small windows can use 48px. It stays within the
+  office and above building click targets, hiding only when there is no safe room.
   Its handcrafted skyline keeps twelve stable workspace targets across all four
   local-time views. A scattered 25% of each building's windows (rounded up) fade
   with varied 2–3.6-second rhythms and opposing directions. The selection stays
   stable across time-of-day views, independently of whether lights are on. Most lights
   stay off by day, fewer are lit at dawn, and dusk/night use full occupancy.
-   Outdoor colors still follow local time. A clock-first weather card
+   Outdoor colors still follow local time. A weather card
    replaces the separate wall cloud above the workstation. It shows current
    Cuenca, Ecuador weather and today's H/L (all °F), with the location in its
    tooltip, from Open-Meteo's current and daily weather endpoint (coordinates
@@ -135,17 +140,19 @@ Both shell and agent pane headers retain their folder and Git badges.
    Cache readings locally for at most 24 hours; failures retain the last reading
    with an explicit last-known warning in the tooltip, or show —°F if unavailable.
    The tooltip credits Open-Meteo and Meteocons and includes the update timestamp.
-    The default design follows the clock-first reference: a large local 12-hour
-    clock with a blue AM/PM suffix, cyan divider and three slash accents,
-    followed by only the weather icon and Fahrenheit temperature. The date,
+    The default design retains the clock-first reference's navy weather frame,
+    now showing only the weather icon and Fahrenheit temperature; its old clock
+    row and divider are removed. The date,
     condition and daily range do not occupy visible rows; weather details remain
-    in the tooltip and the date remains in the accessibility label.
+    in the tooltip and the clock's date remains in its accessibility label and tooltip.
     The 64px-high navy card matches the panoramic window's border palette:
     a 1px violet outer border, recessed blue inner outline, purple upper and
     blue lower highlights, and rounded corners,
-    with 18px time and 17px temperature text (13px and 12px on narrow sidebars).
-    The clock updates at minute changes while visible, independently of weather
-    availability. It uses the computer's local time; forecasts retain Cuenca time.
+    with 17px temperature text (12px on narrow sidebars).
+    The separate frame clock uses 10px time and a 6px AM/PM suffix. It updates
+    at minute changes while visible, independently of weather styling or
+    availability, including noon and midnight as 12:00. It uses the computer's
+    local time; forecasts retain Cuenca time.
     Click to compare subtle, muted filled, neon glow, white outline, Glass Neon,
     Highlight Badge and Clock first designs. Glass Neon adds subdued blue glass-like shading,
    a soft blue upper-left highlight and a violet lower-right glow; Highlight Badge
