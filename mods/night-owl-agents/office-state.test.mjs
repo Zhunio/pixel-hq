@@ -270,16 +270,17 @@ test("larger B clock centers vertically on the purple frame line without coverin
     const window = geometry.wins[0];
     assert.equal(rendered.filter(node => node.style.id === "office-clock").length, 1);
     assert.equal(clock.style.left + clock.style.w / 2, window.x + window.w / 2);
-    assert.equal(clock.style.top, Math.max(0, window.y - 10.5));
+    assert.equal(clock.style.top, Math.max(0, window.y - 11.5));
     const frame = rendered.find(node => node.style.id === "office-panorama-frame");
     const purpleLine = nodes(frame).find(node => node.style.bg === "#8063c8" && node.style.h === 1);
     assert.equal(clock.style.top + clock.style.h / 2, purpleLine.style.top + purpleLine.style.h / 2,
       "purple window border passes exactly through the clock's vertical center");
     assert.ok(clock.style.left >= 0 && clock.style.left + clock.style.w <= width);
     assert.ok(clock.style.top >= 0 && clock.style.top + clock.style.h <= wallHeight);
-    assert.ok(clock.style.w >= 48 && clock.style.w <= 82);
-    assert.equal(clock.style.h, 18);
-    assert.equal(clock.style.bg, "#0b2035");
+    assert.ok(clock.style.w >= 48 && clock.style.w <= 84);
+    assert.equal(clock.style.h, 20);
+    assert.equal(clock.style.bg, "#080b22");
+    assert.equal(clock.style.font_family, "Menlo", "clock uses the same font family as the weather temperature");
     assert.equal(clock.style.border_color, "#7661a8");
     assert.equal(clock.style.rounded, 3);
     assert.equal(clock.style.border_1, true);

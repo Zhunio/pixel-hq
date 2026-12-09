@@ -634,11 +634,11 @@ function pixelOfficeFinish(out, wn, A) {
 
 function panoramaClock(out, layout, now) {
   const window = layout.wins[0];
-  const width = Math.min(window.w, Math.max(58, Math.min(82, window.w * 0.25 + 2)));
+  const width = Math.min(window.w, Math.max(60, Math.min(84, window.w * 0.25 + 4)));
   const buildingTop = Math.min(...layout.buildings.map(building => building.y - 4));
-  const compact = buildingTop < 18;
+  const compact = buildingTop < 20;
   // The purple frame strip is 1px tall at y - 2; center on that strip.
-  const height = compact ? 16 : 18, top = Math.max(0, window.y - 1.5 - height / 2);
+  const height = compact ? 16 : 20, top = Math.max(0, window.y - 1.5 - height / 2);
   // Keep the entire clock above every building's navigation target.
   if (width < 48 || top + height > buildingTop) {
     return;
@@ -653,8 +653,8 @@ function panoramaClock(out, layout, now) {
   const date = `${weekday}, ${now.getDate()} ${month}`.toUpperCase();
   out.push(div().id("office-clock").absolute()
     .left(window.x + (window.w - width) / 2).top(top).w(width).h(height)
-    .rounded(3).border_1().border_color("#7661a8").bg("#0b2035")
-    .font_family("JetBrains Mono").flex().items_center().justify_center().gap(3)
+    .rounded(3).border_1().border_color("#7661a8").bg("#080b22")
+    .font_family("Menlo").flex().items_center().justify_center().gap(3)
     .accessibility_label(`${time} ${period}, ${date}. Local time.`)
     .tooltip(`${time} ${period} · ${date} · Local time`)
     .child(div().id("office-clock-time").font_bold().text_size(textSize(compact ? 11 : 13)).text_color("#f5f1dd").child(time))

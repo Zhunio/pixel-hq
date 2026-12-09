@@ -120,10 +120,10 @@ Both shell and agent pane headers retain their folder and Git badges.
 - Ticker data comes from agents and core labels. Buildings select
   spaces. No music or Pixel HQ dashboard/updater launches.
 - The office has one uninterrupted panoramic window with no mullions.
-  A small local-time digital clock is centered on its top frame: navy `#0b2035`,
+  A small local-time digital clock is centered on its top frame: weather-matched near-black `#080b22`,
   a thin purple `#7661a8` border, softly rounded 3px corners, warm off-white
   time and blue AM/PM. Its vertical center sits on the purple window-border line.
-  It is 18px high and normally about 58px wide, adapting to the window up to 82px;
+  It is 20px high and normally about 60px wide, adapting to the window up to 84px;
   small windows can use 48px. Very short offices retain a compact 16px-high clock.
   It stays within the
   office and above building click targets, hiding only when there is no safe room.
@@ -154,7 +154,7 @@ Both shell and agent pane headers retain their folder and Git badges.
     There is no inner frame or separate weather-content background. Temperature
     uses Menlo Bold, sized to fit up to 21px (12px on narrow sidebars),
     with an icon up to 38px and a 9px combined city/condition line (7px when narrow).
-    The separate frame clock uses 12px time and an 8px AM/PM suffix
+    The separate frame clock uses Menlo, with 12px time and an 8px AM/PM suffix
     (10px and 6px in very short offices). It updates
     at minute changes while visible, independently of weather styling or
     availability, including noon and midnight as 12:00. It uses the computer's
