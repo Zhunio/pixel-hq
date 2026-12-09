@@ -1,6 +1,7 @@
 import { View, div } from "gpui-kit";
 import { checking, layout, settings, theme, window, nextCommand } from "herdr";
 import { Office } from "./office.js";
+import { WEATHER_REFRESH_MS } from "./weather.js";
 import { OFFICE_FLOOR_DEPTH } from "./scene.js";
 
 function find(node, id) {
@@ -20,7 +21,7 @@ export default class NightOwlAgents extends View {
         cx.notify();
       });
       refreshWeather(cx);
-      cx.timer.every(15 * 60 * 1000, cx => {
+      cx.timer.every(WEATHER_REFRESH_MS, cx => {
         if (window()?.visible) refreshWeather(cx);
       });
     }

@@ -53,6 +53,7 @@ function element() {
 
 async function officeScene({
   agentList = [], terminalList = [], weatherStyle = "subtle", cachedWeather,
+  modChecking = true, appWindow = { visible: true },
   weatherFetch = async () => ({ ok: true, json: async () => ({
     current: { temperature_2m: 34, weather_code: 2, is_day: 1, time: "2026-12-08T09:15" },
     daily: { time: ["2026-12-08"], temperature_2m_max: [68.4], temperature_2m_min: [49.6] },
@@ -75,8 +76,8 @@ async function officeScene({
       if (name.startsWith(".")) return load(new URL(name, parent.identifier));
       const values = name === "gpui-kit" ? { div: element, image: path => element().source(path), View: class {} } : {
         theme: () => ({ blocked: "#ff5370" }), settings: () => ({ font_size: 12 }),
-        layout: () => ({ id: "sidebar", size: { px: 365 } }), checking: () => true,
-        window: () => ({ visible: true }),
+        layout: () => ({ id: "sidebar", size: { px: 365 } }), checking: () => modChecking,
+        window: () => appWindow,
         nextCommand: () => new Promise(() => {}),
         agents: () => agentList, terminals: () => terminalList, spaces: () => spaces, shared: () => undefined,
         run: (command, args) => commands.push({ command, args }),
@@ -407,6 +408,34 @@ test("mod checks never start weather requests or background tasks", async () => 
   const view = new OfficeView();
   view.init({}, { spawn() { assert.fail("mod checks must not spawn background tasks"); } });
   assert.equal(requests.length, 0);
+});
+
+test("weather refreshes after one minute and reuses a younger reading", async () => {
+  const { Office, requests } = await officeScene();
+  const office = new Office();
+  await office.weather.refresh();
+  office.weather.data.fetchedAt = Date.now() - 30000;
+  await office.weather.refresh();
+  assert.equal(requests.length, 1, "a reading younger than one minute is reused");
+  office.weather.data.fetchedAt = Date.now() - 60001;
+  await office.weather.refresh();
+  assert.equal(requests.length, 2, "a one-minute-old reading is refreshed");
+});
+
+test("one-minute weather timer skips hidden windows", async () => {
+  const appWindow = { visible: true };
+  const { OfficeView } = await officeScene({ modChecking: false, appWindow });
+  const timers = new Map(), tasks = [];
+  const cx = { spawn: task => tasks.push(task), timer: { every: (ms, task) => timers.set(ms, task) } };
+  new OfficeView().init({}, cx);
+  assert.ok(timers.has(60000), "weather has a one-minute timer");
+  const before = tasks.length;
+  appWindow.visible = false;
+  timers.get(60000)(cx);
+  assert.equal(tasks.length, before, "hidden windows make no scheduled weather request");
+  appWindow.visible = true;
+  timers.get(60000)(cx);
+  assert.equal(tasks.length, before + 1, "visible windows schedule a weather refresh");
 });
 
 test("ticker uses readable nine-pixel text inside a taller box with room to scroll", async () => {

@@ -2,7 +2,7 @@ import { div, image } from "gpui-kit";
 
 const STYLES = ["subtle", "filled", "neon", "outline", "glass", "highlight", "clock"];
 const LABELS = ["B · Subtle Text Pill", "C · Filled Pill (Muted)", "L · Neon Glow (Accent)", "D · Outline Pill", "Glass Neon", "Highlight Badge", "Clock first"];
-const REFRESH_MS = 15 * 60 * 1000;
+export const WEATHER_REFRESH_MS = 60 * 1000;
 const WEATHER_URL = "https://api.open-meteo.com/v1/forecast?latitude=-2.8953&longitude=-78.9963&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&temperature_unit=fahrenheit&timezone=America%2FGuayaquil";
 
 function condition(code, isDay) {
@@ -46,7 +46,7 @@ export class Weather {
   }
 
   async refresh() {
-    if (this.pending || (this.data?.daily && Date.now() - this.data.fetchedAt < REFRESH_MS)) {
+    if (this.pending || (this.data?.daily && Date.now() - this.data.fetchedAt < WEATHER_REFRESH_MS)) {
       return;
     }
     this.pending = true;
@@ -94,10 +94,10 @@ export class Weather {
     const range = daily
       ? `H: ${Math.round(daily.temperature_2m_max[0])}°  L: ${Math.round(daily.temperature_2m_min[0])}°`
       : "H: —°  L: —°";
-    const stale = this.data && (this.failed || Date.now() - this.data.fetchedAt >= REFRESH_MS);
+    const stale = this.data && (this.failed || Date.now() - this.data.fetchedAt >= WEATHER_REFRESH_MS);
     const status = this.data
       ? `${this.data.label}${stale ? " · last known weather (update unavailable or pending)" : ""}\nUpdated ${new Date(this.data.fetchedAt).toISOString()}`
-      : this.failed ? "Weather unavailable; retrying every 15 minutes." : "Loading weather…";
+      : this.failed ? "Weather unavailable; retrying every minute." : "Loading weather…";
     const widget = div().id("office-weather").absolute()
       .left(left).top(top).w(width).h(height)
       .rounded(14).py(8).flex().flex_col().items_center().justify_center()

@@ -131,7 +131,7 @@ Both shell and agent pane headers retain their folder and Git badges.
    tooltip, from Open-Meteo's current and daily weather endpoint (coordinates
    -2.8953, -78.9963), using bundled static Meteocons images for WMO condition
    codes and day/night. No API key or device location lookup is needed.
-   Fetch on startup and every 15 minutes while visible, never during mod checks.
+   Fetch on startup and every minute while visible, never during mod checks.
    Cache readings locally for at most 24 hours; failures retain the last reading
    with an explicit last-known warning in the tooltip, or show —°F if unavailable.
    The tooltip credits Open-Meteo and Meteocons and includes the update timestamp.
