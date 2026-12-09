@@ -141,16 +141,17 @@ Both shell and agent pane headers retain their folder and Git badges.
    with an explicit last-known warning in the tooltip, or show —°F if unavailable.
    The tooltip credits Open-Meteo and Meteocons and includes the update timestamp.
     The default design uses the monitor log panel's near-black `#080b22` background,
-    showing Cuenca, the weather icon and Fahrenheit temperature, condition,
-    and today's high/low in four compact rows. The old clock row and divider are
+    showing a larger weather icon and Fahrenheit temperature, Cuenca and the
+    condition together on one line, then today's high/low. The old clock row and divider are
     removed; the clock's date remains in its accessibility label and tooltip.
-    The 64px-high panel has subtly rounded 3px corners and a 2px blue `#232a5c` frame matching the
+    The 60px-high panel has subtly rounded 3px corners and a 2px blue `#232a5c` frame matching the
     monitor's toolbar and a 2px stripe above it cross-fading between mint `#7fdbca`
     and warm gold `#ecc48d` over 2.6 seconds, just like the monitor.
-    The stripe aligns with the panorama's outer top edge so both have the same
-    padding below the top wall; the weather panel sits 6px below that edge.
-    There is no inner frame or separate weather-content background, with 17px temperature text
-    (12px on narrow sidebars).
+    The stripe sits 4px below the panorama's outer top edge, with the weather
+    panel 4px below the stripe, leaving a compact 2px stripe-to-frame gap.
+    There is no inner frame or separate weather-content background. Temperature
+    uses Menlo Bold, sized to fit up to 21px (12px on narrow sidebars),
+    with an icon up to 38px and a 9px combined city/condition line (7px when narrow).
     The separate frame clock uses 10px time and a 6px AM/PM suffix. It updates
     at minute changes while visible, independently of weather styling or
     availability, including noon and midnight as 12:00. It uses the computer's

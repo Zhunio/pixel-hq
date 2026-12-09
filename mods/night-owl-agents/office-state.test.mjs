@@ -171,7 +171,7 @@ test("default weather pairs the monitor log background with a thicker blue frame
     const rendered = nodes(card);
     assert.equal(rendered.some(node => node.style.id?.startsWith("office-clock")), false);
     assert.equal(nodes(office.render(width, 190 / 0.3)).filter(node => node.style.id === "office-clock").length, 1);
-    assert.equal(card.style.h, 64);
+    assert.equal(card.style.h, 60, "weather bottom is 4px higher without moving its top or stripe");
     assert.equal(card.style.border, 2);
     assert.equal(rendered.some(node => node.style.id === "office-weather-inner-border"), false);
     assert.equal(card.style.bg, "#080b22");
@@ -183,8 +183,10 @@ test("default weather pairs the monitor log background with a thicker blue frame
     assert.equal(mint.style.bg, "#7fdbca");
     assert.equal(gold.style.h, 2);
     assert.equal(mint.style.h, 2);
-    assert.equal(card.style.top + card.style.border + gold.style.top, geometry.wins[0].y - 7,
-      "weather stripe and outer panorama frame have identical top-wall padding");
+    assert.equal(card.style.top + card.style.border + gold.style.top, geometry.wins[0].y - 3,
+      "weather widget and stripe sit 4px below the panorama's outer top edge");
+    assert.equal(-(card.style.border + gold.style.top + gold.style.h), 2,
+      "weather stripe has a compact 2px gap above the frame");
     assert.equal(gold.style.top, mint.style.top);
     assert.deepEqual(JSON.parse(JSON.stringify(gold.motion)), [{ property: "opacity", from: 0.2, to: 1, period: 2600, easing: "ease-in-out" }]);
     assert.deepEqual(JSON.parse(JSON.stringify(mint.motion)), [{ property: "opacity", from: 1, to: 0.2, period: 2600, easing: "ease-in-out" }]);
@@ -194,27 +196,42 @@ test("default weather pairs the monitor log background with a thicker blue frame
       assert.ok(nodes(office.render(width, 190 / 0.3)).some(node => node.style.bg === card.style.bg && node.style.id !== "office-weather"),
         "weather background matches the actual monitor log panel");
     }
-    assert.equal(card.style.top, geometry.wins[0].y - 1);
+    assert.equal(card.style.top, geometry.wins[0].y + 1);
     const wallLeft = geometry.wins[0].x + geometry.wins[0].w + 8;
     assert.equal(card.style.left - wallLeft, geometry.W - card.style.left - card.style.w);
-    assert.equal(rendered.find(node => node.style.id === "office-weather-temperature").style.text_size, width <= 300 ? 12 : 17);
+    assert.equal(rendered.find(node => node.style.id === "office-weather-temperature").style.text_size,
+      width <= 300 ? 12 : width === 365 ? 20 : 21);
+    assert.equal(rendered.find(node => node.style.id === "office-weather-temperature").style.font_family, "Menlo");
+    assert.equal(rendered.find(node => node.style.id === "office-weather-temperature").style.font_bold, true);
     assert.equal(rendered.find(node => node.style.id === "office-weather-current").style.justify_center, true);
-    assert.equal(rendered.find(node => node.style.id === "office-weather-icon").style.absolute, undefined);
-    assert.equal(rendered.find(node => node.style.id === "office-weather-icon").style.top, -2,
-      "cloud/rain icon sits slightly higher beside the temperature");
-    assert.equal(rendered.find(node => node.style.id === "office-weather-current").style.gap, 4);
+    const icon = rendered.find(node => node.style.id === "office-weather-icon");
+    const iconSlot = rendered.find(node => node.style.id === "office-weather-icon-slot");
+    assert.equal(icon.style.absolute, true);
+    assert.equal(icon.style.size, iconSlot.style.w + 4, "icon grows 4px without taking space from the temperature");
+    assert.equal(icon.style.left + icon.style.size / 2, iconSlot.style.w / 2, "horizontal center is unchanged");
+    assert.equal(icon.style.top + icon.style.size / 2, iconSlot.style.h / 2 - 4,
+      "larger icon is raised another 2px without moving the text");
+    assert.equal(rendered.find(node => node.style.id === "office-weather-current").style.gap, width <= 300 ? 2 : 4);
     assert.equal(rendered.find(node => node.style.id === "office-weather-current").style.left, -3);
-    assert.equal(rendered.find(node => node.style.id === "office-weather-icon").style.size, width <= 300 ? 20 : 26);
+    assert.equal(iconSlot.style.w,
+      width === 220 ? 18 : width === 300 ? 24 : 34);
     assert.equal(rendered.some(node => node.style.id === "office-clock-date"), false);
     assert.deepEqual(rendered.find(node => node.style.id === "office-weather-temperature").kids, ["34°F"]);
     assert.deepEqual(rendered.find(node => node.style.id === "office-weather-city").kids, ["CUENCA"]);
     assert.deepEqual(rendered.find(node => node.style.id === "office-weather-condition").kids, ["Partly cloudy"]);
     assert.deepEqual(rendered.find(node => node.style.id === "office-weather-range").kids,
       [width <= 300 ? "H 68° L 50°" : "H 68° · L 50°"]);
-    const content = ["office-weather-city", "office-weather-current", "office-weather-condition", "office-weather-range"]
+    assert.equal(rendered.find(node => node.style.id === "office-weather-range").style.top, -2,
+      "high/low sits 2px higher for clearance above the bottom border");
+    const summary = rendered.find(node => node.style.id === "office-weather-summary");
+    assert.equal(summary.style.top, -3, "city and condition sit 3px higher, separate from the high/low row");
+    assert.ok(summary.kids.includes(rendered.find(node => node.style.id === "office-weather-city")));
+    assert.ok(summary.kids.includes(rendered.find(node => node.style.id === "office-weather-condition")));
+    assert.equal(summary.style.text_size, width <= 300 ? 7 : 9);
+    const content = ["office-weather-current", "office-weather-summary", "office-weather-range"]
       .map(id => rendered.find(node => node.style.id === id));
     assert.ok(content.reduce((height, node) => height + node.style.h, 0) + 2 * card.style.py + 2 * card.style.border <= card.style.h,
-      "all four weather rows fit inside the approved frame without changing its size");
+      "the larger main row and merged city/condition fit inside the approved frame without changing its size");
     assert.ok(card.style.tooltip.includes("H: 68°  L: 50°"));
     assert.ok(card.style.accessibility_label.includes("Cuenca, Ecuador: 34°F"));
     assert.ok(card.style.left > geometry.wins[0].x + geometry.wins[0].w);
