@@ -347,7 +347,7 @@ async function spacesSidebar(list = [], paneList = [], fontSettings = { font_siz
   host.settings = () => fontSettings;
   host.run = (...args) => commands.push(args);
   const sources = {
-    "gpui-kit": { View: class {}, div: element, svg: element, image: element },
+    "gpui-kit": { View: class {}, div: element, svg: element, image: source => Object.assign(element(), { source }) },
     "gpui-base": {
       v_flex: () => Object.assign(element(), { direction: "column" }),
       h_flex: () => Object.assign(element(), { direction: "row" }),
@@ -794,13 +794,19 @@ test("numbered shortcuts sit above avatar right edges across spaces without numb
     assert.equal(badge.left, 43, "cloud sits at the avatar's upper-right");
     assert.equal(badge.top, -4);
     assert.equal(badge.width, 14);
-    assert.equal(badge.nodes.length, 12, "eleven pixel-cloud rectangles and one readable digit");
+    assert.equal(badge.nodes.length, 2, "smooth cloud artwork and the unchanged readable digit");
     assert.equal(badge.nodes.at(-1).textSize, 9, "digits retain the sidebar's fixed scale");
     assert.equal(badge.nodes.at(-1).fontFamily, "Menlo");
     assert.equal(badge.nodes.at(-1).fontWeight, 700);
-    assert.ok(badge.nodes.some(node => node.background === "#e6f1fa"), "cloud has an icy face");
-    assert.ok(badge.nodes.some(node => node.background === "#507aa5"), "cloud retains its blue bottom shadow");
+    assert.equal(badge.nodes[0].source, "mods/night-owl-spaces/number-cloud.svg");
+    assert.equal(badge.nodes[0].width, 14, "smoothing does not enlarge the cloud");
   }
+  const cloud = await readFile(new URL("./number-cloud.svg", import.meta.url), "utf8");
+  assert.match(cloud, /viewBox="0 0 18 14"/);
+  assert.match(cloud, /<path[^>]*d="[^"]*H[^"]*Q/, "steps remain, with softened corners");
+  assert.doesNotMatch(cloud, /<path[^>]*d="[^"]*C/, "large rounded lobes do not replace the pixel silhouette");
+  assert.match(cloud, /fill="#e6f1fa"/, "cloud keeps its icy face");
+  assert.match(cloud, /fill="#507aa5"/, "cloud keeps its blue bottom shadow");
   assert.ok(identifiers([parentRow]).includes("agent-icon-parent"), "avatar remains intact");
   assert.equal(identifiers([rows.find(row => row.identifier === "helper-parent-child")])
     .filter(id => id.startsWith("session-shortcut-")).length, 0);

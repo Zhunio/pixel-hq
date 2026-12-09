@@ -105,18 +105,8 @@ export function tone(t, status) {
 
 function sessionNumberCloud(index) {
   return div().relative().w(14).h(11).children([
-    // Stepped blue silhouette, icy face and a two-pixel shadow.
-    ...[
-      [5, 0, 8, 2, "#a7c7e7"], [3, 2, 12, 3, "#a7c7e7"],
-      [1, 5, 16, 3, "#a7c7e7"], [0, 8, 18, 3, "#83acd5"],
-      [2, 11, 14, 2, "#83acd5"], [4, 13, 10, 1, "#507aa5"],
-      [6, 1, 6, 2, "#f1f7fb"], [4, 3, 10, 3, "#e6f1fa"],
-      [2, 6, 14, 3, "#e6f1fa"], [1, 8, 16, 2, "#dcebf7"],
-      [4, 10, 10, 1, "#b9d5ed"],
-    ].map(([x, y, width, height, color]) => div().absolute()
-      .left(Math.round(x * 14 / 18)).top(Math.round(y * 11 / 14))
-      .w(Math.round((x + width) * 14 / 18) - Math.round(x * 14 / 18))
-      .h(Math.round((y + height) * 11 / 14) - Math.round(y * 11 / 14)).bg(color)),
+    // Keep the pixel-cloud silhouette, with gently rounded corners.
+    image("mods/night-owl-spaces/number-cloud.svg").absolute().left(0).top(0).w(14).h(11),
     div().absolute().left(0).top(0).w(14).h(10).flex().items_center().justify_center()
       .font_family("Menlo").font_bold().text_size(textSize(10)).text_color("#143347").child(String(index)),
   ]);

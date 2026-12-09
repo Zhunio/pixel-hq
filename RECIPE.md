@@ -70,9 +70,9 @@ Both shell and agent pane headers retain their folder and Git badges.
   hovering the leaf reveals the checkout path. A 16px leaf cell, a tight 2px gap
   and a 24px right-aligned duration column keep leaves aligned across `2m` and `16h` labels.
   Sessions remain grouped by space.
-- The first ten top-level sessions across spaces have a small pixel-cloud
-  badge in `1`–`9`, then `0` order at the avatar's upper-right (14×11px, stepped icy-white face,
-  blue edge and bottom shadow, 10px baseline bold `#143347` numbers).
+- The first ten top-level sessions across spaces have a small cloud
+  badge in `1`–`9`, then `0` order at the avatar's upper-right (14×11px, stepped icy-white face with softened corners,
+  blue edge and bottom shadow, 10px baseline Menlo Bold `#143347` numbers).
   It is absolutely positioned, so it
   takes no title/duration space. Avatars and status stay
   unchanged. Numbers include folded spaces, exclude helpers, and follow sidebar
