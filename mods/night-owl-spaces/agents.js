@@ -286,9 +286,10 @@ export class AgentList {
           })
           .child(svg(`mods/workspace-chrome/${a.pinned ? "pin-off" : "pin"}.svg`).size(13))))
       .when(this.hovered !== a.address, el => el
-        .when(Boolean(a.worktree), row => row.child(div().id(`worktree-${a.address}`).flex_none()
+        .when(Boolean(a.worktree), row => row.child(div().id(`worktree-${a.address}`).w(16).h(16).mr(-5).flex_none()
+          .flex().items_center().justify_center()
           .text_size(textSize(11)).tooltip(`Linked worktree · ${a.worktree}`).child("🌿")))
-        .child(div().flex_none().text_size(textSize(10.5)).text_color(t.dim).child(duration)));
+        .child(div().w(24).flex_none().flex().justify_end().text_size(textSize(10.5)).text_color(t.dim).child(duration)));
   }
 
   subRow(t, parent, { terminal: k, status, lines }, shown, listed, byPriority) {
@@ -389,9 +390,10 @@ export class AgentList {
           .tooltip(folded ? "Show helpers" : "Hide helpers"))
         .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(11))
         .when(folded, btn => btn.child(String(members.length)))))
-      .when(Boolean(host?.worktree), el => el.child(div().id(`worktree-${host.address}`).flex_none()
+      .when(Boolean(host?.worktree), el => el.child(div().id(`worktree-${host.address}`).w(16).h(16).mr(-5).flex_none()
+        .flex().items_center().justify_center()
         .text_size(textSize(11)).tooltip(`Linked worktree · ${host.worktree}`).child("🌿")))
-      .child(div().flex_none().text_size(textSize(10.5)).text_color(t.dim).child(session.since === null ? "" : age(elapsed)));
+      .child(div().w(24).flex_none().flex().justify_end().text_size(textSize(10.5)).text_color(t.dim).child(session.since === null ? "" : age(elapsed)));
   }
 
   rows(t, rail, spaceOrder = null, git = {}) {

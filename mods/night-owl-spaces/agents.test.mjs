@@ -23,6 +23,8 @@ function element() {
       if (key === "left") return value => { target.left = value; return node; };
       if (key === "size") return value => { target.size = value; return node; };
       if (key === "rounded") return value => { target.radius = value; return node; };
+      if (key === "justify_end") return () => { target.justification = "end"; return node; };
+      if (key === "mr") return value => { target.rightMargin = value; return node; };
       if (["top", "bottom", "w"].includes(key)) return value => { target[key === "w" ? "width" : key] = value; return node; };
       if (key === "on_click") return callback => { target.events.click = callback; return node; };
       if (key === "on_size_change") return callback => { target.events.size = callback; return node; };
@@ -162,6 +164,31 @@ test("fallback worktree rows show a leaf immediately before duration, not on mai
   assert.ok(!identifiers(rows.get("tab-main")).includes("worktree-main"));
   assert.equal(rows.get("tab-tree")[0].nodes.at(-2).nodes[0], "🌿");
   assert.equal(rows.get("tab-tree")[0].nodes.at(-1).nodes[0], "<1m");
+});
+
+test("worktree leaves align beside fixed-width right-aligned durations in native and conversation rows", async () => {
+  const list = [agent("short", "idle", 1), agent("long", "idle", 2)];
+  const { view, theme } = await sidebar(list);
+  view.rows(theme, false, ["space"]);
+  const now = Date.now();
+  for (const [a, elapsed, expected] of [
+    [list[0], 2 * 60000, "2m"], [list[1], 16 * 3600000, "16h"],
+  ]) {
+    const host = { ...a, worktree: "/work/tree" };
+    view.changed[a.address].at = now - elapsed;
+    const fallback = view.row(theme, host, { label: a.title, detail: a.title }, [], now, false, false, false);
+    const conversation = view.conversationRow(theme, { space: "space" }, host,
+      { id: `ses_${a.address}`, title: a.title, since: now - elapsed, helpers: 0 }, now);
+    for (const row of [fallback, conversation]) {
+      const leaf = row.nodes.at(-2), duration = row.nodes.at(-1);
+      assert.equal(leaf.nodes[0], "🌿");
+      assert.equal(leaf.width, 16);
+      assert.equal(leaf.rightMargin, -5);
+      assert.equal(duration.nodes[0], expected);
+      assert.equal(duration.width, 24);
+      assert.equal(duration.justification, "end");
+    }
+  }
 });
 
 test("sidebar publishes its rendered native conversation titles and real terminal targets, not unopened history", async () => {
