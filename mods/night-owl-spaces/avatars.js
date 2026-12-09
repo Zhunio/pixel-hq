@@ -212,7 +212,12 @@ export function duck(status, height, waited = 0) {
 
 // One mood; `still` draws it without any motion.
 // `pace` (1 to 2) speeds the typing up when more is going on at the desk (sub-agents, shell jobs).
-export function duckMood(m, height, { still = false, species = "crab", pace = 1 } = {}) {
+export function duckMood(m, height, { still = false, species = "crab", pace = 1, portrait = false } = {}) {
+  // Notifications reuse the character without its sidebar status scene.
+  if (portrait) {
+    m = "portrait";
+    still = true;
+  }
   const fast = (ms) => Math.round(ms / Math.max(1, Math.min(2, pace)));
   const sp = SPECIES[species] ?? SPECIES.crab;
   const BODY = sp.body, SHADE = sp.shade, EYE = sp.eye, BADGE = sp.badge;
@@ -405,7 +410,7 @@ export function duckMood(m, height, { still = false, species = "crab", pace = 1 
     .when(Boolean(sp.wings), (el) => el.children(heraldHelmet(rect, motion, px, { cheer, typing, urging, fast })))
     .children(eyes2)
     // company badge on a lanyard, hanging at the right side of the chest
-    .when(!sp.bot && !sp.arch && !sp.round, (el) => el.child(rect(181, 82, 6, 38, BADGE_TOP)).child(rect(163, 120, 42, 56, BADGE)).child(rect(163, 120, 42, 12, BADGE_TOP)).child(rect(174, 140, 20, 16, SHADE)).child(rect(170, 162, 28, 6, SHADE)))
+    .when(!portrait && !sp.bot && !sp.arch && !sp.round, (el) => el.child(rect(181, 82, 6, 38, BADGE_TOP)).child(rect(163, 120, 42, 56, BADGE)).child(rect(163, 120, 42, 12, BADGE_TOP)).child(rect(174, 140, 20, 16, SHADE)).child(rect(170, 162, 28, 6, SHADE)))
     .when(Boolean(props), (el) => el.child(props));
   group = cheer
     ? motion(group, "top", { from: 0, to: px(-18), period: 300, easing: "ease-in-out" })
@@ -420,7 +425,7 @@ export function duckMood(m, height, { still = false, species = "crab", pace = 1 
     ? PENGUIN_FEET.map(([x, y, w, h, c], i) => (cheer ? motion(rect(ROOM + x, y, w, h, c), "top", { from: px(i % 2 ? y - 8 : y), to: px(i % 2 ? y : y - 8), period: 600, easing: "ease-in-out" }) : rect(ROOM + x, y, w, h, c)))
     : (sp.legs ?? [45, 90, 145, 190]).map((x) => rect(ROOM + x, 200, sp.legW ?? 22, 40, SHADE));
   if (cheer && !sp.round) legs = legs.map((l, i) => motion(l, "top", { from: px(i % 2 ? 194 : 200), to: px(i % 2 ? 200 : 194), period: 600, easing: "ease-in-out" }));
-  const whole = div().absolute().left(0).top(0).w(px(WIDTH)).h(px(HEIGHT)).children(legs).child(group);
+  const whole = div().absolute().left(portrait ? px(-ROOM) : 0).top(0).w(px(WIDTH)).h(px(HEIGHT)).children(legs).child(group);
 
-  return div().relative().flex_none().w(px(WIDTH)).h(px(HEIGHT)).child(whole);
+  return div().relative().flex_none().w(px(portrait ? 250 : WIDTH)).h(px(HEIGHT)).child(whole);
 }

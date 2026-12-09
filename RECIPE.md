@@ -113,8 +113,22 @@ Both shell and agent pane headers retain their folder and Git badges.
   receive sidebar rows. Closing a tab removes its row without deleting history.
 - Tabs retain stock selection, rename, reorder, close, panels and new-tab
   behavior, with pixel status symbols. Shells have no invented agent status.
-- Notifications use the layout-scoped `night-owl-toast` mod: Night Owl background,
-  readable muted body text and severity dots. Native actions, click-to-dismiss,
+- Notifications use the layout-scoped `night-owl-toast` mod: deep navy `#10162a`,
+  a severity-colored outer frame and a subtle inset frame, readable body text
+  and severity dots. Agent/pane/tab focus notifications use the sidebar session
+  name when their target resolves uniquely to a live
+  agent; otherwise their original title and body remain unchanged.
+  They have two rows beside the same sidebar session avatar: a semibold header
+  with session name followed by space name, then the regular-weight event message.
+  The avatar has no extra status badge, colored dot, ring or app icon.
+  Its static portrait omits sidebar props: no laptop, loading indicator,
+  coffee cup, status effects or company-badge decoration.
+  `night-owl-spaces/avatars.js` owns its artwork; the toast's identical local copy
+  is required by Herdr's per-mod import sandbox and protected by an equality test.
+  Content-sized notifications have a 70px minimum height, 4px frame inset,
+  10px horizontal inner padding and a 5px gap between the two rows.
+  Original title/body remain in a tooltip.
+  Native actions, click-to-dismiss,
   supplied icons, multiline sizing, timeouts and machine-login copying remain intact.
   Never replace the shared stock `toast` mod or change other layouts.
 - Ticker data comes from agents and core labels. Buildings select
