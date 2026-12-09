@@ -18,6 +18,8 @@ function element() {
       if (key === "bg") return color => { target.background = color; return node; };
       if (key === "pl") return value => { target.leftPadding = value; return node; };
       if (key === "text_size") return value => { target.textSize = value; return node; };
+      if (key === "font_family") return value => { target.fontFamily = value; return node; };
+      if (key === "font_bold") return () => { target.fontWeight = 700; return node; };
       if (key === "tooltip") return value => { target.tip = value; return node; };
       if (key === "absolute") return () => { target.position = "absolute"; return node; };
       if (key === "left") return value => { target.left = value; return node; };
@@ -794,6 +796,8 @@ test("numbered shortcuts sit above avatar right edges across spaces without numb
     assert.equal(badge.width, 14);
     assert.equal(badge.nodes.length, 12, "eleven pixel-cloud rectangles and one readable digit");
     assert.equal(badge.nodes.at(-1).textSize, 9, "digits retain the sidebar's fixed scale");
+    assert.equal(badge.nodes.at(-1).fontFamily, "Menlo");
+    assert.equal(badge.nodes.at(-1).fontWeight, 700);
     assert.ok(badge.nodes.some(node => node.background === "#e6f1fa"), "cloud has an icy face");
     assert.ok(badge.nodes.some(node => node.background === "#507aa5"), "cloud retains its blue bottom shadow");
   }

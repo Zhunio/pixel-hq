@@ -118,7 +118,7 @@ function sessionNumberCloud(index) {
       .w(Math.round((x + width) * 14 / 18) - Math.round(x * 14 / 18))
       .h(Math.round((y + height) * 11 / 14) - Math.round(y * 11 / 14)).bg(color)),
     div().absolute().left(0).top(0).w(14).h(10).flex().items_center().justify_center()
-      .font_family(MONO).font_bold().text_size(textSize(10)).text_color("#143347").child(String(index)),
+      .font_family("Menlo").font_bold().text_size(textSize(10)).text_color("#143347").child(String(index)),
   ]);
 }
 
