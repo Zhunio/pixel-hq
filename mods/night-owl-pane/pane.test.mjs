@@ -84,10 +84,11 @@ async function header(program, status, blockedColor = "#ff5370") {
 
 const opencode = { key: "opencode", name: "OpenCode", agent: true };
 
-test("pane title content stays 22px tall so the host header leaves spacing below it", async () => {
+test("pane title stays 22px tall and moves 5px inside its host to preserve its screen position", async () => {
   for (const program of [{ key: "zsh", shell: true }, opencode]) {
     const { view, cx } = await header(program, "idle");
     assert.deepEqual(view.render(cx).style_h, [22]);
+    assert.deepEqual(view.render(cx).style_top, [5]);
   }
 });
 

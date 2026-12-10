@@ -17,14 +17,17 @@ function element() {
 }
 const nodes = node => [node, ...(node?.kids ?? []).flatMap(nodes)];
 
-test("pane headers reserve spacing below a compact title row without terminal padding", async () => {
+test("pane border starts 5px higher while title and terminal positions retain their approved spacing", async () => {
   const layout = JSON.parse(await readFile(new URL("../../layouts/night-owl-pixel.json", import.meta.url), "utf8"));
   const workspace = layout.children.find(node => node.id === "work");
   const tabs = workspace.children.find(node => node.id === "tabs");
   const main = workspace.children.find(node => node.id === "work-body")
     .children.find(node => node.id === "sheet").children.find(node => node.id === "main");
-  assert.equal(tabs.size.px, 46);
-  assert.equal(main.content.pane.header.height, 26);
+  assert.equal(tabs.size.px, 41, "pane frame begins 5px above its former 46px start");
+  assert.equal(main.content.pane.header.height, 31, "header absorbs the same 5px");
+  assert.equal(tabs.size.px + 5, 46, "5px pane-title inset preserves the title's absolute position");
+  assert.equal(tabs.size.px + main.content.pane.header.height, 72,
+    "terminal still begins at the same 46 + 26px vertical position");
   assert.equal(main.content.pane.border.width, 0);
   assert.deepEqual(layout.terminal_padding, [10, 0]);
 });
@@ -74,9 +77,10 @@ async function renderTabs(width, { pane, named = true, fontSettings = { font_siz
   return { tree: view.render({}), title, render: () => view.render({}) };
 }
 
-test("tabs shift up three pixels without changing the height allocated to the terminal", async () => {
+test("tabs compensate for the shorter host block so their visible center does not move", async () => {
   const { tree } = await renderTabs(1600);
-  assert.deepEqual(tree.styles.top, [-3]);
+  assert.deepEqual(tree.styles.top, [-0.5]);
+  assert.equal(41 / 2 + tree.styles.top[0], 46 / 2 - 3);
   assert.deepEqual(tree.styles.size_full, []);
 });
 

@@ -145,6 +145,7 @@ export default class NightOwlPane extends View {
     return h_flex()
       .id(`pane-head-${pane}`)
       .w_full().h(22)
+      .when(!bottom, el => el.relative().top(5))
       .px(10)
       .gap(9)
       .items_center()

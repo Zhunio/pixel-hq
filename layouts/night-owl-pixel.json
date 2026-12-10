@@ -293,7 +293,7 @@
             "mod": "night-owl-pixel-tabs"
           },
           "size": {
-            "px": 46
+            "px": 41
           },
           "window_drag": true
         },
@@ -315,7 +315,7 @@
                         "content": {
                           "mod": "night-owl-pane"
                         },
-                        "height": 26,
+                        "height": 31,
                         "position": "top",
                         "reveal": "always"
                       },

@@ -257,7 +257,8 @@ export default class Tabs extends View {
     };
     const windowIcon = name => svg(`mods/tabs/win-${name}.svg`).size(windows && !compact ? 16 : 14);
     const captionSize = compact ? 20 : windows ? 28 : 22;
-    return h_flex().id("sheet-tab-row").relative().top(-3).size_full().min_w(0).pl(left).pr(right)
+    // The host is 5px shorter; compensate its center so tab artwork stays put.
+    return h_flex().id("sheet-tab-row").relative().top(-0.5).size_full().min_w(0).pl(left).pr(right)
       .on_size_change(({ width }, cx) => {
         if (width === this.rowWidth) return;
         this.rowWidth = width;

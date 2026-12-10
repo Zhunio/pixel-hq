@@ -30,8 +30,8 @@ continuous rail above and below. Session rows are 30px tall, separated by
 Agent bodies are 22px high, with enlarged side status symbols. Native helper
 rows use 20px avatars. Shell badges are 22px, rounded 5px, with a 1px
 `#5f7e97` border. Selected session rows use `#10293e` and 8px corners.
-The 46px tab bar shifts its 28px outlined rounded tabs up 3px, leaving 6px above
-and 12px below without shrinking the terminal viewport,
+The 41px tab bar shifts its 28px outlined rounded tabs up 0.5px, leaving 6px above
+and 7px below without moving the visible tabs or shrinking the terminal viewport,
 plus a chunky pixel plus.
 Role, directory and Git fields within pane headers use compact Powerline
 segments: a slate role with a right chevron, an amber current folder and an
@@ -44,13 +44,16 @@ The directory tooltip keeps the full path. Avatars, names, roles,
 status, hover controls and tab labels retain their existing appearance and behavior.
 Terminal text uses VictorMono Nerd Font at the user's Settings font size, weight 500, with `[10, 0]`
 padding (horizontal, vertical); there are no outer sheet margins or pane borders.
-Spacing below the title comes from a 26px host header with a top-aligned 22px
-content row, not terminal padding. Live pixel checks at a 13px terminal font
+The native pane frame begins 5px higher than the former 46px tab-block boundary.
+A 31px host header offsets its 22px content row down 5px, keeping the pane title
+and terminal content at their approved screen positions. The combined tab/header
+height stays 72px (41 + 31 rather than 46 + 26), without extra terminal padding.
+Before this border adjustment, live pixel checks at a 13px terminal font
 measured 12px above the title and 6px below it with the shifted tabs;
 the terminal grid can add
 residual space as the window size changes.
 The font must be installed separately.
-Every pane has a 26px header with a 22px content row: animated agent pet (shells use a terminal
+Every pane has a 31px header with a 22px content row inset 5px from its top: animated agent pet (shells use a terminal
 badge), program name, editable role, folder, and live status. Terminal IDs
 are not displayed. Role badges use white text on a solid slate
 (`#546E7A`) fill, matching the shell prompt's Apple badge for every program.
