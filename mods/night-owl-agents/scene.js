@@ -634,31 +634,41 @@ function pixelOfficeFinish(out, wn, A) {
 
 function panoramaClock(out, layout, now) {
   const window = layout.wins[0];
-  const width = Math.min(window.w, Math.max(60, Math.min(84, window.w * 0.25 + 4)));
   const buildingTop = Math.min(...layout.buildings.map(building => building.y - 4));
   const compact = buildingTop < 20;
-  // The purple frame strip is 1px tall at y - 2; center on that strip.
-  const height = compact ? 16 : 20, top = Math.max(0, window.y - 1.5 - height / 2);
-  // Keep the entire clock above every building's navigation target.
-  if (width < 48 || top + height > buildingTop) {
-    return;
-  }
+  const smallText = compact || window.w < 134;
+  const clockTextSize = smallText ? 10 : 12;
 
   // Herdr's QuickJS runtime ignores locale-format options.
   const hours = now.getHours();
+  // Fixed local-clock windows, not solar events: day 06–17, sunset 17–18,
+  // dusk 18–19, night 19–06. No forecast or solar API is needed.
+  const cityEmoji = hours < 6 ? "🌙" : hours < 17 ? "☀️" : hours < 18 ? "🌤️" : hours < 19 ? "🌒" : "🌙";
   const time = `${hours % 12 || 12}:${String(now.getMinutes()).padStart(2, "0")}`;
   const period = hours >= 12 ? "PM" : "AM";
+  // Menlo advances plus an emoji cell, two 2px gaps, 5px side padding
+  // and the 1px border. Fit the current time instead of a fixed-width plaque.
+  const fontSize = textSize(clockTextSize);
+  const width = Math.ceil((7 + time.length + 2) * fontSize * 0.61 + fontSize * 1.2 + 16);
+  // The purple frame strip is 1px tall at y - 2; center on that strip.
+  const height = compact ? 14 : 22, top = Math.max(0, window.y - 1.5 - height / 2);
+  // Keep the entire clock inside the panorama and above building navigation.
+  if (width > window.w || top + height > buildingTop) {
+    return;
+  }
+
   const weekday = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][now.getDay()];
   const month = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][now.getMonth()];
   const date = `${weekday}, ${now.getDate()} ${month}`.toUpperCase();
   out.push(div().id("office-clock").absolute()
     .left(window.x + (window.w - width) / 2).top(top).w(width).h(height)
     .rounded(3).border_1().border_color("#7661a8").bg("#080b22")
-    .font_family("Menlo").flex().items_center().justify_center().gap(3)
+    .font_family("Menlo").line_height(`${fontSize + 1}px`).flex().items_center().justify_center().px(5).gap(2)
     .accessibility_label(`${time} ${period}, ${date}. Local time.`)
     .tooltip(`${time} ${period} · ${date} · Local time`)
-    .child(div().id("office-clock-time").font_bold().text_size(textSize(compact ? 11 : 13)).text_color("#f5f1dd").child(time))
-    .child(div().id("office-clock-period").flex_none().text_size(textSize(compact ? 7 : 9)).text_color("#92b8ef").child(period)));
+    .child(div().id("office-clock-city").flex_none().font_bold().text_size(textSize(clockTextSize)).text_color("#e5e9f5").child(`${cityEmoji} CUENCA`))
+    .child(div().id("office-clock-time").flex_none().font_bold().text_size(textSize(clockTextSize)).text_color("#f5f1dd").child(time))
+    .child(div().id("office-clock-period").flex_none().font_bold().text_size(textSize(clockTextSize)).text_color("#92b8ef").child(period)));
 }
 
 // opts: { music, now (Date), spaces: [{ id, name, status, active }], needYou, load, shipped, droop }.

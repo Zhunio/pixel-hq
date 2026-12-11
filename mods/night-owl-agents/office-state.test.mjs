@@ -162,7 +162,7 @@ test("Glass Neon and Highlight Badge use distinct full-card gradient artwork and
 });
 
 test("default weather pairs the monitor log background with a thicker blue frame and the monitor's animated stripe", async () => {
-  const { Office, sceneLayout } = await officeScene({ weatherStyle: "clock" });
+  const { Office, sceneLayout } = await officeScene({ weatherStyle: "clock", now: new Date(2026, 10, 24, 9).getTime() });
   const office = new Office();
   await office.weather.refresh();
   for (const width of [220, 300, 365, 480]) {
@@ -217,25 +217,23 @@ test("default weather pairs the monitor log background with a thicker blue frame
       width === 220 ? 18 : width === 300 ? 24 : 34);
     assert.equal(rendered.some(node => node.style.id === "office-clock-date"), false);
     assert.deepEqual(rendered.find(node => node.style.id === "office-weather-temperature").kids, ["34°F"]);
-    assert.deepEqual(rendered.find(node => node.style.id === "office-weather-city").kids, ["CUENCA"]);
-    assert.equal(rendered.find(node => node.style.id === "office-weather-city").style.text_color, "#e5e9f5",
-      "Cuenca uses the approved brighter white");
+    assert.equal(rendered.some(node => node.style.id === "office-weather-city"), false);
     assert.equal(rendered.find(node => node.style.id === "office-weather-condition").style.text_color, "#e5e9f5",
-      "condition text matches Cuenca's brighter white");
+      "condition keeps the approved brighter white");
     assert.deepEqual(rendered.find(node => node.style.id === "office-weather-condition").kids, ["Partly cloudy"]);
     assert.deepEqual(rendered.find(node => node.style.id === "office-weather-range").kids,
       [width <= 300 ? "H 68° L 50°" : "H 68° · L 50°"]);
     assert.equal(rendered.find(node => node.style.id === "office-weather-range").style.top, -2,
       "high/low sits 2px higher for clearance above the bottom border");
     const summary = rendered.find(node => node.style.id === "office-weather-summary");
-    assert.equal(summary.style.top, -3, "city and condition sit 3px higher, separate from the high/low row");
-    assert.ok(summary.kids.includes(rendered.find(node => node.style.id === "office-weather-city")));
-    assert.ok(summary.kids.includes(rendered.find(node => node.style.id === "office-weather-condition")));
+    assert.equal(summary.style.top, -3, "condition sits 3px higher, separate from the high/low row");
+    assert.deepEqual(summary.kids.map(node => node.style.id), ["office-weather-condition"]);
+    assert.equal(summary.style.justify_center, true, "condition is centered on its own row");
     assert.equal(summary.style.text_size, width <= 300 ? 7 : 9);
     const content = ["office-weather-current", "office-weather-summary", "office-weather-range"]
       .map(id => rendered.find(node => node.style.id === id));
     assert.ok(content.reduce((height, node) => height + node.style.h, 0) + 2 * card.style.py + 2 * card.style.border <= card.style.h,
-      "the larger main row and merged city/condition fit inside the approved frame without changing its size");
+      "the main row, condition and high/low fit inside the approved frame without changing its size");
     assert.ok(card.style.tooltip.includes("H: 68°  L: 50°"));
     assert.ok(card.style.accessibility_label.includes("Cuenca, Ecuador: 34°F"));
     assert.ok(card.style.left > geometry.wins[0].x + geometry.wins[0].w);
@@ -264,25 +262,66 @@ test("panorama clock remains available without weather and handles midnight, noo
   }
 });
 
-test("larger B clock centers vertically on the purple frame line without covering building targets", async () => {
-  const { Office, sceneLayout } = await officeScene();
+test("city emoji switches at fixed local-clock boundaries without weather data", async () => {
+  const { Office, setNow } = await officeScene({ weatherStyle: "clock" });
   const office = new Office();
-  for (const [width, wallHeight] of [[160, 190], [220, 182], [300, 190], [365, 190], [480, 240]]) {
+  for (const [hour, minute, city, time, period] of [
+    [0, 0, "🌙 CUENCA", "12:00", "AM"],
+    [5, 59, "🌙 CUENCA", "5:59", "AM"],
+    [6, 0, "☀️ CUENCA", "6:00", "AM"],
+    [16, 59, "☀️ CUENCA", "4:59", "PM"],
+    [17, 0, "🌤️ CUENCA", "5:00", "PM"],
+    [17, 59, "🌤️ CUENCA", "5:59", "PM"],
+    [18, 0, "🌒 CUENCA", "6:00", "PM"],
+    [18, 59, "🌒 CUENCA", "6:59", "PM"],
+    [19, 0, "🌙 CUENCA", "7:00", "PM"],
+    [23, 59, "🌙 CUENCA", "11:59", "PM"],
+  ]) {
+    setNow(new Date(2026, 10, 24, hour, minute).getTime());
+    const rendered = nodes(office.render(365, 190 / 0.3));
+    assert.deepEqual(rendered.find(node => node.style.id === "office-clock-city").kids, [city], `${hour}:${minute}`);
+    assert.deepEqual(rendered.find(node => node.style.id === "office-clock-time").kids, [time]);
+    assert.deepEqual(rendered.find(node => node.style.id === "office-clock-period").kids, [period]);
+    assert.deepEqual(rendered.find(node => node.style.id === "office-weather-temperature").kids, ["—°F"]);
+  }
+});
+
+test("city precedes the local time in a responsive frame without covering building targets", async () => {
+  const { Office, sceneLayout } = await officeScene({ now: new Date(2026, 10, 24, 12).getTime() });
+  const office = new Office();
+  for (const [width, wallHeight] of [[224, 182], [300, 190], [365, 190], [480, 240]]) {
     const geometry = sceneLayout(width, wallHeight / 0.3);
     const rendered = nodes(office.render(width, wallHeight / 0.3));
     const clock = rendered.find(node => node.style.id === "office-clock");
     const window = geometry.wins[0];
     assert.equal(rendered.filter(node => node.style.id === "office-clock").length, 1);
     assert.equal(clock.style.left + clock.style.w / 2, window.x + window.w / 2);
-    assert.equal(clock.style.top, Math.max(0, window.y - 11.5));
+    assert.equal(clock.style.top, Math.max(0, window.y - 12.5));
     const frame = rendered.find(node => node.style.id === "office-panorama-frame");
     const purpleLine = nodes(frame).find(node => node.style.bg === "#8063c8" && node.style.h === 1);
     assert.equal(clock.style.top + clock.style.h / 2, purpleLine.style.top + purpleLine.style.h / 2,
       "purple window border passes exactly through the clock's vertical center");
     assert.ok(clock.style.left >= 0 && clock.style.left + clock.style.w <= width);
     assert.ok(clock.style.top >= 0 && clock.style.top + clock.style.h <= wallHeight);
-    assert.ok(clock.style.w >= 48 && clock.style.w <= 84);
-    assert.equal(clock.style.h, 20);
+    assert.equal(clock.style.w, width === 224 ? 104 : 124);
+    assert.ok(clock.style.left >= window.x && clock.style.left + clock.style.w <= window.x + window.w);
+    assert.deepEqual(clock.kids.map(node => node.style.id), ["office-clock-city", "office-clock-time", "office-clock-period"]);
+    const city = rendered.find(node => node.style.id === "office-clock-city");
+    const time = rendered.find(node => node.style.id === "office-clock-time");
+    assert.deepEqual(city.kids, ["☀️ CUENCA"]);
+    assert.equal(city.style.text_size, time.style.text_size, "city and time use exactly the same size");
+    assert.equal(city.style.font_bold, true);
+    assert.equal(time.style.font_bold, true);
+    const period = rendered.find(node => node.style.id === "office-clock-period");
+    assert.equal(period.style.text_size, time.style.text_size);
+    assert.equal(period.style.font_bold, true);
+    const estimatedTextWidth = (7 + 5 + 2) * time.style.text_size * 0.61 + time.style.text_size * 1.2;
+    assert.ok(estimatedTextWidth + 2 * clock.style.px + 2 * clock.style.gap + 2 <= clock.style.w,
+      "matched city/time/period sizes reserve room for the emoji and longest time");
+    assert.equal(city.style.text_color, "#e5e9f5");
+    assert.equal(clock.style.h, 22);
+    assert.equal(clock.style.line_height, width === 224 ? "10px" : "12px", "approved vertical line spacing is unchanged");
+    assert.ok(clock.style.h - Number.parseInt(clock.style.line_height) - 2 >= 8, "normal frame leaves at least 4px breathing room above and below its line");
     assert.equal(clock.style.bg, "#080b22");
     assert.equal(clock.style.font_family, "Menlo", "clock uses the same font family as the weather temperature");
     assert.equal(clock.style.border_color, "#7661a8");
@@ -291,11 +330,39 @@ test("larger B clock centers vertically on the purple frame line without coverin
     assert.ok(geometry.buildings.every(building => clock.style.top + clock.style.h <= building.y - 4));
     assert.equal(rendered.find(node => node.style.id === "office-clock-time").style.text_color, "#f5f1dd");
     assert.equal(rendered.find(node => node.style.id === "office-clock-period").style.text_color, "#92b8ef");
-    assert.equal(rendered.find(node => node.style.id === "office-clock-time").style.text_size, 12);
-    assert.equal(rendered.find(node => node.style.id === "office-clock-period").style.text_size, 8);
+    assert.equal(rendered.find(node => node.style.id === "office-clock-time").style.text_size, width === 224 ? 9 : 11);
+    assert.equal(rendered.find(node => node.style.id === "office-clock-period").style.text_size, width === 224 ? 9 : 11);
+    assert.ok(clock.kids.every(node => node.style.flex_none), "city and time never flex-shrink into one another");
   }
   const compact = nodes(office.render(365, 80 / 0.3)).find(node => node.style.id === "office-clock");
-  assert.equal(compact.style.h, 16, "very short offices retain a compact clock instead of hiding it");
+  assert.equal(compact.style.h, 14, "very short offices retain a proportionally smaller clock instead of hiding it");
+  assert.equal(compact.style.w, 104);
+  assert.equal(compact.style.line_height, "10px");
+  const compactCity = nodes(compact).find(node => node.style.id === "office-clock-city");
+  const compactTime = nodes(compact).find(node => node.style.id === "office-clock-time");
+  assert.equal(compactCity.style.text_size, 9);
+  assert.equal(compactCity.style.text_size, compactTime.style.text_size);
+  assert.equal(compactCity.style.font_bold, true);
+  assert.equal(compactTime.style.font_bold, true);
+  const compactPeriod = nodes(compact).find(node => node.style.id === "office-clock-period");
+  assert.equal(compactPeriod.style.text_size, 9);
+  assert.equal(compactPeriod.style.font_bold, true);
+  assert.equal(nodes(office.render(160, 190 / 0.3)).some(node => node.style.id === "office-clock"), false,
+    "panoramas too narrow for city and time hide the clock instead of colliding");
+  assert.equal(nodes(office.render(220, 190 / 0.3)).find(node => node.style.id === "office-clock").style.w, 104,
+    "the smaller text fits the longest time inside a narrow panorama");
+});
+
+test("clock frame fits its current time instead of reserving empty horizontal space", async () => {
+  const { Office, setNow } = await officeScene();
+  const office = new Office();
+  for (const [hour, width] of [[9, 117], [10, 124]]) {
+    setNow(new Date(2026, 10, 24, hour).getTime());
+    const clock = nodes(office.render(365, 190 / 0.3)).find(node => node.style.id === "office-clock");
+    assert.equal(clock.style.w, width);
+    assert.equal(clock.style.px, 5);
+    assert.equal(clock.style.gap, 2);
+  }
 });
 
 test("local clock notifies only on visible minute changes and resumes after being hidden", async () => {

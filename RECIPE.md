@@ -146,9 +146,17 @@ Both shell and agent pane headers retain their folder and Git badges.
 - The office has one uninterrupted panoramic window with no mullions.
   A small local-time digital clock is centered on its top frame: weather-matched near-black `#080b22`,
   a thin purple `#7661a8` border, softly rounded 3px corners, warm off-white
-  time and blue AM/PM. Its vertical center sits on the purple window-border line.
-  It is 20px high and normally about 60px wide, adapting to the window up to 84px;
-  small windows can use 48px. Very short offices retain a compact 16px-high clock.
+   time and blue AM/PM, with an automatically changing sky emoji before `CUENCA`
+   and the time: ☀️ 06:00–16:59, 🌤️ 17:00–17:59, 🌒 18:00–18:59,
+   🌙 19:00–05:59. These fixed windows use the computer's local time,
+   just like the clock; they are not calculated solar events and need no solar API.
+   Its vertical center sits on the purple window-border line.
+   It is 22px high and sized to the current text (normally 117–124px wide),
+   with 5px horizontal padding and 2px gaps, fitting within the panorama.
+   `CUENCA`, the time and AM/PM share the same Menlo Bold size:
+   11px normally, 9px in narrow or compact frames. Explicit 12/10px line heights
+   add vertical breathing room. Very short offices retain a compact
+   14px-high, 99–104px-wide clock. Frames that cannot fit safely hide it.
   It stays within the
   office and above building click targets, hiding only when there is no safe room.
   Its handcrafted skyline keeps twelve stable workspace targets across all four
@@ -167,8 +175,8 @@ Both shell and agent pane headers retain their folder and Git badges.
    with an explicit last-known warning in the tooltip, or show —°F if unavailable.
    The tooltip credits Open-Meteo and Meteocons and includes the update timestamp.
     The default design uses the monitor log panel's near-black `#080b22` background,
-    showing a larger weather icon and Fahrenheit temperature, Cuenca and the
-    condition together on one line, then today's high/low. The old clock row and divider are
+     showing a larger weather icon and Fahrenheit temperature, the
+     condition centered on its own line, then today's high/low. The old clock row and divider are
     removed; the clock's date remains in its accessibility label and tooltip.
     The 60px-high panel has subtly rounded 3px corners and a 2px blue `#232a5c` frame matching the
     monitor's toolbar and a 2px stripe above it cross-fading between mint `#7fdbca`
@@ -177,9 +185,9 @@ Both shell and agent pane headers retain their folder and Git badges.
     panel 4px below the stripe, leaving a compact 2px stripe-to-frame gap.
     There is no inner frame or separate weather-content background. Temperature
     uses Menlo Bold, sized to fit up to 21px (12px on narrow sidebars),
-    with an icon up to 38px and a 9px combined city/condition line (7px when narrow).
-    The separate frame clock uses Menlo, with 12px time and an 8px AM/PM suffix
-    (10px and 6px in very short offices). It updates
+     with an icon up to 38px and a 9px condition line (7px when narrow).
+     The separate frame clock uses matching Menlo Bold city, time and AM/PM
+     (11px normally, 9px in narrow or very short offices). It updates
     at minute changes while visible, independently of weather styling or
     availability, including noon and midnight as 12:00. It uses the computer's
     local time; forecasts retain Cuenca time.

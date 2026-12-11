@@ -16,8 +16,15 @@ Comparison layout: `layouts/pixel-hq-night-owl.json` (unchanged).
 - `activity.js`: existing `agent.threads`, `agent.jobs`, `agent.jobs_started`,
   `agent.jobs_long`, and real child-terminal reporting contract, for all agents.
 - `main.js`: office illustration only, above the unified Spaces tree.
-- `weather.js`: clock-first navy card above the rack, with local 12-hour time,
-  cyan divider, weather icon and current Cuenca temperature in Fahrenheit.
+- `weather.js`: clock-first navy card above the rack, with weather icon,
+  current Cuenca temperature in Fahrenheit, a centered condition row and high/low.
+  The separate panorama-frame clock shows a sky emoji and `CUENCA` before local 12-hour time.
+  City, time and AM/PM use identical Menlo Bold sizing: 11px normally, 9px when narrow or compact.
+  The frame fits its text with 5px side padding and 2px gaps; its 22px normal height
+  adds breathing room, retaining 14px height only on short walls.
+  Emoji windows follow the computer's local clock: ☀️ 06:00–16:59,
+  🌤️ 17:00–17:59, 🌒 18:00–18:59, 🌙 19:00–05:59.
+  These are fixed hour windows, not solar events; no solar API is used.
   Date and forecast details stay in accessibility text/tooltips, not visible rows. The six previous
   weather designs remain in the click-to-cycle selector; saved choices persist.
   The clock stays usable when weather is unavailable. Short walls hide the card
