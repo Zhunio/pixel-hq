@@ -705,6 +705,7 @@ export default class Spaces extends View {
     return v_flex()
       .relative()
       .id(`space-${w.id}`)
+      .cursor_pointer()
        .rounded(8)
        .px(8)
        .py(4)
@@ -718,7 +719,7 @@ export default class Spaces extends View {
         cx.notify();
       })
       .when(on, el => el.child(div().id(`space-active-marker-${w.id}`).absolute().left(0).top(5).bottom(5).w(3).bg(line)))
-      .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
+      .hover((s) => s.bg(t.hover))
       .when(this.pressed === w.id && this.over !== w.id, (el) => el.opacity(0.5))
       .when(this.pressed !== null && this.over === w.id && this.pressed !== w.id, (el) => el.child(
         div().absolute().left(0).right(0).h(2).bg(t.accent)
@@ -779,6 +780,7 @@ export default class Spaces extends View {
   compact({ w, i }, t) {
     return railCell(h_flex()
       .id(`space-${w.id}`)
+      .cursor_pointer()
       .relative()
       .w(RAIL_CELL)
       .h(26)

@@ -16,6 +16,8 @@ function element() {
       if (key === "children") return children => { target.nodes.push(...children); return node; };
       if (key === "id") return id => { target.identifier = id; return node; };
       if (key === "bg") return color => { target.background = color; return node; };
+      if (key === "hover") return declare => { target.hoverStyle = element(); declare(target.hoverStyle); return node; };
+      if (key === "cursor_pointer") return () => { target.cursor = "pointer"; return node; };
       if (key === "pl") return value => { target.leftPadding = value; return node; };
       if (key === "text_size") return value => { target.textSize = value; return node; };
       if (key === "font_family") return value => { target.fontFamily = value; return node; };
@@ -29,6 +31,9 @@ function element() {
       if (key === "mr") return value => { target.rightMargin = value; return node; };
       if (["top", "bottom", "w"].includes(key)) return value => { target[key === "w" ? "width" : key] = value; return node; };
       if (key === "on_click") return callback => { target.events.click = callback; return node; };
+      if (key === "on_mouse_down") return (button, callback) => { target.events[`down-${button}`] = callback; return node; };
+      if (key === "on_mouse_up") return (button, callback) => { target.events[`up-${button}`] = callback; return node; };
+      if (key === "on_mouse_move") return callback => { target.events.move = callback; return node; };
       if (key === "on_size_change") return callback => { target.events.size = callback; return node; };
       return () => node;
     },
@@ -410,6 +415,50 @@ test("space directory headings stay fixed when the terminal font changes", async
     const title = flatten(tree).find(node => node?.identifier === "night-owl-space-title-space");
     assert.equal(title.textSize, 12);
   }
+});
+
+test("expanded space headers declare a hand cursor and subtle hover even for the selected space", async () => {
+  const { view } = await spacesSidebar();
+  const t = { foreground: "#d6deeb", hover: "#10293e" };
+  for (const active of [true, false]) {
+    const row = view.row({ w: { id: "space", name: "pixel-hq", tabs: [], active }, i: 0 }, t, "#8fa3f0");
+    assert.deepEqual({ cursor: row.cursor, hover: row.hoverStyle?.background },
+      { cursor: "pointer", hover: "#10293e" });
+    assert.equal(identifiers([row]).includes("space-active-marker-space"), active);
+  }
+});
+
+test("compact space rows declare a hand cursor and retain inactive hover and selection", async () => {
+  const { view, commands } = await spacesSidebar();
+  const t = { foreground: "#d6deeb", selected: "#10293e", hover: "#16354c" };
+  for (const active of [true, false]) {
+    const tree = view.compact({ w: { id: "space", active }, i: 0 }, t);
+    const flatten = node => [node, ...(node?.nodes ?? []).flatMap(flatten)];
+    const row = flatten(tree).find(node => node?.identifier === "space-space");
+    assert.equal(row.cursor, "pointer");
+    if (!active) assert.equal(row.hoverStyle?.background, "#16354c");
+    row.events.click();
+    assert.deepEqual(JSON.parse(JSON.stringify(commands.at(-1))), ["space.select", { id: "space" }]);
+  }
+});
+
+test("space header clicks and same-machine drag reorder keep their existing commands", async () => {
+  const { view, host, commands } = await spacesSidebar();
+  const spaces = [{ id: "space", name: "Home", tabs: [] }, { id: "second", name: "Second", tabs: [] }];
+  host.spaces = () => spaces;
+  const t = { foreground: "#d6deeb", hover: "#10293e" };
+  const first = view.row({ w: spaces[0], i: 0 }, t, "#8fa3f0");
+  const second = view.row({ w: spaces[1], i: 1 }, t, "#8fa3f0");
+  const cx = { notify() {} };
+  first.events["down-left"]();
+  first.events["up-left"]({}, cx);
+  assert.deepEqual(JSON.parse(JSON.stringify(commands.at(-1))), ["space.select", { id: "space" }]);
+  first.events["down-left"]();
+  second.events.move({}, cx);
+  second.events["up-left"]({}, cx);
+  assert.deepEqual(JSON.parse(JSON.stringify(commands.at(-1))), ["space.move", { id: "space", index: 2 }]);
+  assert.equal(view.pressed, null);
+  assert.equal(view.over, null);
 });
 
 test("sidebar wall stays behind navigation without a reserved lower nook", async () => {
