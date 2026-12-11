@@ -254,13 +254,13 @@ export function sceneLayout(W, H) {
 // All sky/city elements are children of a clipped window opening, never the wall.
 const OFFICE_ART = {
   dawn: {
-    sky: ["#4757b2", "#4e59b6", "#555cba", "#5c5ebe", "#6360c2", "#6c61c4", "#7462c6", "#7d64c7",
-      "#8665c9", "#9068c9", "#9a6ac9", "#a36dc9", "#ad70c9", "#b874c6", "#c278c2", "#cc7dbf",
-      "#d781bc", "#de88b6", "#e68fb0", "#ee96ab", "#f59da5", "#f8a89f", "#fab298", "#fcbc92", "#ffc78c"],
-    far: "#79577f", middle: "#4c4574", face: "#253451", side: "#19233f", edge: "#5a5b8d",
-    window: "#ffe49a", hotWindow: "#edb06b", unlit: "#52618a", roof: "#d2b4ae",
-    cloud: ["#292460", "#33276a", "#49377f", "#654891", "#845ea9", "#a773ba", "#d58fc1", "#f2b286"],
-    cloudRim: "#ffe09a",
+    sky: ["#315b7b", "#3a6381", "#436b88", "#4c738e", "#557c95", "#5d849b", "#668ca1", "#6f94a8",
+      "#789cae", "#81a3b2", "#8aa9b5", "#92b0b9", "#9bb6bd", "#a4bdc0", "#adc3c4", "#b5cac7",
+      "#bed0cb", "#c3cfc6", "#c9cec2", "#cecdbd", "#d3ccb8", "#d8cab3", "#dec9af", "#e3c8aa", "#e8c7a5"],
+    far: "#82999b", middle: "#496674", face: "#233b4b", side: "#192b39", edge: "#66828d",
+    window: "#ffe49a", hotWindow: "#edb06b", unlit: "#587481", roof: "#c4c4b2",
+    cloud: ["#294451", "#385561", "#4b6974", "#62828a", "#839e9e", "#a9b9ac", "#cfccaf", "#e7d4b5"],
+    cloudRim: "#f5d5a0",
   },
   day: {
     sky: ["#0758b7", "#0760be", "#0867c6", "#086ece", "#0876d5", "#0b7dda", "#0e84df", "#128ce4",
@@ -272,13 +272,13 @@ const OFFICE_ART = {
     windowCloud: ["#285d9e", "#326eaf", "#3e82c2", "#4995d5", "#58a6e4", "#6db9ee", "#a2d9f5", "#e0f5ff"],
   },
   dusk: {
-    sky: ["#1d276d", "#232974", "#292a7b", "#2f2c82", "#352e89", "#3e318e", "#463493", "#4e3898",
-      "#573b9d", "#623e9f", "#6d40a2", "#7843a4", "#8346a6", "#8e4aa3", "#984ea0", "#a2539e",
-      "#ad579b", "#b8609a", "#c36898", "#ce7096", "#d97995", "#e08291", "#e68a8c", "#ed9288", "#f49b84"],
-    far: "#70496c", middle: "#45365d", face: "#182b4d", side: "#111c36", edge: "#4b4d80",
-    window: "#ffd45c", hotWindow: "#f39b35", unlit: "#3f5278", roof: "#b8a5b8",
-    cloud: ["#242052", "#2b225e", "#422c79", "#62388c", "#81489f", "#a05db1", "#c780bb", "#ed9ba5"],
-    cloudRim: "#ffbf93",
+    sky: ["#10273d", "#142c42", "#183147", "#1c374c", "#203c51", "#244156", "#28465b", "#324e60",
+      "#3b5665", "#455e6a", "#4e656f", "#586d74", "#617579", "#6e7b79", "#7c8178", "#8a8778",
+      "#978c78", "#a59277", "#b29877", "#b89c77", "#be9f77", "#c4a377", "#caa676", "#d0aa76", "#d6ad76"],
+    far: "#777a72", middle: "#3e5359", face: "#182d3c", side: "#10212f", edge: "#4c6570",
+    window: "#ffd45c", hotWindow: "#f39b35", unlit: "#3a5463", roof: "#a0aaa2",
+    cloud: ["#172f40", "#233c4c", "#344c59", "#4b6167", "#6e7b78", "#959a86", "#bbb08e", "#d7be96"],
+    cloudRim: "#ecc18b",
   },
   night: {
     sky: ["#01152d", "#011630", "#021834", "#021a37", "#021b3a", "#021d3f", "#031f44", "#042148",

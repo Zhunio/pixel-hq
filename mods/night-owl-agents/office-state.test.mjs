@@ -870,8 +870,8 @@ function opaqueColorAt(node, x, y) {
 test("local time changes visible sky and moon position without obscuring the panorama", async () => {
   const { scene, sceneLayout, phaseOf } = await officeScene();
   for (const [hour, phase, sky] of [
-    [6, "dawn", "#4757b2"], [12, "day", "#0758b7"],
-    [19, "dusk", "#1d276d"], [23, "night", "#01152d"],
+    [6, "dawn", "#315b7b"], [12, "day", "#0758b7"],
+    [19, "dusk", "#10273d"], [23, "night", "#01152d"],
   ]) {
     const now = new Date(2026, 11, 6, hour);
     const tree = scene(365, 190 / 0.3, { now });
@@ -1064,7 +1064,7 @@ test("sculpted clouds keep the wall blue while outdoor clouds receive time-of-da
   const dawn = dawnScene.find(node => node.style.id === "office-cloud-motion-0-0");
   const area = color => nodes(dawn).filter(node => node.style.bg && (!color || node.style.bg === color))
     .reduce((total, node) => total + node.style.w * node.style.h, 0);
-  assert.ok(area("#ffe09a") > 0 && area("#ffe09a") / area() < 0.15,
+  assert.ok(area("#f5d5a0") > 0 && area("#f5d5a0") / area() < 0.15,
     "sunrise lights a narrow rim, not the entire cloud face");
   const wallStyle = hour => nodes(nodes(scene(365, 190 / 0.3, { now: new Date(2026, 11, 6, hour) }))
     .find(node => node.style.id === "office-wall-cloud")).map(node => node.style);
