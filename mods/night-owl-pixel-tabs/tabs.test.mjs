@@ -46,7 +46,7 @@ async function renderTabs(width, { pane, named = true, fontSettings = { font_siz
       { id: "current", name: title, named, active: true },
       { id: "other", name: title, named: true, active: false },
     ] }],
-    panes: () => pane ? [pane] : [], checking: () => true, run() {}, openOverlay() {},
+    panes: () => pane ? [pane] : [], agents: () => [], checking: () => true, run() {}, openOverlay() {},
     theme: () => ({}), window: () => ({ platform: "macos" }),
     shared: () => null, setShared() {}, settings: () => ({ zoom: 1, ...fontSettings }),
     layout: () => ({ children: [{ id: "sidebar", size: { px: 268 } }] }),

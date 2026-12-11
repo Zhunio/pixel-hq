@@ -1,6 +1,6 @@
 import { View, div, svg, image } from "gpui-kit";
 import { Button, h_flex, Scrollbar, ScrollHandle } from "gpui-base";
-import { spaces, panes, checking, run, openOverlay, theme, window, shared, setShared, layout, settings, nextCommand } from "herdr";
+import { spaces, panes, agents, checking, run, openOverlay, theme, window, shared, setShared, layout, settings, nextCommand } from "herdr";
 import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, railWidth, sidebarMode, sidebarWidthKey, resizeSidebar, rememberWidth, toggleSidebar, hideSidebar, showSidebar } from "./sidebar.js";
 import { textSize } from "./typography.js";
 
@@ -69,9 +69,66 @@ export default class Tabs extends View {
       for (;;) {
         const command = await nextCommand();
         if (command === "sidebar-toggle") toggleSidebar();
+        const shortcut = /^session-select-([0-9])$/.exec(command);
+        if (shortcut || command === "session-next" || command === "session-prev") {
+          this.switchSession(command, shortcut ? Number(shortcut[1]) : null);
+        }
         cx.notify();
       }
     });
+  }
+
+  sessionTargets() {
+    // The sidebar supplies its row order, not the lifetime of keyboard commands.
+    // Reconcile it with live panes/tabs so hidden-sidebar snapshots cannot reopen
+    // closed targets or omit tabs created since the sidebar's last render.
+    const published = shared("pixel-hq.sessions.v1") ?? [];
+    const livePanes = panes();
+    const liveAgents = agents();
+    return spaces().flatMap(space => space.tabs.flatMap(tab => {
+      const saved = published.filter(session => session.space === space.id && session.tab === tab.id);
+      const members = liveAgents.filter(agent => agent.space === space.id && agent.tab === tab.id);
+      const targets = saved.filter(session => session.kind === "terminal" &&
+        livePanes.some(pane => pane.tab === tab.id && pane.pane === session.pane && pane.terminal === session.terminal));
+      for (const agent of members) {
+        if (!targets.some(target => target.terminal === agent.address) &&
+            livePanes.some(pane => pane.tab === tab.id && pane.pane === agent.pane)) {
+          targets.push({ kind: "terminal", space: space.id, tab: tab.id, pane: agent.pane, terminal: agent.address });
+        }
+      }
+      if (!targets.length) {
+        return [{ kind: "tab", space: space.id, tab: tab.id, focused: space.active && tab.active }];
+      }
+      return targets.map(target => ({ ...target, focused: space.active && tab.active &&
+        livePanes.some(pane => pane.pane === target.pane && pane.focused) }));
+    }));
+  }
+
+  switchSession(command, shortcut) {
+    const all = this.sessionTargets();
+    const space = spaces().find(space => space.active);
+    const targets = shortcut === null ? all.filter(target => target.space === space?.id) : all.slice(0, 10);
+    if (!targets.length) {
+      return;
+    }
+
+    let target;
+    if (shortcut !== null) {
+      target = targets[(shortcut === 0 ? 10 : shortcut) - 1];
+    } else {
+      const direction = command === "session-next" ? 1 : -1;
+      let index = targets.findIndex(target => target.focused);
+      if (index < 0) index = targets.findIndex(target => target.tab === space?.tabs.find(tab => tab.active)?.id);
+      if (index < 0) index = direction > 0 ? -1 : 0;
+      target = targets[(index + direction + targets.length) % targets.length];
+    }
+    if (!target) {
+      return;
+    }
+
+    run("space.select", { id: target.space });
+    run("tab.select", { id: target.tab });
+    if (target.kind === "terminal") run("pane.focus", { pane: target.pane });
   }
 
   savePanel(space, value) {

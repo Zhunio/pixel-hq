@@ -81,9 +81,13 @@ Both shell and agent pane headers retain their folder and Git badges.
   unchanged. Numbers include folded spaces, exclude helpers, and follow sidebar
   order rather than recent focus/status. Structural changes can renumber them.
   Optional layout-scoped `alt-1`…`alt-9`, then `alt-0` bindings call
-  `night-owl-spaces.session-select-1`…`night-owl-spaces.session-select-9`, then
-  `night-owl-spaces.session-select-0` to
-  focus an existing session across spaces; unused numbers do nothing.
+   `night-owl-pixel-tabs.session-select-1`…`night-owl-pixel-tabs.session-select-9`, then
+   `night-owl-pixel-tabs.session-select-0` to
+   focus an existing session across spaces; unused numbers do nothing.
+   Ctrl+[/] calls the tab bar's `session-prev`/`session-next` handlers within
+   the active space. These handlers remain available with the sidebar hidden,
+   validate cached sidebar targets against live tabs/panes and include new tabs.
+   Cmd+Shift+[/] retains Herdr's built-in previous/next-tab navigation.
 - Working avatars retain their laptop and green `#addb67` pixel loader.
   Needs-input symbols use `theme().blocked`, owned by `colors.blocked` in
   `themes/night-owl.json` (`#ff5370`), including pane avatars, thumbnails,
