@@ -421,7 +421,7 @@ function pixelOfficeFloor(out, W, wallHeight, layout) {
   out.push(div().id("office-floor").absolute().left(0).top(0).w(W).h(bottom).children(pixels));
 }
 
-function pixelOfficeSky(out, wn, A, phase, index) {
+function pixelOfficeSky(out, wn, A, phase, index, wins) {
   const { w, h } = wn;
   // Pre-coordinated pixel shading: no color parsing/mixing during native render.
   out.push(r(0, 0, w, Math.min(6, h), A.sky[0]));
@@ -455,6 +455,9 @@ function pixelOfficeSky(out, wn, A, phase, index) {
       out.push(r(x, y, 3, 1, A.cloudRim + "99"), r(x, y + 1, 4, 2, A.cloud[3] + "66"));
     }
   }
+
+  // Even the distant skyline must occlude the low sun and its glow.
+  pixelOfficeCelestial(out, wn, wins, phase);
 
   // Two stable depth layers behind the six interactive foreground buildings.
   for (const [layer, towers] of OFFICE_CITY_DEPTH.entries()) {
@@ -693,7 +696,7 @@ export function scene(W, H, opts = {}) {
   for (const wn of wins) {
     if (wn.w <= 0 || wn.h <= 0) continue;
     const outdoor = [];
-    pixelOfficeSky(outdoor,wn,A,ph,wins.indexOf(wn));
+    pixelOfficeSky(outdoor,wn,A,ph,wins.indexOf(wn),wins);
     if (ph.name === "night" || ph.name === "dusk") {
       const stars = ph.name === "night" ? OFFICE_STARS : OFFICE_STARS.slice(0, 10);
       for (const [star, [left, top]] of stars.entries()) {
@@ -704,7 +707,6 @@ export function scene(W, H, opts = {}) {
           : light.opacity(0.6));
       }
     }
-    pixelOfficeCelestial(outdoor, wn, wins, ph);
     for (const [index, building] of buildings.entries()) {
       if (building.seed !== wn.seed) continue;
       pixelOfficeBuilding(outdoor, { ...building, x: building.x - wn.x, y: building.y - wn.y },

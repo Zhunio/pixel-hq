@@ -1040,6 +1040,24 @@ test("city windows stay readable, recessed and separated across sidebar widths",
   }
 });
 
+test("the sun and its glow sit behind distant and foreground buildings throughout the day", async () => {
+  const { scene } = await officeScene();
+  for (const [hour, minute, distantColor] of [
+    [5, 0, "#82999b"], [6, 0, "#82999b"],
+    [7, 30, "#6e9ecb"], [12, 0, "#6e9ecb"], [15, 0, "#6e9ecb"],
+    [17, 30, "#777a72"], [19, 0, "#777a72"], [20, 29, "#777a72"],
+  ]) {
+    const rendered = nodes(scene(365, 190 / 0.3, { now: new Date(2026, 11, 11, hour, minute) }));
+    const window = rendered.find(node => node.style.id === "office-window-1");
+    const lastSun = window.kids.findLastIndex(node => ["#ffe68e", "#ffc76b", "#ffd18d18", "#ffd18d22", "#fff0a505", "#fff0a508"].includes(node.style.bg));
+    const distant = window.kids.findIndex(node => node.style.bg === distantColor);
+    const foreground = window.kids.findIndex(node => node.style.id?.startsWith("office-building-"));
+    assert.ok(lastSun >= 0, `${hour}:${minute}: sun is present`);
+    assert.ok(distant > lastSun, `${hour}:${minute}: distant skyline covers the sun and glow`);
+    assert.ok(foreground > distant, `${hour}:${minute}: foreground remains in front`);
+  }
+});
+
 test("sculpted clouds keep the wall blue while outdoor clouds receive time-of-day lighting", async () => {
   const { scene } = await officeScene();
   const rendered = nodes(scene(365, 190 / 0.3, { now: new Date(2026, 11, 6, 12) }));
