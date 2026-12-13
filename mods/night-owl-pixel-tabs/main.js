@@ -1,6 +1,6 @@
 import { View, div, svg, image } from "gpui-kit";
 import { Button, h_flex, Scrollbar, ScrollHandle } from "gpui-base";
-import { spaces, panes, agents, checking, run, openOverlay, theme, window, shared, setShared, layout, settings, nextCommand } from "herdr";
+import { spaces, panes, agents, checking, run, openOverlay, closeOverlay, theme, window, shared, setShared, layout, settings, nextCommand } from "herdr";
 import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, railWidth, sidebarMode, sidebarWidthKey, resizeSidebar, rememberWidth, toggleSidebar, hideSidebar, showSidebar } from "./sidebar.js";
 import { textSize } from "./typography.js";
 
@@ -126,9 +126,15 @@ export default class Tabs extends View {
       return;
     }
 
+    const pickerOverlay = shortcut !== null ? shared("pixel-hq.picker.overlay") : null;
     run("space.select", { id: target.space });
     run("tab.select", { id: target.tab });
     if (target.kind === "terminal") run("pane.focus", { pane: target.pane });
+
+    if (typeof pickerOverlay === "string") {
+      closeOverlay(pickerOverlay);
+      setShared("pixel-hq.picker.overlay", null);
+    }
   }
 
   savePanel(space, value) {

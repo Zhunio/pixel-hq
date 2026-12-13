@@ -116,6 +116,11 @@ export default class SessionPicker {
     const fill = color.startsWith("#") ? color : t[color] ?? "#8fa3f0";
     const count = rows.filter(row => row.space === space.id).length;
     return h_flex().h(36).px(8).gap(8).items_center()
+      .cursor_pointer().hover(el => el.bg(t.hover))
+      .on_click(() => {
+        this.close();
+        run("space.select", { id: space.id });
+      })
       .child(div().flex_1().min_w(0).child(this.sidebar.card(space, 0, rows.find(row => row.space === space.id)?.spaceGit, fill, t)))
       .child(div().flex_none().text_size(11).text_color(t.dim).child(String(count)));
   }

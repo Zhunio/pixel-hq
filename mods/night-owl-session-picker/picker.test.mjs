@@ -112,6 +112,20 @@ test("arrows scroll past ten; Enter focuses the existing remote pane; Escape clo
   assert.deepEqual(commands, []);
 });
 
+test("clicking a space heading selects that space and dismisses the picker", async () => {
+  const { view, commands, closed, cx } = await picker();
+  view.heading({ kind: "space", space: "remote" }, view.rows(), {}).events.on_click({}, cx);
+  assert.deepEqual(commands, [["space.select", { id: "remote" }]]);
+  assert.deepEqual(closed, ["test-picker"]);
+});
+
+test("clicking the already active space also dismisses the picker", async () => {
+  const { view, commands, closed, cx } = await picker();
+  view.heading({ kind: "space", space: "local" }, view.rows(), {}).events.on_click({}, cx);
+  assert.deepEqual(commands, [["space.select", { id: "local" }]]);
+  assert.deepEqual(closed, ["test-picker"]);
+});
+
 test("shell and mod activation selects only their real tabs", async () => {
   const { view, search, events, commands, cx } = await picker();
   search("Release shell");

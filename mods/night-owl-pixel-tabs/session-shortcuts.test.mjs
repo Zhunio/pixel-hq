@@ -29,13 +29,25 @@ function windowWithHiddenSidebar() {
     { kind: "terminal", space: "other", tab: "remote", pane: "p4", terminal: "t4" },
   ];
   const calls = [];
+  const closed = [];
+  const selectionAtDismissal = [];
+  const sharedValues = new Map([["pixel-hq.sessions.v1", sessions]]);
   let deliver;
   const context = vm.createContext({
     View: class {}, ScrollHandle: { new: () => ({}) }, checking: () => false,
     spaces: () => spaces, panes: () => panes,
     agents: () => panes.filter(p => p.terminal !== "shell" && p.tab !== "shell")
       .map(p => ({ ...p, address: p.terminal, space: p.tab === "remote" ? "other" : "work" })),
-    shared: () => sessions,
+    shared: key => sharedValues.get(key),
+    setShared: (key, value) => sharedValues.set(key, value),
+    closeOverlay: id => {
+      closed.push(id);
+      selectionAtDismissal.push({
+        space: spaces.find(space => space.active)?.id,
+        tab: spaces.find(space => space.active)?.tabs.find(tab => tab.active)?.id,
+        pane: panes.find(pane => pane.focused)?.pane,
+      });
+    },
     nextCommand: () => new Promise(resolve => { deliver = resolve; }),
     run: (command, args) => {
       calls.push([command, args]);
@@ -49,7 +61,7 @@ function windowWithHiddenSidebar() {
   const tabs = new context.Tabs();
   tabs.init({}, { spawn: fn => { void fn({ notify() {} }); } });
   return {
-    spaces, panes, sessions, calls,
+    spaces, panes, sessions, calls, closed, sharedValues, selectionAtDismissal,
     async press(key) {
       const command = keys["layout:night-owl-pixel"][key] ?? keys.global[key];
       assert.ok(command.startsWith("night-owl-pixel-tabs."),
@@ -85,6 +97,33 @@ test("closed sessions are ignored and new tabs remain navigable without a sideba
   window.spaces[0].tabs.push({ id: "new", active: false });
   await window.press("ctrl-[");
   assert.equal(window.calls.at(-1)[1].id, "new");
+});
+
+test("number shortcuts select the session before dismissing the picker", async () => {
+  const window = windowWithHiddenSidebar();
+  window.sharedValues.set("pixel-hq.picker.overlay", "open-picker");
+  await window.press("alt-4");
+  assert.deepEqual(window.closed, ["open-picker"]);
+  assert.deepEqual(window.selectionAtDismissal, [{ space: "other", tab: "remote", pane: "p4" }]);
+  assert.equal(window.sharedValues.get("pixel-hq.picker.overlay"), null);
+  assert.equal(window.spaces.find(s => s.active).id, "other");
+  assert.equal(window.calls.at(-1)[1].pane, "p4");
+});
+
+test("number shortcuts leave overlays alone when no picker is tracked", async () => {
+  const window = windowWithHiddenSidebar();
+  await window.press("alt-2");
+  assert.deepEqual(window.closed, []);
+  assert.equal(window.calls.at(-1)[1].pane, "p2");
+});
+
+test("unused numbers leave the picker open without navigating", async () => {
+  const window = windowWithHiddenSidebar();
+  window.sharedValues.set("pixel-hq.picker.overlay", "open-picker");
+  await window.press("alt-0");
+  assert.deepEqual(window.closed, []);
+  assert.deepEqual(window.calls, []);
+  assert.equal(window.sharedValues.get("pixel-hq.picker.overlay"), "open-picker");
 });
 
 test("Cmd+Shift+brackets keep the built-in tab navigation bindings", () => {

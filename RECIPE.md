@@ -83,7 +83,8 @@ Both shell and agent pane headers retain their folder and Git badges.
   Optional layout-scoped `alt-1`…`alt-9`, then `alt-0` bindings call
    `night-owl-pixel-tabs.session-select-1`…`night-owl-pixel-tabs.session-select-9`, then
    `night-owl-pixel-tabs.session-select-0` to
-   focus an existing session across spaces; unused numbers do nothing.
+   focus an existing session across spaces and dismiss the session picker if open;
+   unused numbers do nothing.
    Ctrl+[/] calls the tab bar's `session-prev`/`session-next` handlers within
    the active space. These handlers remain available with the sidebar hidden,
    validate cached sidebar targets against live tabs/panes and include new tabs.
@@ -106,7 +107,9 @@ Both shell and agent pane headers retain their folder and Git badges.
   Folded sessions and sessions beyond the first ten remain searchable; helpers
   are not separate search results. Up/Down wrap and keep selection visible in a 560px
   viewport; Enter or a click focuses the existing tab and agent pane.
-  Escape dismisses. No matches shows an explicit empty state.
+  Clicking a space heading selects that space and dismisses the picker,
+  including the already active space. Escape dismisses.
+  No matches shows an explicit empty state.
   It never launches or resumes a saved conversation. Other layouts retain the
   native Herdr picker; the shipped `mods/picker` is untouched.
 - Agent rows retain focus, pin and helper behavior. Keyboard agent order
