@@ -127,7 +127,7 @@ export class Weather {
               .id("office-weather-icon").absolute().left(-2).top(-6).size(iconSize + 4)))
           .child(div().id("office-weather-temperature").font_family("Menlo").font_bold().text_size(currentSize)
             .text_color("#f5f1dd").child(temperature)))
-        .child(div().id("office-weather-summary").relative().top(-3).h(11).w_full().flex_none().flex().items_center().justify_center()
+        .child(div().id("office-weather-summary").relative().top(-5).h(11).w_full().flex_none().flex().items_center().justify_center()
           .text_size(compact ? 7 : 9).line_height("11px").text_color("#b8bfd9")
           .child(div().id("office-weather-condition").min_w(0).truncate().text_color("#e5e9f5")
             .child(this.data?.label ?? (this.failed ? "Unavailable" : "Loading…"))))

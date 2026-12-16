@@ -226,7 +226,7 @@ test("default weather pairs the monitor log background with a thicker blue frame
     assert.equal(rendered.find(node => node.style.id === "office-weather-range").style.top, -2,
       "high/low sits 2px higher for clearance above the bottom border");
     const summary = rendered.find(node => node.style.id === "office-weather-summary");
-    assert.equal(summary.style.top, -3, "condition sits 3px higher, separate from the high/low row");
+    assert.equal(summary.style.top, -5, "condition sits 5px higher, separate from the high/low row");
     assert.deepEqual(summary.kids.map(node => node.style.id), ["office-weather-condition"]);
     assert.equal(summary.style.justify_center, true, "condition is centered on its own row");
     assert.equal(summary.style.text_size, width <= 300 ? 7 : 9);
