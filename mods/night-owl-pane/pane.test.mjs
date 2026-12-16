@@ -99,6 +99,34 @@ test("pane titles have no lower border for shells or agents", async () => {
   }
 });
 
+test("pane focus dot follows keyboard focus without changing its size or position", async () => {
+  for (const program of [{ key: "zsh", shell: true }, opencode]) {
+    const { view, pane, cx } = await header(program, "idle");
+    for (const [focused, color] of [[true, "#7fdbca"], [false, "#00000000"], [true, "#7fdbca"]]) {
+      pane.focused = focused;
+      const rendered = view.render(cx);
+      const dot = rendered.kids.find(node => node?.id === "pane-focus-pane-target");
+      assert.ok(dot, "reserve the dot's space even when the pane is unfocused");
+      assert.deepEqual(dot.style_bg, [color]);
+      assert.deepEqual(dot.style_size, [6]);
+      assert.deepEqual(dot.style_rounded, [3]);
+      assert.equal(rendered.kids[rendered.kids.indexOf(dot) - 1].id, "pn-pane-target");
+    }
+  }
+});
+
+test("pixel layout disables the full-pane focus outline", async () => {
+  const layout = JSON.parse(await readFile(new URL("../../layouts/night-owl-pixel.json", import.meta.url), "utf8"));
+  const frames = [];
+  const visit = node => {
+    if (node.content?.pane) frames.push(node.content.pane);
+    for (const child of node.children ?? []) visit(child);
+  };
+  visit(layout);
+  assert.ok(frames.length > 0, "find the terminal pane frame");
+  for (const frame of frames) assert.equal(frame.focus.width, 0);
+});
+
 test("all role badges use slate and white text without terminal IDs", async () => {
   for (const program of [
     { key: "zsh", name: "zsh", shell: true },

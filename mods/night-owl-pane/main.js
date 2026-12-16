@@ -157,6 +157,8 @@ export default class NightOwlPane extends View {
       .on_click(() => run("pane.focus", { pane }))
       .child(avatar)
       .child(edit("name", div().id(`pn-${pane}`).truncate().max_w(220).px(3).font_family(MONO).font_bold().text_size(textSize(12)).text_color(t.foreground).child(title), 170))
+      .child(div().id(`pane-focus-${pane}`).flex_none().size(6).rounded(3)
+        .bg(p.focused ? "#7fdbca" : "#00000000"))
       .child(h_flex().id(`pane-location-${pane}`).flex_1().min_w(0).overflow_x_scroll().gap(1).items_center()
         .child(edit("role", h_flex().id(`pr-${pane}`).flex_none().h(textSize(18)).items_center()
           .font_family("VictorMono Nerd Font").font_bold().text_size(textSize(11)).text_color(roleText)

@@ -325,7 +325,7 @@
                         "color": "background"
                       },
                       "focus": {
-                        "width": 1,
+                        "width": 0,
                         "color": "#7fdbca"
                       },
                       "focus_lone": false,

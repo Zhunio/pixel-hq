@@ -91,6 +91,16 @@ test("long active and inactive tab titles have no fixed 170px cutoff", async () 
   for (const label of labels) assert.equal(label.styles.max_w, undefined);
 });
 
+test("tab bar hides Files and Changes buttons at wide and narrow widths", async () => {
+  for (const width of [1600, 360]) {
+    const { tree } = await renderTabs(width);
+    const rendered = nodes(tree);
+    assert.ok(!rendered.some(node => ["panel-files", "panel-changes"].includes(node?.styles?.id?.[0])));
+    assert.ok(!rendered.some(node => node === "Files" || node === "Changes"));
+    assert.ok(rendered.some(node => node?.styles?.id?.[0] === "tab-new"));
+  }
+});
+
 test("the active tab still fits the available bar and the strip can scroll", async () => {
   const { tree } = await renderTabs(360);
   const rendered = nodes(tree);
