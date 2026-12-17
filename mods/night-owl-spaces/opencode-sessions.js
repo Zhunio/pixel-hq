@@ -96,8 +96,9 @@ export class NativeOpenCodeSessions {
       for (const job of Array.isArray(jobs.data) ? jobs.data : []) {
         if (job.kind !== "shell" || job.status !== "running" || !/^sh_[a-zA-Z0-9]+$/.test(job.shellID)) continue;
         if (!shellsBySession.has(job.sessionID)) shellsBySession.set(job.sessionID, []);
+        const title = String(job.title ?? "").replace(/\s+/g, " ").trim().slice(0, 240);
         shellsBySession.get(job.sessionID).push({
-          id: job.shellID, kind: "shell", title: String(job.title || "Shell command").slice(0, 240),
+          id: job.shellID, kind: "shell", title: title || "Shell command",
         });
       }
       const blocked = new Set([...(permissions.data ?? []), ...(forms.data ?? [])].map(item => item.sessionID));

@@ -54,13 +54,15 @@ test("running shell jobs count toward their conversation and clear on refresh", 
   const f = fixture();
   f.sessions([root, { ...root, id: "ses_child", parentID: root.id }, { ...root, id: "ses_other" }]);
   f.jobs([
-    { sessionID: root.id, kind: "shell", status: "running", shellID: "sh_main" },
+    { sessionID: root.id, kind: "shell", status: "running", shellID: "sh_main", title: "python3 - <<'PY'\n  import errno\r\nPY" },
     { sessionID: "ses_child", kind: "shell", status: "running", shellID: "sh_nested" },
     { sessionID: root.id, kind: "shell", status: "completed", shellID: "sh_finished" },
     { sessionID: root.id, kind: "subagent", status: "running" },
     { sessionID: "ses_other", kind: "shell", status: "running", shellID: "sh_other" },
   ]);
   await f.model.refresh(scope, 1000);
+  assert.equal(f.model.list(scope).sessions[0].children.find(child => child.id === "sh_main").title,
+    "python3 - <<'PY' import errno PY");
   const shells = () => f.model.list(scope).sessions.map(session =>
     [session.id, session.children.filter(child => child.kind === "shell").map(child => child.id)]);
   assert.deepEqual(shells(), [["ses_a", ["sh_main", "sh_nested"]], ["ses_other", ["sh_other"]]]);
