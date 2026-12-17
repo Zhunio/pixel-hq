@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
-import { CHILD_VIEW_LABEL, NativeOpenCodeSessions, conversationScopes } from "./opencode-sessions.js";
+import { CHILD_VIEW_LABEL, OPENCODE_REFRESH_MS, NativeOpenCodeSessions, conversationScopes } from "./opencode-sessions.js";
 
 function element() {
   const data = { nodes: [], events: {} };
@@ -83,7 +83,7 @@ async function sidebar(list, children = [], sort = "priority", fontSettings = { 
       duckMood: mood => Object.assign(element(), { avatarMood: mood }), mood: status => status,
       speciesOf: () => "bot", duckWidth: () => 30, DUCK_CENTER: 0.7,
     },
-    "./opencode-sessions.js": { CHILD_VIEW_LABEL, NativeOpenCodeSessions, conversationScopes },
+    "./opencode-sessions.js": { CHILD_VIEW_LABEL, OPENCODE_REFRESH_MS, NativeOpenCodeSessions, conversationScopes },
   };
   const source = await readFile(new URL("./agents.js", import.meta.url), "utf8");
   const module = new vm.SourceTextModule(source, { context });

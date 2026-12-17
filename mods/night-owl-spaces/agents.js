@@ -2,7 +2,7 @@ import { div, image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, hc, exec, checking, run, shared, setAgentOrder, window, layoutOptions, notify, openOverlay } from "herdr";
 import { DUCK_CENTER, duckMood, duckWidth, mood, speciesOf } from "./avatars.js";
-import { CHILD_VIEW_LABEL, NativeOpenCodeSessions, conversationScopes } from "./opencode-sessions.js";
+import { CHILD_VIEW_LABEL, OPENCODE_REFRESH_MS, NativeOpenCodeSessions, conversationScopes } from "./opencode-sessions.js";
 import { textSize } from "./typography.js";
 
 const rank = { blocked: 4, done: 3, working: 2, idle: 1 };
@@ -158,7 +158,7 @@ export class AgentList {
     catch { this.changed = {}; }
     if (!this.changed || typeof this.changed !== "object" || Array.isArray(this.changed)) this.changed = {};
 
-    if (persist) cx.timer.every(30000, cx => { if (window()?.visible && agents().length) cx.notify(); });
+    if (persist) cx.timer.every(OPENCODE_REFRESH_MS, cx => { if (window()?.visible && agents().length) cx.notify(); });
   }
 
   restorePins(all) {
@@ -407,7 +407,7 @@ export class AgentList {
     this.openCode.focusPending(panes());
     for (const scope of conversationScopes(spaces(), panes())) {
       const entry = this.openCode.list(scope);
-      if (entry?.loading || Date.now() - (entry?.checked ?? -Infinity) < 30000) continue;
+      if (entry?.loading || Date.now() - (entry?.checked ?? -Infinity) < OPENCODE_REFRESH_MS) continue;
       cx.spawn(async cx => {
         if (await this.openCode.refresh(scope)) {
           await this.openCode.refreshHosts(scope, terminals());

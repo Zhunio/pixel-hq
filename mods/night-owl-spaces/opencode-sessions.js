@@ -1,6 +1,7 @@
 // Native OpenCode API discovery and real core terminals. No OpenCode plugin.
 export const SESSION_LABEL = "pixel-hq.opencode.session";
 export const CHILD_VIEW_LABEL = "pixel-hq.opencode.child-view";
+export const OPENCODE_REFRESH_MS = 10000;
 const validID = id => typeof id === "string" && /^ses_[a-zA-Z0-9]+$/.test(id);
 const keyOf = scope => JSON.stringify([scope.machine ?? null, scope.directory]);
 
@@ -70,7 +71,7 @@ export class NativeOpenCodeSessions {
 
   async refresh(scope, now = Date.now()) {
     const key = keyOf(scope), previous = this.cache.get(key);
-    if (previous?.loading || now - (previous?.checked ?? -Infinity) < 30000) return false;
+    if (previous?.loading || now - (previous?.checked ?? -Infinity) < OPENCODE_REFRESH_MS) return false;
     const entry = { ...previous, checked: now, loading: true };
     this.cache.set(key, entry);
     try {

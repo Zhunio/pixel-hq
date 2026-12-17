@@ -34,7 +34,7 @@ the layout does not automatically create conversation tabs.
 
 1. Every visible space uses its active pane's directory (otherwise another
    pane's directory or space folder), on that space's machine.
-2. Discovery refreshes every 30 seconds while the window is visible. Root
+2. Discovery refreshes every 10 seconds while the window is visible. Root
    conversations exclude archived sessions and other directories. Results are
    cached per directory/machine; requests do not run during mod checks.
 3. Only conversations matched to open Herdr terminals get sidebar rows.

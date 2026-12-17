@@ -84,13 +84,13 @@ test("opening a subagent peeks at the existing child session and reuses the same
   await assert.rejects(f.model.openChild(scope, host, root.id, "ses_other"), /no longer in this conversation/);
 });
 
-test("gentle refresh discovers new sessions, coalesces concurrent refreshes and isolates machine caches", async () => {
+test("the ten-second refresh discovers new sessions, coalesces concurrent refreshes and isolates machine caches", async () => {
   const f = fixture();
   await Promise.all([f.model.refresh(scope, 1000), f.model.refresh(scope, 1000)]);
   assert.equal(f.calls.filter(call => call.args[2].startsWith("/api/session?")).length, 1);
   f.sessions([root, { ...root, id: "ses_b", time: { created: 2 } }]);
-  assert.equal(await f.model.refresh(scope, 2000), false);
-  await f.model.refresh(scope, 31000);
+  assert.equal(await f.model.refresh(scope, 10999), false);
+  assert.equal(await f.model.refresh(scope, 11000), true);
   assert.deepEqual(f.model.list(scope).sessions.map(session => session.id), ["ses_a", "ses_b"]);
   assert.equal(f.model.list({ ...scope, machine: "remote" }), undefined);
 });
