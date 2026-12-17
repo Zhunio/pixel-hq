@@ -12,6 +12,7 @@ const statusColors = { working: "#ecc48d", done: "#addb67" };
 const helperAvatarHeight = 20;
 const helperIconWidth = duckWidth(helperAvatarHeight);
 const shellIconSize = 16;
+const helperRowHeight = 26;
 export const groupedBySpace = () => shared("agents.sort") === "grouped";
 
 // Same miniature office artwork as the Spaces list (mods cannot import siblings).
@@ -318,13 +319,17 @@ export class AgentList {
   }
 
   helperRow(t, { id, lines, pic, byPriority, selected, title, onClick }) {
-    return h_flex().id(id).h(26).pl(28).pr(8).rounded(7).flex_none().items_center()
+    return h_flex().id(id).h(helperRowHeight).pl(28).pr(8).rounded(7).flex_none().items_center()
       .when(!byPriority, el => el.ml(12))
       .when(selected, el => el.bg(t.selected)).hover(s => s.bg(t.hover)).cursor_pointer()
       .on_click(onClick)
-      .children(lines.map(line => div().self_start().mt(-4).w(9).h(17).mr(4).flex_none()
-        .when(Boolean(line), el => el.border_l(1.5).border_color(t.input))
-        .when(line === "└" || line === "├", el => el.border_b(1.5).rounded_bl(6))))
+      .children(lines.map(line => div().relative().w(9).h(helperRowHeight).mr(4).flex_none()
+        .when(line === "│" || line === "├", el => el.child(div().absolute().left(0).top(-4).bottom(0).w(2)
+          .border_l(1.5).border_color(t.input)))
+        .when(line === "├", el => el.child(div().absolute().left(0).top(helperRowHeight / 2 - 1.5).w(9).h(1.5)
+          .border_b(1.5).border_color(t.input)))
+        .when(line === "└", el => el.child(div().absolute().left(0).top(-4).w(9).h(helperRowHeight / 2 + 4)
+          .border_l(1.5).border_b(1.5).border_color(t.input).rounded_bl(6)))))
       .child(div().relative().w(helperIconWidth).h(helperAvatarHeight).mr(8).flex_none()
         .when(Boolean(pic), icon => icon.child(pic)))
       .child(div().flex_1().min_w(0).truncate().text_color(selected ? t.foreground : t.muted).child(title));

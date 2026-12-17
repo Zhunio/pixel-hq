@@ -267,6 +267,13 @@ test("picker reuses sidebar agent and conversation rows with the same titles, du
   assert.equal(subagentIcon.width, 30);
   assert.equal(shellIcon.width, subagentIcon.width);
   assert.equal(shellIcon.nodes[0].left + shellIcon.nodes[0].size / 2, 21);
+  const [firstBranch, secondBranch, lastBranch] = rendered.slice(1).map(row => row.nodes[0]);
+  for (const branch of [firstBranch, secondBranch]) {
+    assert.ok(branch.nodes.some(segment => segment.top === -4 && segment.bottom === 0),
+      "the vertical branch must reach the next sibling");
+  }
+  assert.ok(!lastBranch.nodes.some(segment => segment.bottom === 0),
+    "the final elbow must stop at the last child");
   rendered.find(row => row.identifier === "opencode-child-host-sh_demo").events.click();
   assert.equal(commands.at(-1)[1].props.shellOutput.child.id, "sh_demo");
   assert.ok(identifiers(rendered).includes("helper-host-helper"));
