@@ -38,12 +38,12 @@ test("PIXEL HQ leaves terminal font size to the user's Settings preference", asy
   assert.equal(layout.font, "VictorMono Nerd Font");
 });
 
-async function renderTabs(width, { pane, named = true, fontSettings = { font_size: 12 } } = {}) {
+async function renderTabs(width, { pane, named = true, status, fontSettings = { font_size: 12 } } = {}) {
   const title = "Pixel HQ color consistency audit with a long descriptive title";
   const context = vm.createContext({ localStorage: { getItem: () => null } });
   const host = {
     spaces: () => [{ id: "space", active: true, tabs: [
-      { id: "current", name: title, named, active: true },
+      { id: "current", name: title, named, active: true, status },
       { id: "other", name: title, named: true, active: false },
     ] }],
     panes: () => pane ? [pane] : [], agents: () => [], checking: () => true, run() {}, openOverlay() {}, closeOverlay() {},
@@ -147,16 +147,21 @@ test("an unnamed shell tab keeps its shell label rather than showing pane contex
   assert.equal(tab.styles.tooltip[0], "zsh");
 });
 
-test("a standalone terminal tab uses the working animation while a foreground command runs", async () => {
+test("a standalone terminal tab does not animate based on its foreground program", async () => {
   const pane = { ...shell, terminal: "shell-terminal" };
   const { render } = await renderTabs(1600, { pane });
   const animates = () => nodes(render()).some(node => node?.styles?.frames);
 
   assert.equal(animates(), false);
   pane.program = { name: "sleep", shell: false, agent: false };
-  assert.equal(animates(), true);
-  pane.program = shell.program;
   assert.equal(animates(), false);
+  pane.program = { key: "nvim", name: "Neovim" };
+  assert.equal(animates(), false);
+});
+
+test("a tab still animates when Herdr reports that it is working", async () => {
+  const { tree } = await renderTabs(1600, { status: "working" });
+  assert.ok(nodes(tree).some(node => node?.styles?.frames));
 });
 
 test("custom shell names and agent titles keep their existing tab labels", async () => {

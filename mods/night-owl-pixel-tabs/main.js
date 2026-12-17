@@ -274,8 +274,6 @@ export default class Tabs extends View {
       const members = allPanes.filter(p => p.tab === c.id);
       const agentPane = members.find(p => p.program?.agent);
       const lead = agentPane ?? members[0];
-      const foregroundCommand = !agentPane && members.some(p => p.terminal && p.program && !p.program.shell);
-      const working = c.status === "working" || (c.status == null && foregroundCommand);
       const program = lead?.program;
       const genericCommand = program?.key === "program";
       const iconPath = genericCommand ? "icons/shell.svg" : program?.icon;
@@ -298,7 +296,7 @@ export default class Tabs extends View {
           .child(genericCommand || program.tint ? svg(iconPath).size(14).text_color(ink) : image(iconPath).size(14))))
         .child(div().min_w(0).truncate().child(name))
         .when(!squeeze && Boolean(c.zoomed), el => el.child(svg("mods/pane/unzoom.svg").size(12).flex_none().text_color(t.accent)))
-        .when(!squeeze && working, el => el.child(pixelLoading()))
+        .when(!squeeze && c.status === "working", el => el.child(pixelLoading()))
         .when(!squeeze && c.status === "blocked", el => el.child(pixelBang(t.blocked)))
         .when(!squeeze && c.status === "done", el => el.child(pixelTick("#addb67")))
         .when(c.active && !squeeze, el => el.child(div().id(`close-${c.id}`).flex_none().text_color(t.dim).hover(s => s.text_color(ink))

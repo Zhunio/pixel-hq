@@ -705,7 +705,6 @@ export default class Spaces extends View {
       const members = ps.filter(p => p.tab === tab.id);
       const lead = members.find(p => p.focused) ?? members[0];
       const program = lead?.program;
-      const working = members.some(p => p.terminal && p.program && !p.program.agent && !p.program.shell);
       const title = tab.named ? tab.name : program?.name ?? tab.name ?? "Terminal";
       const selected = space.active && tab.active;
       const genericCommand = program?.key === "program";
@@ -722,7 +721,7 @@ export default class Spaces extends View {
           run("tab.select", { id: tab.id });
         })
         .child(div().relative().w(duckWidth(22)).h(26).flex_none()
-          .when(working, el => el.child(div().id(`space-tab-working-${tab.id}`).absolute().left(0).top(8)
+          .when(tab.status === "working", el => el.child(div().id(`space-tab-working-${tab.id}`).absolute().left(0).top(8)
             .tooltip("Working").child(tabLoading("#addb67", 10))))
           .child(div().id(`space-tab-icon-${tab.id}`).absolute().left(duckWidth(22) * DUCK_CENTER - 11).top(2)
             .size(22)

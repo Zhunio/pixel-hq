@@ -107,7 +107,6 @@ export default class NightOwlPane extends View {
     const p = this.me();
     if (!p) return div();
     const st = p.status;
-    const foregroundCommand = p.terminal && p.program && !p.program.agent && !p.program.shell;
     const genericCommand = p.program?.key === "program";
     const iconPath = genericCommand ? "icons/shell.svg" : p.program?.icon;
     const pane = p.pane;
@@ -137,7 +136,6 @@ export default class NightOwlPane extends View {
     const status = st === "working" ? chip("typing", "#addb67", spinner("#addb67"))
       : st === "blocked" ? chip("needs you", t.blocked, bang(t.blocked))
       : st === "done" ? chip("shipped", "#addb67", tick("#addb67"))
-      : st == null && foregroundCommand ? chip("working", "#addb67", spinner("#addb67"))
       : species ? chip("on break", t.dim ?? "#9a8f86") : null;
     const edit = (field, el, width) => this.editing?.pane === pane && this.editing.field === field
       ? div().id(`pe-${pane}-${field}`).flex_none().w(textSize(width)).h(textSize(22)).px(6).flex().items_center().relative()

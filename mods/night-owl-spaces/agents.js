@@ -483,11 +483,7 @@ export class AgentList {
       const members = families.get(parent) ?? [];
       return members.flatMap((k, i) => {
         const last = i === members.length - 1;
-        const reportedStatus = listed.get(k.address) ?? (k.status === "error" ? "blocked" : k.status === "done" ? "idle" : k.status);
-        // A live command is working; a shell with only startup flags may be at its prompt.
-        const runningCommand = reportedStatus == null && !k.program?.agent && k.argv?.length > 0
-          && (!k.program?.shell || k.argv.slice(1).some(arg => !arg.startsWith("-")));
-        const status = runningCommand ? "working" : reportedStatus;
+        const status = listed.get(k.address) ?? (k.status === "error" ? "blocked" : k.status === "done" ? "idle" : k.status);
         return [{ terminal: k, status, lines: [...lead, last ? "└" : "├"] }, ...tree(k.address, [...lead, last ? "" : "│"])];
       });
     };

@@ -316,7 +316,7 @@ test("default Herdr child terminals remain expandable underneath their parent", 
   assert.ok(identifiers(view.rows(theme, false)).includes("helper-parent-child"));
 });
 
-test("a shell job uses the same working avatar as its subagent and disappears when it exits", async () => {
+test("native shell helpers have neutral avatars and disappear when they exit", async () => {
   const subagent = { address: "worker", parent: "parent", state: "live", status: "working" };
   const loginShell = { address: "prompt", parent: "worker", state: "live", argv: ["/bin/zsh", "-l"], program: { shell: true } };
   const batch = { address: "batch", parent: "worker", state: "live", argv: ["/bin/zsh", "run-batches.zsh"], program: { shell: true } };
@@ -327,7 +327,7 @@ test("a shell job uses the same working avatar as its subagent and disappears wh
 
   let rows = render();
   assert.equal(avatarMood(helper(rows, "worker")), "working");
-  assert.equal(avatarMood(helper(rows, "batch")), "working");
+  assert.notEqual(avatarMood(helper(rows, "batch")), "working");
   assert.notEqual(avatarMood(helper(rows, "prompt")), "working");
 
   batch.state = "finished";
@@ -663,24 +663,25 @@ test("spaces show shell and mod tabs without duplicating agent-backed tabs, and 
   assert.ok(!identifiers([view.station(row, theme, "#8fa3f0")]).includes("space-tab-shell-tab"));
 });
 
-test("a generic foreground command keeps the shell icon and uses the pixel loading animation", async () => {
+test("a generic foreground command keeps the shell icon and only animates with a reported status", async () => {
   const shellProgram = { name: "zsh", key: "shell", shell: true, icon: "icons/shell.svg", tint: true };
   const pane = { terminal: "shell", pane: "shell-pane", tab: "shell-tab", program: shellProgram };
   const { view } = await spacesSidebar([], [pane]);
   const space = { id: "space", tabs: [{ id: "shell-tab" }] };
   const flatten = node => [node, ...(node?.nodes ?? []).flatMap(flatten)];
-  for (const [program, working] of [
-    [shellProgram, false],
-    [{ name: "sleep", key: "program", shell: false, icon: "icons/program.svg", tint: true }, true],
-    [shellProgram, false],
+  const command = { name: "sleep", key: "program", shell: false, icon: "icons/program.svg", tint: true };
+  for (const [program, status] of [
+    [shellProgram, null],
+    [command, null],
+    [command, "working"],
   ]) {
     pane.program = program;
+    space.tabs[0].status = status;
     const row = view.tabRows(space, {}).get("shell-tab").row;
     const sources = flatten(row).map(node => node?.source).filter(source => typeof source === "string");
     assert.deepEqual(sources, ["icons/shell.svg"]);
     const ids = identifiers([row]);
-    assert.equal(ids.includes("pixel-loading"), working);
-    if (working) assert.ok(ids.indexOf("pixel-loading") < ids.indexOf("space-tab-icon-shell-tab"));
+    assert.equal(ids.includes("pixel-loading"), status === "working");
   }
 });
 
