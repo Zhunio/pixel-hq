@@ -16,7 +16,7 @@ import { div } from "gpui-kit";
 import { checking, shared, setShared, theme } from "herdr";
 
 // The tab's stepped ring, animated natively without rotating its geometry.
-function tabLoading(color, size = 14) {
+export function tabLoading(color, size = 14) {
   const scale = size / 14;
   const ring = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1]];
   const fade = [1, 0.8, 0.55, 0.35, 0.2, 0.12, 0.12, 0.12];

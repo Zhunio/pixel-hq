@@ -271,8 +271,14 @@ export default class Tabs extends View {
       .rounded(round ? size / 2 : 6).when(round, el => el.bg(t.raised)).text_color(t.muted).hover(s => s.bg(t.hover).text_color(t.foreground))
       .accessibility_label(label).tooltip(label).on_mouse_down("left", stop).on_click(action).child(icon);
     const item = (c, i) => {
-      const lead = allPanes.find(p => p.tab === c.id && p.program?.agent) ?? allPanes.find(p => p.tab === c.id);
+      const members = allPanes.filter(p => p.tab === c.id);
+      const agentPane = members.find(p => p.program?.agent);
+      const lead = agentPane ?? members[0];
+      const foregroundCommand = !agentPane && members.some(p => p.terminal && p.program && !p.program.shell);
+      const working = c.status === "working" || (c.status == null && foregroundCommand);
       const program = lead?.program;
+      const genericCommand = program?.key === "program";
+      const iconPath = genericCommand ? "icons/shell.svg" : program?.icon;
       const name = label(c, lead);
       const ink = c.active ? t.foreground : t.muted;
       const squeeze = c.active && narrowTab;
@@ -288,11 +294,11 @@ export default class Tabs extends View {
           else run("tab.select", { id: c.id });
         })
         .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space.id } } }); })
-        .when(Boolean(program?.icon), el => el.child(div().flex_none().opacity(c.active ? 1 : 0.6)
-          .child(program.tint ? svg(program.icon).size(14).text_color(ink) : image(program.icon).size(14))))
+        .when(Boolean(iconPath), el => el.child(div().flex_none().opacity(c.active ? 1 : 0.6)
+          .child(genericCommand || program.tint ? svg(iconPath).size(14).text_color(ink) : image(iconPath).size(14))))
         .child(div().min_w(0).truncate().child(name))
         .when(!squeeze && Boolean(c.zoomed), el => el.child(svg("mods/pane/unzoom.svg").size(12).flex_none().text_color(t.accent)))
-        .when(!squeeze && c.status === "working", el => el.child(pixelLoading()))
+        .when(!squeeze && working, el => el.child(pixelLoading()))
         .when(!squeeze && c.status === "blocked", el => el.child(pixelBang(t.blocked)))
         .when(!squeeze && c.status === "done", el => el.child(pixelTick("#addb67")))
         .when(c.active && !squeeze, el => el.child(div().id(`close-${c.id}`).flex_none().text_color(t.dim).hover(s => s.text_color(ink))

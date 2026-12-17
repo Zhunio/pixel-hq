@@ -78,7 +78,7 @@ async function sidebar(list, children = [], sort = "priority", fontSettings = { 
     "gpui-kit": { div: element, image: element, svg: element },
     "gpui-base": { h_flex: element },
     "herdr": host,
-    "./avatars.js": { duckMood: element, mood: status => status, speciesOf: () => "bot" },
+    "./avatars.js": { duckMood: mood => Object.assign(element(), { avatarMood: mood }), mood: status => status, speciesOf: () => "bot" },
     "./opencode-sessions.js": { NativeOpenCodeSessions, conversationScopes },
   };
   const source = await readFile(new URL("./agents.js", import.meta.url), "utf8");
@@ -295,6 +295,25 @@ test("default Herdr child terminals remain expandable underneath their parent", 
   assert.ok(identifiers(view.rows(theme, false)).includes("helper-parent-child"));
 });
 
+test("a shell job uses the same working avatar as its subagent and disappears when it exits", async () => {
+  const subagent = { address: "worker", parent: "parent", state: "live", status: "working" };
+  const loginShell = { address: "prompt", parent: "worker", state: "live", argv: ["/bin/zsh", "-l"], program: { shell: true } };
+  const batch = { address: "batch", parent: "worker", state: "live", argv: ["/bin/zsh", "run-batches.zsh"], program: { shell: true } };
+  const { view, theme } = await sidebar([agent("parent", "idle", 1)], [subagent, loginShell, batch]);
+  const render = () => [...view.rows(theme, false, ["space"]).get("space").values()].flat();
+  const helper = (rows, name) => rows.find(row => row.identifier === `helper-parent-${name}`);
+  const avatarMood = row => row.nodes.flatMap(node => node.nodes ?? []).find(node => Object.hasOwn(node, "avatarMood"))?.avatarMood;
+
+  let rows = render();
+  assert.equal(avatarMood(helper(rows, "worker")), "working");
+  assert.equal(avatarMood(helper(rows, "batch")), "working");
+  assert.notEqual(avatarMood(helper(rows, "prompt")), "working");
+
+  batch.state = "finished";
+  rows = render();
+  assert.ok(!identifiers(rows).includes("helper-parent-batch"));
+});
+
 test("space headings show their room, directory title and count without changing navigation or folding", async () => {
   const { view, theme, order } = await sidebar([agent("first", "working", 1), agent("second", "done", 2)], [], "grouped");
   const rows = view.rows(theme, false);
@@ -352,7 +371,7 @@ async function spacesSidebar(list = [], paneList = [], fontSettings = { font_siz
   host.settings = () => fontSettings;
   host.run = (...args) => commands.push(args);
   const sources = {
-    "gpui-kit": { View: class {}, div: element, svg: element, image: source => Object.assign(element(), { source }) },
+    "gpui-kit": { View: class {}, div: element, svg: source => Object.assign(element(), { source }), image: source => Object.assign(element(), { source }) },
     "gpui-base": {
       v_flex: () => Object.assign(element(), { direction: "column" }),
       h_flex: () => Object.assign(element(), { direction: "row" }),
@@ -363,7 +382,7 @@ async function spacesSidebar(list = [], paneList = [], fontSettings = { font_siz
       init(props) { this.sidebar = props.sidebar; }
       render() { return element().id("picker-role"); }
     } },
-    "./avatars.js": { duckWidth: () => 40, DUCK_CENTER: 0.66 },
+    "./avatars.js": { duckWidth: () => 40, DUCK_CENTER: 0.66, tabLoading: () => element().id("pixel-loading") },
   };
   const module = new vm.SourceTextModule(await readFile(new URL("./main.js", import.meta.url), "utf8"), { context });
   await module.link(async name => {
@@ -618,6 +637,27 @@ test("spaces show shell and mod tabs without duplicating agent-backed tabs, and 
   assert.equal(commands[1][1].id, "shell-tab");
   view.foldedSpaces.add("space");
   assert.ok(!identifiers([view.station(row, theme, "#8fa3f0")]).includes("space-tab-shell-tab"));
+});
+
+test("a generic foreground command keeps the shell icon and uses the pixel loading animation", async () => {
+  const shellProgram = { name: "zsh", key: "shell", shell: true, icon: "icons/shell.svg", tint: true };
+  const pane = { terminal: "shell", pane: "shell-pane", tab: "shell-tab", program: shellProgram };
+  const { view } = await spacesSidebar([], [pane]);
+  const space = { id: "space", tabs: [{ id: "shell-tab" }] };
+  const flatten = node => [node, ...(node?.nodes ?? []).flatMap(flatten)];
+  for (const [program, working] of [
+    [shellProgram, false],
+    [{ name: "sleep", key: "program", shell: false, icon: "icons/program.svg", tint: true }, true],
+    [shellProgram, false],
+  ]) {
+    pane.program = program;
+    const row = view.tabRows(space, {}).get("shell-tab").row;
+    const sources = flatten(row).map(node => node?.source).filter(source => typeof source === "string");
+    assert.deepEqual(sources, ["icons/shell.svg"]);
+    const ids = identifiers([row]);
+    assert.equal(ids.includes("pixel-loading"), working);
+    if (working) assert.ok(ids.indexOf("pixel-loading") < ids.indexOf("space-tab-icon-shell-tab"));
+  }
 });
 
 test("only the selected tab gets a filled highlight, not its active space heading", async () => {

@@ -6,7 +6,7 @@ import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { spaces, machines, panes, agents, run, openOverlay, exec, hc, home, theme, shared, setShared, watchFolder, window, layout, checking, settings, nextCommand, notify, props } from "herdr";
 import { AgentList } from "./agents.js";
-import { duckWidth, DUCK_CENTER } from "./avatars.js";
+import { duckWidth, DUCK_CENTER, tabLoading } from "./avatars.js";
 import { textSize } from "./typography.js";
 import { sceneryLayout, workspaceArchitecture, WorkspaceArchitecture } from "./scenery.js";
 import SessionPicker from "./session-picker.js";
@@ -668,10 +668,13 @@ export default class Spaces extends View {
       const members = ps.filter(p => p.tab === tab.id);
       const lead = members.find(p => p.focused) ?? members[0];
       const program = lead?.program;
+      const working = members.some(p => p.terminal && p.program && !p.program.agent && !p.program.shell);
       const title = tab.named ? tab.name : program?.name ?? tab.name ?? "Terminal";
       const selected = space.active && tab.active;
-      const icon = program?.icon
-        ? program.tint ? svg(program.icon).size(15).text_color(t.foreground) : image(program.icon).size(15)
+      const genericCommand = program?.key === "program";
+      const iconPath = genericCommand ? "icons/shell.svg" : program?.icon;
+      const icon = iconPath
+        ? genericCommand || program.tint ? svg(iconPath).size(15).text_color(t.foreground) : image(iconPath).size(15)
         : svg(`mods/workspace-chrome/${lead?.mod ? "file-text" : "terminal"}.svg`).size(15).text_color(t.muted);
       const row = h_flex().id(`space-tab-${tab.id}`).h(30).ml(12).px(8).gap(7).rounded(8).flex_none().items_center()
         .when(selected, el => el.bg("#10293e"))
@@ -682,8 +685,11 @@ export default class Spaces extends View {
           run("tab.select", { id: tab.id });
         })
         .child(div().relative().w(duckWidth(22)).h(26).flex_none()
-          .child(div().absolute().left(duckWidth(22) * DUCK_CENTER - 11).top(2)
-            .size(22).rounded(5).border_1().border_color("#5f7e97")
+          .when(working, el => el.child(div().id(`space-tab-working-${tab.id}`).absolute().left(0).top(8)
+            .tooltip("Working").child(tabLoading("#addb67", 10))))
+          .child(div().id(`space-tab-icon-${tab.id}`).absolute().left(duckWidth(22) * DUCK_CENTER - 11).top(2)
+            .size(22)
+            .when(Boolean(lead?.mod), el => el.rounded(5).border_1().border_color("#5f7e97"))
             .flex().items_center().justify_center().child(icon)))
         .child(div().flex_1().min_w(0).truncate().text_size(textSize(12.5)).text_color(t.foreground).child(title));
       return [tab.id, { row, title, program: program?.name ?? (lead?.mod ? "Mod" : "Terminal") }];

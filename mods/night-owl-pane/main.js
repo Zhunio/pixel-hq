@@ -107,6 +107,9 @@ export default class NightOwlPane extends View {
     const p = this.me();
     if (!p) return div();
     const st = p.status;
+    const foregroundCommand = p.terminal && p.program && !p.program.agent && !p.program.shell;
+    const genericCommand = p.program?.key === "program";
+    const iconPath = genericCommand ? "icons/shell.svg" : p.program?.icon;
     const pane = p.pane;
     const species = agentOf(p.program?.key)?.species ?? null;
     const bottom = paneFrame(layout())?.header?.position === "bottom";
@@ -115,8 +118,8 @@ export default class NightOwlPane extends View {
       ? div().flex_none().w(duckWidth(H)).h(H).child(duckMood(mood(st ?? "idle"), H, { species }))
       : div().flex_none().size(22).rounded(5).border_1().border_color("#5f7e97")
           .flex().items_center().justify_center()
-          .child(p.program?.icon
-            ? p.program.tint ? svg(p.program.icon).size(15).text_color(t.foreground) : image(p.program.icon).size(15)
+           .child(iconPath
+             ? genericCommand || p.program.tint ? svg(iconPath).size(15).text_color(t.foreground) : image(iconPath).size(15)
             : svg(`mods/workspace-chrome/${p.mod ? "file-text" : "terminal"}.svg`).size(15).text_color(t.muted));
     const custom = (shared("night-owl-pane.names") ?? {})[pane] ?? {};
     const roleFrame = "#546E7A";
@@ -134,6 +137,7 @@ export default class NightOwlPane extends View {
     const status = st === "working" ? chip("typing", "#addb67", spinner("#addb67"))
       : st === "blocked" ? chip("needs you", t.blocked, bang(t.blocked))
       : st === "done" ? chip("shipped", "#addb67", tick("#addb67"))
+      : st == null && foregroundCommand ? chip("working", "#addb67", spinner("#addb67"))
       : species ? chip("on break", t.dim ?? "#9a8f86") : null;
     const edit = (field, el, width) => this.editing?.pane === pane && this.editing.field === field
       ? div().id(`pe-${pane}-${field}`).flex_none().w(textSize(width)).h(textSize(22)).px(6).flex().items_center().relative()

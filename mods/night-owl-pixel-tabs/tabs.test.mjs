@@ -147,6 +147,18 @@ test("an unnamed shell tab keeps its shell label rather than showing pane contex
   assert.equal(tab.styles.tooltip[0], "zsh");
 });
 
+test("a standalone terminal tab uses the working animation while a foreground command runs", async () => {
+  const pane = { ...shell, terminal: "shell-terminal" };
+  const { render } = await renderTabs(1600, { pane });
+  const animates = () => nodes(render()).some(node => node?.styles?.frames);
+
+  assert.equal(animates(), false);
+  pane.program = { name: "sleep", shell: false, agent: false };
+  assert.equal(animates(), true);
+  pane.program = shell.program;
+  assert.equal(animates(), false);
+});
+
 test("custom shell names and agent titles keep their existing tab labels", async () => {
   const custom = await renderTabs(1600, { pane: shell });
   const agent = await renderTabs(1600, {

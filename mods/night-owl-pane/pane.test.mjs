@@ -246,6 +246,16 @@ test("shell headers keep folder and Git badges alongside the shell name and role
   assert.ok(!labels.includes("TYPING"));
 });
 
+test("a terminal header shows Working only while a foreground command runs", async () => {
+  const shell = { key: "shell", name: "zsh", shell: true };
+  const { view, pane, cx } = await header(shell, null);
+  assert.ok(!text(view.render(cx)).includes("WORKING"));
+  pane.program = { key: "program", name: "sleep", shell: false };
+  assert.ok(text(view.render(cx)).includes("WORKING"));
+  pane.program = shell;
+  assert.ok(!text(view.render(cx)).includes("WORKING"));
+});
+
 test("directory and branch segments match the existing role tag size", async () => {
   const { view, pane, cx } = await header(opencode, "working");
   pane.branch = "main";
