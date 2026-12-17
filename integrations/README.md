@@ -55,13 +55,14 @@ Keyboard navigation remains real-terminal navigation; no shortcuts are changed.
 - Discovery follows native pagination up to ten pages of 200 sessions per
   directory. Row tooltips disclose truncated results. Newly created sessions
    receive metadata on the next visible refresh if open in Herdr.
-- Running descendant counts use native session hierarchy and active-session
-  metadata, not `agent.threads` from the retired plugin. Counts cover discovered
-  descendants only. Pending native permission/form data supplies needs-input;
-  unavailable status endpoints can make these indicators incomplete.
+- Active OpenCode subagents and background shell jobs appear as expandable rows
+  beneath their conversation. Clicking a subagent opens its existing session
+  in a Herdr peek; clicking a shell job opens its captured output. Rows use
+  the native session hierarchy and background jobs API. Pending native
+  permission/form data supplies needs-input.
 - Native OpenCode OSC status reporting remains its own. The office and other
   mods that only read `agent.threads` no longer receive the retired plugin's
-  internal-helper count; the Spaces conversation row shows the native API count.
+  internal-helper count; Spaces reads activity from the native API.
 - A missing CLI, unavailable machine/service, or invalid response falls back
    to native terminal rows. No command is typed into an existing shell/TUI.
 

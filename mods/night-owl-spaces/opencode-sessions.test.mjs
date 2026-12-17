@@ -15,7 +15,7 @@ test("conversation discovery covers every tab directory rather than only the act
 });
 function fixture() {
   const calls = [], commands = [], launches = [];
-  let sessions = [root], fail = false;
+  let sessions = [root], jobs = [], fail = false;
   const io = {
     async exec(command, args, options) {
       calls.push({ command, args, options });
@@ -23,6 +23,7 @@ function fixture() {
       const path = args[2].split("?")[0];
       const data = path === "/api/session" ? { data: sessions, cursor: {} } :
         path === "/api/session/active" ? { data: { ses_child: { type: "running" } } } :
+        path === "/api/experimental/job" ? { data: jobs } :
         path.startsWith("/api/session/") ? { data: sessions.find(session => path.endsWith(session.id)) } : { data: [] };
       return { code: 0, stdout: JSON.stringify(data) };
     },
@@ -34,7 +35,7 @@ function fixture() {
     run: (...args) => commands.push(args),
   };
   return { model: new NativeOpenCodeSessions(io), io, calls, commands, launches,
-    sessions(value) { sessions = value; }, fail() { fail = true; } };
+    sessions(value) { sessions = value; }, jobs(value) { jobs = value; }, fail() { fail = true; } };
 }
 
 test("native discovery excludes child, archived and foreign roots and counts running descendants", async () => {
@@ -43,9 +44,42 @@ test("native discovery excludes child, archived and foreign roots and counts run
     { ...root, id: "ses_foreign", location: { directory: "/other" } },
     { ...root, id: "ses_archived", time: { archived: 2 } }]);
   await f.model.refresh(scope, 1000);
-  assert.deepEqual(f.model.list(scope).sessions.map(session => [session.id, session.helpers]), [["ses_a", 1]]);
+  assert.deepEqual(f.model.list(scope).sessions.map(session => [session.id, session.children.map(child => child.id)]),
+    [["ses_a", ["ses_child"]]]);
   assert.ok(f.calls[0].args[2].includes("directory=%2Fwork"));
   assert.equal(f.calls[0].options.on, null);
+});
+
+test("running shell jobs count toward their conversation and clear on refresh", async () => {
+  const f = fixture();
+  f.sessions([root, { ...root, id: "ses_child", parentID: root.id }, { ...root, id: "ses_other" }]);
+  f.jobs([
+    { sessionID: root.id, kind: "shell", status: "running", shellID: "sh_main" },
+    { sessionID: "ses_child", kind: "shell", status: "running", shellID: "sh_nested" },
+    { sessionID: root.id, kind: "shell", status: "completed", shellID: "sh_finished" },
+    { sessionID: root.id, kind: "subagent", status: "running" },
+    { sessionID: "ses_other", kind: "shell", status: "running", shellID: "sh_other" },
+  ]);
+  await f.model.refresh(scope, 1000);
+  const shells = () => f.model.list(scope).sessions.map(session =>
+    [session.id, session.children.filter(child => child.kind === "shell").map(child => child.id)]);
+  assert.deepEqual(shells(), [["ses_a", ["sh_main", "sh_nested"]], ["ses_other", ["sh_other"]]]);
+  f.jobs([]);
+  await f.model.refresh(scope, 31000);
+  assert.deepEqual(shells(), [["ses_a", []], ["ses_other", []]]);
+});
+
+test("opening a subagent peeks at the existing child session and reuses the same terminal", async () => {
+  const f = fixture();
+  const host = { address: "parent" };
+  f.sessions([root, { ...root, id: "ses_child", parentID: root.id }, { ...root, id: "ses_other" }]);
+  await Promise.all([f.model.openChild(scope, host, root.id, "ses_child"), f.model.openChild(scope, host, root.id, "ses_child")]);
+  await f.model.openChild(scope, host, root.id, "ses_child");
+  assert.equal(f.launches.length, 1);
+  assert.deepEqual(f.launches[0].slice(-4), ["--", "opencode", "--session", "ses_child"]);
+  assert.equal(f.launches[0][f.launches[0].indexOf("--parent") + 1], host.address);
+  assert.deepEqual(f.commands, [["terminal.peek", { terminal: "t1" }], ["terminal.peek", { terminal: "t1" }]]);
+  await assert.rejects(f.model.openChild(scope, host, root.id, "ses_other"), /no longer in this conversation/);
 });
 
 test("gentle refresh discovers new sessions, coalesces concurrent refreshes and isolates machine caches", async () => {

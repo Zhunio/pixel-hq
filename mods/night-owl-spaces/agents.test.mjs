@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
-import { NativeOpenCodeSessions, conversationScopes } from "./opencode-sessions.js";
+import { CHILD_VIEW_LABEL, NativeOpenCodeSessions, conversationScopes } from "./opencode-sessions.js";
 
 function element() {
   const data = { nodes: [], events: {} };
@@ -72,14 +72,18 @@ async function sidebar(list, children = [], sort = "priority", fontSettings = { 
     hc: async args => { labels.push(args); return { code: 0 }; },
     exec: async () => ({ code: 1 }), checking: () => false,
     run: (...args) => commands.push(args), notify: () => {},
+    openOverlay: options => commands.push(["openOverlay", options]),
     settings: () => fontSettings,
   };
   const sources = {
     "gpui-kit": { div: element, image: element, svg: element },
     "gpui-base": { h_flex: element },
     "herdr": host,
-    "./avatars.js": { duckMood: mood => Object.assign(element(), { avatarMood: mood }), mood: status => status, speciesOf: () => "bot" },
-    "./opencode-sessions.js": { NativeOpenCodeSessions, conversationScopes },
+    "./avatars.js": {
+      duckMood: mood => Object.assign(element(), { avatarMood: mood }), mood: status => status,
+      speciesOf: () => "bot", duckWidth: () => 30, DUCK_CENTER: 0.7,
+    },
+    "./opencode-sessions.js": { CHILD_VIEW_LABEL, NativeOpenCodeSessions, conversationScopes },
   };
   const source = await readFile(new URL("./agents.js", import.meta.url), "utf8");
   const module = new vm.SourceTextModule(source, { context });
@@ -242,19 +246,29 @@ test("sidebar publishes every session before applying shortcut limits, retaining
 test("picker reuses sidebar agent and conversation rows with the same titles, duration, counts and helper tree", async () => {
   const parent = { ...agent("host", "working", 1), labels: {
     "test.native.sessions": JSON.stringify({ selected: "ses_open", sessions: [
-      { id: "ses_open", title: "NY BOL Review", status: "working", since: Date.now(), helpers: 2 },
+      { id: "ses_open", title: "NY BOL Review", status: "working", since: Date.now(), children: [
+        { id: "ses_child", kind: "subagent", title: "Research subagent", status: "working" },
+        { id: "sh_demo", kind: "shell", title: "Count to sixty" },
+      ] },
     ] }),
     "agent.threads": "2",
   } };
   const child = { address: "helper", parent: "host", state: "live", status: "working", name: "Research helper" };
-  const { view, theme } = await sidebar([parent], [child]);
+  const { view, theme, commands } = await sidebar([parent], [child]);
   const text = nodes => nodes.flatMap(node => typeof node === "string" ? [node] : text(node?.nodes ?? []));
   const original = [...view.rows(theme, false, ["space"]).get("space").values()].flat();
   const target = [...view.sessionTargets("space").values()].flat()[0];
   const rendered = view.renderSessionTarget(theme, { ...target, space: "space" });
   assert.deepEqual(Array.from(text(rendered)), Array.from(text(original)));
   assert.deepEqual(Array.from(identifiers(rendered)), Array.from(identifiers(original)));
-  assert.ok(text(rendered).includes("×2"));
+  assert.deepEqual(Array.from(text(rendered.slice(1))), ["Research subagent", "Count to sixty", "Research helper"]);
+  assert.ok(!text(rendered).some(label => label.startsWith("×")));
+  const [subagentIcon, shellIcon] = rendered.slice(1, 3).map(row => row.nodes.at(-2));
+  assert.equal(subagentIcon.width, 30);
+  assert.equal(shellIcon.width, subagentIcon.width);
+  assert.equal(shellIcon.nodes[0].left + shellIcon.nodes[0].size / 2, 21);
+  rendered.find(row => row.identifier === "opencode-child-host-sh_demo").events.click();
+  assert.equal(commands.at(-1)[1].props.shellOutput.child.id, "sh_demo");
   assert.ok(identifiers(rendered).includes("helper-host-helper"));
   const normal = await sidebar([agent("native", "idle", 1)]);
   const nativeRows = [...normal.view.rows(normal.theme, false, ["space"]).get("space").values()].flat();
@@ -345,13 +359,16 @@ test("unified spaces contain each agent once and follow tab order even when an a
 });
 
 test("unified spaces retain native helper trees and parent helper-count labels", async () => {
-  const parent = { ...agent("parent", "working", 1), labels: { "agent.threads": "2" } };
+  const parent = { ...agent("parent", "working", 1), labels: { "agent.threads": "2", "agent.jobs": "1" } };
   const child = { address: "child", parent: "parent", state: "live", status: "blocked", name: "Needs input" };
   const { view, theme, order } = await sidebar([parent], [child]);
   const rows = view.rows(theme, false, ["space"]);
-  const text = nodes => nodes.flatMap(node => typeof node === "string" ? [node] : text(node?.nodes ?? []));
-  assert.ok(identifiers([...rows.get("space").values()].flat()).includes("helper-parent-child"));
-  assert.ok(text([...rows.get("space").values()].flat()).includes("×2"));
+  const rendered = [...rows.get("space").values()].flat();
+  assert.ok(identifiers(rendered).includes("helper-parent-child"));
+  const badge = rendered[0].nodes.find(node => node.tip === "2 running subagents");
+  assert.equal(badge.nodes.filter(node => node.nodes?.[0]?.avatarMood === "stab").length, 1);
+  assert.equal(badge.nodes.at(-1).nodes[0], "×2");
+  assert.equal(rendered[0].nodes.find(node => node.tip === "1 running shell command")?.nodes.at(-1).nodes[0], "×1");
   assert.deepEqual(order(), ["parent"]);
 });
 

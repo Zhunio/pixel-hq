@@ -114,6 +114,12 @@ function sessionNumberCloud(index) {
 
 export default class Spaces extends View {
   init(_props, cx) {
+    this.shellOutput = props()?.shellOutput;
+    if (this.shellOutput) {
+      this.agentList = new AgentList(cx, false);
+      if (!checking()) this.refreshShellOutput(cx);
+      return;
+    }
     if (props()?.picker) {
       this.agentList = new AgentList(cx, false);
       this.picker = new SessionPicker();
@@ -163,6 +169,37 @@ export default class Spaces extends View {
     cx.timer.every(15000, cx => this.refreshMachines(cx));
     // Refresh only when the refs could have changed (see `due`).
     cx.timer.every(250, (cx) => this.checkNew(cx));
+  }
+
+  refreshShellOutput(cx) {
+    if (this.loadingShellOutput) return;
+    this.loadingShellOutput = true;
+    cx.spawn(async cx => {
+      try {
+        const { scope, child } = this.shellOutput;
+        this.shellPreview = await this.agentList.openCode.shellOutput(scope, child.id);
+        this.shellOutputError = false;
+      } catch {
+        this.shellOutputError = true;
+      } finally {
+        this.loadingShellOutput = false;
+        cx.notify();
+      }
+    });
+  }
+
+  renderShellOutput() {
+    const t = theme();
+    const message = this.shellOutputError ? "Shell output is unavailable." :
+      this.shellPreview?.output || (this.loadingShellOutput ? "Loading output…" : "No output yet.");
+    return v_flex().size_full().min_h(0).p(12).gap(8).bg(t.background)
+      .child(h_flex().gap(8).items_center()
+        .child(div().flex_1().min_w(0).truncate().font_semibold().text_color(t.foreground).child(this.shellOutput.child.title))
+        .child(div().px(6).py(3).cursor_pointer().hover(s => s.bg(t.hover))
+          .text_color(t.muted).on_click((_e, cx) => this.refreshShellOutput(cx)).child("Refresh")))
+      .when(this.shellPreview?.truncated, el => el.child(div().text_color(t.muted).child("Showing the first 64 KB.")))
+      .child(v_flex().flex_1().min_h(0).overflow_y_scrollbar().child(
+        div().font_family("Menlo").text_size(textSize(11)).text_color(t.foreground).child(message)));
   }
 
   checkNew(cx) {
@@ -800,6 +837,7 @@ export default class Spaces extends View {
   }
 
   render() {
+    if (this.shellOutput) return this.renderShellOutput();
     if (this.picker) return this.picker.render();
     const t = theme();
     const collapsed = narrow();

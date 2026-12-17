@@ -1,5 +1,6 @@
 // Native OpenCode API discovery and real core terminals. No OpenCode plugin.
 export const SESSION_LABEL = "pixel-hq.opencode.session";
+export const CHILD_VIEW_LABEL = "pixel-hq.opencode.child-view";
 const validID = id => typeof id === "string" && /^ses_[a-zA-Z0-9]+$/.test(id);
 const keyOf = scope => JSON.stringify([scope.machine ?? null, scope.directory]);
 
@@ -85,11 +86,20 @@ export class NativeOpenCodeSessions {
         }
         cursor = page.cursor?.next;
       } while (cursor && ++pages < 10);
-      const [active, permissions, forms] = await Promise.all([
+      const [active, permissions, forms, jobs] = await Promise.all([
         this.api(scope, "/api/session/active").catch(() => ({ data: {} })),
         this.api(scope, "/api/permission/request", [`location[directory]=${scope.directory}`]).catch(() => ({ data: [] })),
         this.api(scope, "/api/form", [`location[directory]=${scope.directory}`]).catch(() => ({ data: [] })),
+        this.api(scope, "/api/experimental/job", ["kind=shell", "status=running"]).catch(() => ({ data: [] })),
       ]);
+      const shellsBySession = new Map();
+      for (const job of Array.isArray(jobs.data) ? jobs.data : []) {
+        if (job.kind !== "shell" || job.status !== "running" || !/^sh_[a-zA-Z0-9]+$/.test(job.shellID)) continue;
+        if (!shellsBySession.has(job.sessionID)) shellsBySession.set(job.sessionID, []);
+        shellsBySession.get(job.sessionID).push({
+          id: job.shellID, kind: "shell", title: String(job.title || "Shell command").slice(0, 240),
+        });
+      }
       const blocked = new Set([...(permissions.data ?? []), ...(forms.data ?? [])].map(item => item.sessionID));
       const running = id => ["running", "busy", "retry"].includes(active.data?.[id]?.type);
       entry.sessions = [...sessions.values()].filter(session => !session.parentID).map(session => {
@@ -102,12 +112,19 @@ export class NativeOpenCodeSessions {
           }
           return false;
         });
+        const children = [
+          ...descendants.filter(child => running(child.id) || blocked.has(child.id)).map(child => ({
+            id: child.id, kind: "subagent", title: String(child.title || "Subagent").slice(0, 240),
+            status: blocked.has(child.id) ? "blocked" : "working",
+          })),
+          ...[session, ...descendants].flatMap(child => shellsBySession.get(child.id) ?? []),
+        ];
         return { ...session, title: String(session.title || "OpenCode").slice(0, 240),
           status: blocked.has(session.id) || descendants.some(child => blocked.has(child.id)) ? "blocked" :
             running(session.id) ? "working" : session.outcome === "succeeded" &&
               (session.time?.idle ?? 0) > (session.time?.viewed ?? 0) ? "done" : "idle",
           since: (running(session.id) ? session.time?.busy : session.time?.idle) ?? session.time?.updated ?? null,
-          helpers: descendants.filter(child => running(child.id)).length };
+          children };
       }).sort((a, b) => (a.time?.created ?? 0) - (b.time?.created ?? 0) || a.id.localeCompare(b.id));
       entry.partial = Boolean(cursor);
       entry.error = false;
@@ -129,6 +146,52 @@ export class NativeOpenCodeSessions {
         records: terminal.records ?? this.hosts.get(terminal.address)?.records,
         argv: terminal.argv ?? this.hosts.get(terminal.address)?.argv }, sessions) === session.id &&
       String(terminal.program?.key ?? terminal.foreground?.name ?? "").toLowerCase() === "opencode");
+  }
+
+  async shellOutput(scope, id) {
+    if (!/^sh_[a-zA-Z0-9]+$/.test(id)) throw Error("Invalid shell ID");
+    const response = await this.api(scope, `/api/shell/${id}/output`, [`location[directory]=${scope.directory}`]);
+    return response.data;
+  }
+
+  openChild(scope, host, parentID, childID) {
+    const key = JSON.stringify([host.address, childID]);
+    if (this.opening.has(key)) return this.opening.get(key);
+    const task = this.openChildView(scope, host, parentID, childID, key).finally(() => this.opening.delete(key));
+    this.opening.set(key, task);
+    return task;
+  }
+
+  async openChildView(scope, host, parentID, childID, key) {
+    if (!validID(parentID) || !validID(childID)) throw Error("Invalid subagent session ID");
+    const recent = this.launched.get(key);
+    if (recent) {
+      const result = await this.io.hc(["get", recent, "--json"]);
+      if (result.code === 0 && JSON.parse(result.stdout).state === "live") {
+        this.io.run("terminal.peek", { terminal: recent });
+        return;
+      }
+      this.launched.delete(key);
+    }
+    const seen = new Set();
+    let id = childID;
+    while (validID(id) && id !== parentID && !seen.has(id)) {
+      seen.add(id);
+      const { data: session } = await this.api(scope, `/api/session/${id}`);
+      if (session?.id !== id || session.time?.archived || session.location?.directory !== scope.directory) break;
+      id = session.parentID;
+    }
+    if (id !== parentID) throw Error("Subagent is no longer in this conversation");
+    const result = await this.io.hc(["run", "--json", "--bg",
+      ...(scope.machine ? ["--on", scope.machine] : []), "--cwd", scope.directory,
+      "--parent", host.address, "--no-notify", "--label", `${CHILD_VIEW_LABEL}=${childID}`,
+      "--", "opencode", "--session", childID]);
+    if (result.code !== 0) throw Error("Could not open subagent");
+    const terminal = JSON.parse(result.stdout);
+    const address = terminal.address ?? terminal.terminal?.address;
+    if (typeof address !== "string") throw Error("Core did not return a terminal address");
+    this.launched.set(key, address);
+    this.io.run("terminal.peek", { terminal: address });
   }
 
   open(scope, session, terminals) {

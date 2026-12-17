@@ -81,7 +81,8 @@ export default class SessionPicker {
         space = session.space;
         add({ kind: "space", space, height: 36 });
       }
-      const children = session.display?.folded ? 0 : session.display?.members?.length ?? 0;
+      const children = session.display?.folded ? 0 :
+        (session.display?.members?.length ?? 0) + (session.display?.conversation?.children?.length ?? 0);
       add({ kind: "session", session, height: 30 + children * 26 });
     }
     return entries;

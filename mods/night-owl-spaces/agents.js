@@ -1,14 +1,17 @@
 import { div, image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { agents, terminals, panes, focused, spaces, hc, exec, checking, run, shared, setAgentOrder, window, layoutOptions, notify } from "herdr";
-import { duckMood, mood, speciesOf } from "./avatars.js";
-import { NativeOpenCodeSessions, conversationScopes } from "./opencode-sessions.js";
+import { agents, terminals, panes, focused, spaces, hc, exec, checking, run, shared, setAgentOrder, window, layoutOptions, notify, openOverlay } from "herdr";
+import { DUCK_CENTER, duckMood, duckWidth, mood, speciesOf } from "./avatars.js";
+import { CHILD_VIEW_LABEL, NativeOpenCodeSessions, conversationScopes } from "./opencode-sessions.js";
 import { textSize } from "./typography.js";
 
 const rank = { blocked: 4, done: 3, working: 2, idle: 1 };
 const urgency = status => rank[status] ?? 0;
 const sections = { blocked: "Needs you", done: "Done", working: "Working", idle: "Idle" };
 const statusColors = { working: "#ecc48d", done: "#addb67" };
+const helperAvatarHeight = 20;
+const helperIconWidth = duckWidth(helperAvatarHeight);
+const shellIconSize = 16;
 export const groupedBySpace = () => shared("agents.sort") === "grouped";
 
 // Same miniature office artwork as the Spaces list (mods cannot import siblings).
@@ -115,6 +118,20 @@ function mark(t, status, compact = false) {
   const dot = div().size(7).rounded_full();
   if (status === "idle") return slot.child(dot.border(1.5).border_color(t.idle ?? t.dim));
   return status === "done" ? slot.child(dot.bg(t.done)) : slot;
+}
+
+function subagentBadge(t, count, species) {
+  return h_flex().gap(2).flex_none().items_center()
+    .tooltip(`${count} running subagent${count === 1 ? "" : "s"}`)
+    .child(div().flex_none().child(duckMood("stab", 14, { species })))
+    .child(div().text_size(textSize(10)).text_color(t.muted).child(`×${count}`));
+}
+
+function shellBadge(t, count) {
+  return h_flex().gap(2).flex_none().items_center()
+    .tooltip(`${count} running shell command${count === 1 ? "" : "s"}`)
+    .child(svg("mods/workspace-chrome/terminal.svg").size(14).flex_none().text_color(t.muted))
+    .child(div().text_size(textSize(10)).text_color(t.muted).child(`×${count}`));
 }
 
 // Agent address -> helpers folded (true) or shown (false), as the person last chose. Read fresh
@@ -249,6 +266,7 @@ export class AgentList {
     const title = sessionTitle(a, { label, detail });
     const terminal = terminals().find(terminal => terminal.address === a.address);
     const threads = Math.max(0, Math.min(50, Number.parseInt(terminal?.labels?.["agent.threads"], 10) || 0));
+    const shellJobs = Math.max(0, Math.min(99, Number.parseInt(terminal?.labels?.["agent.jobs"], 10) || 0));
     const helperStatus = members.reduce((top, kid) => urgency(kid.status) > urgency(top) ? kid.status : top, null);
     return h_flex().id(`agent-${a.address}`).px(8).py(2).gap(7).rounded(8).flex_none().items_center()
       .when(!byPriority, el => el.ml(12))
@@ -264,10 +282,8 @@ export class AgentList {
       .when(Boolean(pic), el => el.child(div().id(`agent-icon-${a.address}`).flex_none().child(pic)
         .when(members.length > 0 && !forced, icon => icon.on_click(toggle))))
       .child(div().flex_1().min_w(0).ml(4).truncate().font_semibold().text_size(12).text_color(t.foreground).child(title))
-      .when(threads > 0, el => el.child(h_flex().gap(2).flex_none().items_center()
-        .tooltip(`${threads} running subagent${threads === 1 ? "" : "s"}`)
-        .children(Array.from({ length: Math.min(threads, 2) }, () => div().flex_none().child(duckMood("stab", 14, { species }))))
-        .child(div().text_size(textSize(10)).text_color(t.muted).child(`×${threads}`))))
+      .when(threads > 0, el => el.child(subagentBadge(t, threads, species)))
+      .when(shellJobs > 0, el => el.child(shellBadge(t, shellJobs)))
       .when(Boolean(machine), el => el.child(div().text_size(textSize(10)).text_color(t.dim).child(machine)))
       .when(members.length > 0, el => el.child(h_flex().id(`helper-fold-${a.address}`).gap(2).flex_none().items_center()
         .text_size(textSize(11.5)).text_color(folded ? t[helperStatus] ?? t.dim : t.dim)
@@ -293,16 +309,53 @@ export class AgentList {
   }
 
   subRow(t, parent, { terminal: k, status, lines }, shown, listed, byPriority) {
-    const pic = duckMood(mood(status, 0), 20, { species: speciesOf(k.program?.key ?? k.app) });
-    return h_flex().id(`helper-${parent}-${k.address}`).h(26).pl(28).pr(8).rounded(7).flex_none().items_center()
+    const pic = duckMood(mood(status, 0), helperAvatarHeight, { species: speciesOf(k.program?.key ?? k.app) });
+    return this.helperRow(t, {
+      id: `helper-${parent}-${k.address}`, lines, pic, byPriority, selected: k.address === shown,
+      title: k.name || k.template || k.program?.name || k.address,
+      onClick: () => run(listed.has(k.address) ? "pane.focus" : "terminal.peek", { terminal: k.address }),
+    });
+  }
+
+  helperRow(t, { id, lines, pic, byPriority, selected, title, onClick }) {
+    return h_flex().id(id).h(26).pl(28).pr(8).rounded(7).flex_none().items_center()
       .when(!byPriority, el => el.ml(12))
-      .when(k.address === shown, el => el.bg(t.selected)).hover(s => s.bg(t.hover)).cursor_pointer()
-      .on_click(() => run(listed.has(k.address) ? "pane.focus" : "terminal.peek", { terminal: k.address }))
+      .when(selected, el => el.bg(t.selected)).hover(s => s.bg(t.hover)).cursor_pointer()
+      .on_click(onClick)
       .children(lines.map(line => div().self_start().mt(-4).w(9).h(17).mr(4).flex_none()
         .when(Boolean(line), el => el.border_l(1.5).border_color(t.input))
         .when(line === "└" || line === "├", el => el.border_b(1.5).rounded_bl(6))))
-      .when(Boolean(pic), el => el.child(div().mr(8).child(pic)))
-      .child(div().flex_1().min_w(0).truncate().text_color(k.address === shown ? t.foreground : t.muted).child(k.name || k.template || k.program?.name || k.address));
+      .child(div().relative().w(helperIconWidth).h(helperAvatarHeight).mr(8).flex_none()
+        .when(Boolean(pic), icon => icon.child(pic)))
+      .child(div().flex_1().min_w(0).truncate().text_color(selected ? t.foreground : t.muted).child(title));
+  }
+
+  conversationChildren(t, scope, host, session, kids, shown, listed, byPriority) {
+    const children = session.children ?? [];
+    return [
+      ...children.map((child, index) => this.helperRow(t, {
+        id: `opencode-child-${host.address}-${child.id}`,
+        lines: [index === children.length - 1 && !kids.length ? "└" : "├"], byPriority, title: child.title,
+        pic: child.kind === "shell" ? svg("mods/workspace-chrome/terminal.svg").absolute().size(shellIconSize)
+          .left(Math.round(helperIconWidth * DUCK_CENTER - shellIconSize / 2))
+          .top((helperAvatarHeight - shellIconSize) / 2).text_color(t.muted)
+          : duckMood(mood(child.status, 0), helperAvatarHeight, { species: speciesOf("opencode", scope.space) }),
+        onClick: (_e, cx) => {
+          if (child.kind === "shell") {
+            openOverlay({ mod: "night-owl-spaces", kind: "popup", width: 680, height: 420, props: { shellOutput: { scope, child } } });
+            return;
+          }
+          cx.spawn(async () => {
+            try {
+              await this.openCode.openChild(scope, host, session.id, child.id);
+            } catch {
+              notify({ title: "OpenCode subagent", body: "Could not open the child conversation.", level: "error" });
+            }
+          });
+        },
+      })),
+      ...kids.map(kid => this.subRow(t, host.address, kid, shown, listed, byPriority)),
+    ];
   }
 
   spaceSummary(space) {
@@ -318,7 +371,7 @@ export class AgentList {
   renderSessionTarget(t, target) {
     const agent = agents().find(agent => agent.address === target.terminal && agent.pane === target.pane);
     if (!agent || !target.display) return [];
-    const { members, folded, forced, conversation, changedAt, worktree } = target.display;
+    const { members, folded, forced, conversation, conversationScope, changedAt, worktree } = target.display;
     const displayedAgent = { ...agent, worktree };
     const all = terminals();
     const kids = members.flatMap(member => {
@@ -327,11 +380,16 @@ export class AgentList {
     });
     this.changed[agent.address] = { status: agent.status, at: changedAt };
     const now = Date.now();
+    const scope = conversationScope ?? { space: target.space };
     const row = conversation
-      ? this.conversationRow(t, { space: target.space }, displayedAgent, conversation, now, kids, folded, forced)
+      ? this.conversationRow(t, scope, displayedAgent, conversation, now, kids, folded, forced)
       : this.row(t, displayedAgent, { label: target.title, detail: target.title }, kids, now, false, folded, forced);
     const listed = new Map(agents().map(agent => [agent.address, agent.status]));
-    return [row, ...(!folded ? kids.map(kid => this.subRow(t, agent.address, kid, focused()?.agent, listed, false)) : [])];
+    if (folded) return [row];
+    const shown = focused()?.agent;
+    const children = conversation ? this.conversationChildren(t, scope, displayedAgent, conversation, kids, shown, listed, false)
+      : kids.map(kid => this.subRow(t, agent.address, kid, shown, listed, false));
+    return [row, ...children];
   }
 
   async openSessionTarget(target) {
@@ -357,6 +415,7 @@ export class AgentList {
   conversationRow(t, scope, host, session, now, members = [], folded = false, forced = false) {
     const elapsed = session.since === null ? 0 : Math.max(0, now - session.since);
     const status = host?.status ?? session.status;
+    const childCount = members.length + (session.children?.length ?? 0);
     const toggle = (_e, cx) => {
       cx.stop_propagation();
       saveHelperChoices({ ...helperChoices(), [host.address]: !folded });
@@ -378,18 +437,13 @@ export class AgentList {
         });
       })
       .child(div().flex_none().child(duckMood(mood(status, elapsed), 22, { species: speciesOf("opencode", scope.space) }))
-        .when(members.length > 0 && !forced, icon => icon.on_click(toggle)))
+        .when(childCount > 0 && !forced, icon => icon.on_click(toggle)))
       .child(div().flex_1().min_w(0).ml(4).truncate().font_semibold().text_size(12).text_color(t.foreground).child(session.title))
-      .when(session.helpers > 0, el => el.child(h_flex().gap(2).flex_none().items_center()
-        .tooltip(`${session.helpers} running subagents`)
-        .children(Array.from({ length: Math.min(session.helpers, 2) }, () => div().flex_none()
-            .child(duckMood("stab", 14, { species: speciesOf("opencode", scope.space) }))))
-        .child(div().text_size(textSize(10)).text_color(t.muted).child(`×${session.helpers}`))))
-      .when(members.length > 0, el => el.child(h_flex().id(`helper-fold-${host.address}`).gap(2).flex_none().items_center()
+      .when(childCount > 0, el => el.child(h_flex().id(`helper-fold-${host.address}`).gap(2).flex_none().items_center()
         .when(!forced, btn => btn.h(18).px(3).rounded(4).cursor_pointer().on_click(toggle)
           .tooltip(folded ? "Show helpers" : "Hide helpers"))
         .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(11))
-        .when(folded, btn => btn.child(String(members.length)))))
+        .when(folded, btn => btn.child(String(childCount)))))
       .when(Boolean(host?.worktree), el => el.child(div().id(`worktree-${host.address}`).w(16).h(16).mr(-5).flex_none()
         .flex().items_center().justify_center()
         .text_size(textSize(11)).tooltip(`Linked worktree · ${host.worktree}`).child("🌿")))
@@ -416,7 +470,7 @@ export class AgentList {
     const listed = new Map(list.map(a => [a.address, a.status]));
     const families = new Map();
     for (const k of all) {
-      if (!k.parent || k.state !== "live") continue;
+      if (!k.parent || k.state !== "live" || k.labels?.[CHILD_VIEW_LABEL]) continue;
       if (!families.has(k.parent)) families.set(k.parent, []);
       families.get(k.parent).push(k);
     }
@@ -505,24 +559,26 @@ export class AgentList {
     const presentation = new Map();
     const memberRows = ({ agent: a }) => {
       const kids = helpers.get(a.address);
-      const forced = kids.some(k => k.status === "blocked");
-      const folded = (choices[a.address] ?? layoutOptions().helpers === "folded") && !forced;
       const projected = conversations.get(a.address);
       const conversation = projected?.[0];
+      const scope = scopes.get(a.address);
+      const forced = kids.some(k => k.status === "blocked") || conversation?.children?.some(child => child.status === "blocked");
+      const folded = (choices[a.address] ?? layoutOptions().helpers === "folded") && !forced;
       presentation.set(a.address, {
         changedAt: this.changed[a.address].at, folded, forced, worktree: a.worktree,
         members: kids.map(kid => ({ address: kid.terminal.address, status: kid.status, lines: kid.lines })),
         conversation: conversation ? {
           id: conversation.id, title: conversation.title, status: conversation.status,
-          since: conversation.since, helpers: conversation.helpers,
+          since: conversation.since, children: conversation.children,
         } : null,
+        conversationScope: scope,
       });
       if (projected) {
         if (!projected.length && kids.length) return [this.row(t, a, titles.get(a.address), kids, now, byPriority, folded, forced),
           ...(folded ? [] : kids.map(k => this.subRow(t, a.address, k, shown, listed, byPriority)))];
         const rows = projected.flatMap(session => [
-          this.conversationRow(t, scopes.get(a.address), a, session, now, kids, folded, forced),
-          ...(!folded ? kids.map(k => this.subRow(t, a.address, k, shown, listed, byPriority)) : []),
+          this.conversationRow(t, scope, a, session, now, kids, folded, forced),
+          ...(!folded ? this.conversationChildren(t, scope, a, session, kids, shown, listed, byPriority) : []),
         ]);
         return rows;
       }
